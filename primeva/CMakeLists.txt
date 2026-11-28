@@ -42,6 +42,7 @@ add_library(primeva_core
   core/src/brain/species.cpp
   core/src/brain/technique.cpp
   core/src/brain/mind.cpp
+  core/src/brain/genome.cpp
   core/src/brain/ecosystem.cpp
 )
 target_include_directories(primeva_core PUBLIC core/include)
@@ -55,6 +56,10 @@ target_compile_options(primeva_cli PRIVATE ${PRIMEVA_WARN} ${PRIMEVA_FP_FLAGS})
 add_executable(brain_lab tools/brain_lab.cpp)
 target_link_libraries(brain_lab PRIVATE primeva_core)
 target_compile_options(brain_lab PRIVATE ${PRIMEVA_WARN} ${PRIMEVA_FP_FLAGS})
+
+add_executable(primeva_arena tools/arena.cpp)
+target_link_libraries(primeva_arena PRIVATE primeva_core)
+target_compile_options(primeva_arena PRIVATE ${PRIMEVA_WARN} ${PRIMEVA_FP_FLAGS})
 
 enable_testing()
 add_executable(primeva_tests tests/test_main.cpp tests/test_core.cpp tests/test_brain.cpp)

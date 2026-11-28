@@ -90,11 +90,8 @@ class LocomotionEnv:
         self.foot_sites = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f + "_foot") for f in self.body.feet]
         self.ground_geom = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "ground")
         # Any non-foot geom touching the ground ends the episode (fall).
-        foot_and_distal = set(self.foot_geoms)
-        for f in self.body.feet:  # metatarsi may brush the ground in a crouch
-            g = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, f.replace("_toe", "_metatarsus") + "_g")
-            if g >= 0:
-                foot_and_distal.add(g)
+        # feet and the segment above them (metatarsus / manus) may touch the ground
+        foot_and_distal = set(self.foot_geoms) | {mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, n + "_g") for n in self.body.distal}
         # Only feet (and metatarsi in a crouch) may touch the ground. Theropod
         # trackways show no tail-drag marks: the tail was carried, not leaned on.
         # (Allowing tail contact let early policies learn a non-biological
@@ -104,6 +101,9 @@ class LocomotionEnv:
         gait = self.plan.get("gait", {})
         self.stride_hz = float(gait.get("stride_frequency_hz", 0.4 * math.sqrt(9.81 / self.body.hip_height)))
         self.duty = float(gait.get("duty_factor", 0.6))
+        # per-foot phase offsets (feet ordered as built: for each leg pair L then R).
+        # Bipeds alternate (0, 0.5); a quadruped trot moves diagonal pairs together.
+        self.phase_offsets = list(gait.get("phase_offsets", [0.5 * (i % 2) for i in range(len(self.body.feet))]))
         self.max_speed = float(gait.get("max_speed_mps", 2.0))
         self.speed_curriculum = 0.35  # fraction of max speed sampled; raised by the trainer
         self.stand_h = self.body.standing_height
@@ -246,7 +246,7 @@ class LocomotionEnv:
         # periodic gait prior: foot i is in stance when its phase < duty
         r_gait = 0.0
         for i in range(len(contacts)):
-            ph = (self.phase + 0.5 * i) % 1.0
+            ph = (self.phase + self.phase_offsets[i]) % 1.0
             stance = ph < self.duty
             loaded = contacts[i] > 0.05
             r_gait += 1.0 if stance == loaded else 0.0

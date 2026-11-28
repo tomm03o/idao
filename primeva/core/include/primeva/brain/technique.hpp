@@ -76,6 +76,11 @@ class TechniqueLibrary {
   size_t size() const { return defs_.size(); }
   int find(std::string_view id) const;
   const std::vector<TechniqueDef>& all() const { return defs_; }
+  // Mutable access for experiment overrides (Arena scenarios, trainer agents).
+  TechniqueDef* find_mutable(std::string_view id) {
+    const int i = find(id);
+    return i < 0 ? nullptr : &defs_[static_cast<size_t>(i)];
+  }
 
  private:
   std::vector<TechniqueDef> defs_;

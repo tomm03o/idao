@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "primeva/brain/genome.hpp"
 #include "primeva/brain/species.hpp"
 #include "primeva/brain/technique.hpp"
 #include "primeva/hash.hpp"
@@ -36,7 +37,13 @@ struct LearningParams {
   float discovery_scale = 1.0f;
 };
 
-enum class Source : uint8_t { Innate, Discovered, Observed, Player };
+enum class Source : uint8_t { Innate, Discovered, Observed, Player, Assimilated };
+
+// Genetic predisposition for a skill category (Baldwin effect), or 0 if the
+// category has no predisposition locus. Value in phenotype units (~N(0, 0.08)).
+float predisposition(const Phenotype& p, Skill category);
+// Above this predisposition the category's inventable techniques are innate.
+inline constexpr float kAssimilationThreshold = 0.3f;
 
 struct KnownTechnique {
   uint16_t tech = 0;
@@ -62,6 +69,15 @@ struct Bond {
 
 enum class Transmission : uint8_t { Vertical, Horizontal, Oblique, FromOwner };
 
+// Learned emotional valence towards another species (Pavlovian conditioning):
+// fear is acquired fast through pain and extinguishes slowly through
+// harmless encounters (habituation); appetite is learned from meals.
+struct Valence {
+  int16_t species = -1;
+  float fear = 0.f;
+  float appetite = 0.f;
+};
+
 struct Exposure {                // partial social learning of a not-yet-known technique
   uint16_t tech = 0;
   uint16_t count = 0;
@@ -72,6 +88,9 @@ struct Exposure {                // partial social learning of a not-yet-known t
 
 struct Mind {
   uint32_t id = 0;
+  Genome genome;
+  Phenotype pheno;               // fixed at birth: genotype + developmental noise
+  std::vector<Valence> valence;
   std::array<float, kInstinctCount> innate{};
   std::array<float, kInstinctCount> drift{};
   std::array<float, kSkillCount> skill{};
@@ -101,6 +120,10 @@ struct Mind {
     return v < 0.f ? 0.f : (v > 1.f ? 1.f : v);
   }
   bool tamed() const { return owner != 0; }
+  float fear_of(int species) const;
+  float appetite_for(int species) const;
+  // Pavlovian update of the valence towards `species` (deltas are clamped to [0,1]).
+  void condition(int species, float d_fear, float d_appetite);
   float bond_with(uint32_t other) const;
   // Adds `delta` to the bond with `other` (creating it with `kind` if absent).
   void strengthen(uint32_t other, BondKind kind, float delta);
@@ -116,7 +139,7 @@ Mind make_mind(uint32_t id, const SpeciesProfile& sp, const TechniqueLibrary& li
 // mutation), innate repertoire of the species, no learned techniques. Its
 // knowledge must come from its own experience and from those it is bonded to.
 Mind make_offspring(uint32_t id, const SpeciesProfile& sp, const TechniqueLibrary& lib, uint64_t seed, const Mind& mother,
-                    const Mind* father, float mutation_sd = 0.03f);
+                    const Mind* father, float mutation_rate = 0.002f);
 
 bool can_use(const TechniqueDef& t, const SpeciesProfile& sp, const Mind& m);
 

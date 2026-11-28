@@ -35,12 +35,45 @@ struct EcoConfig {
   bool immigration = true;          // replacement by newcomers (off in generational runs)
   bool reproduction = false;        // births from parents: genetic + cultural inheritance
   float max_population_factor = 2.0f;  // carrying-capacity cap per species (x initial count)
-  float mutation_sd = 0.03f;        // instinct mutation at birth
+  float mutation_rate = 0.002f;     // per allele copy per generation
+  float dispersal_rate = 0.25f;     // chance a maturing young emigrates to another group of its species (gene flow)
+  bool kin_avoidance = true;        // no mating with parents, offspring or full siblings
+  bool trait_costs = true;          // senses / brain / speed cost energy (off = "no-cost" control)
+  float immigrants_per_group_day = 0.f;  // adult immigrants with founder genomes (metapopulation rescue / gene flow)
+  float vegetation_density = 1.f;   // habitat productivity and cover (multiplies plant biomass)
   LearningParams learn;
+};
+
+// Individual body, derived from the species profile and the phenotype
+// (allometry + costs). This is what makes each creature physically unique.
+struct Body {
+  float mass = 1.f, sprint = 1.f, cruise = 1.f, endurance = 10.f, attack = 1.f, toughness = 1.f;
+  float vision = 0.5f, hearing = 0.5f, smell = 0.5f;           // acuity 0..1
+  float vision_r = 50.f, hearing_r = 50.f, smell_r = 30.f;     // ranges (m)
+  float metabolic = 1.f;      // relative energy expenditure
+  float maturation_days = 2.f;
+  float pain = 1.f;           // pain sensitivity factor
+  float reflex_threshold = 0.25f;  // nociceptive reflex (fraction of health lost in one hit)
+  int clutch = 2;
+  int slots = 5;              // attention / working-memory slots
+  int load = 0;               // homozygous deleterious loci
+};
+
+// One finished life, for selection analysis (Lande & Arnold).
+struct LifeRecord {
+  int species = 0;
+  uint32_t generation = 0;
+  float age_days = 0.f;
+  uint32_t offspring = 0;          // born
+  uint32_t offspring_matured = 0;  // lifetime reproductive success (LRS)
+  std::array<float, kTraitCount> traits{};
+  int load = 0;
 };
 
 struct Agent {
   uint32_t id = 0;
+  Body body;
+  uint32_t offspring = 0, offspring_matured = 0;
   int species = 0;
   int group = -1;
   Mind mind;
@@ -76,6 +109,7 @@ struct Agent {
     uint32_t id;
     float x, z, vx, vz;
     double t;
+    float salience = 0.f;
   };
   std::vector<Seen> seen;
   float threat = 0.f;
@@ -114,6 +148,11 @@ struct DayReport {
   std::array<uint32_t, 4> transmissions{};          // vertical, horizontal, oblique, from owner
   std::array<float, kInstinctCount> mean_innate{};   // genetic instinct means (evolution)
   std::array<float, 5> mean_bond_by_kind{};          // by BondKind
+  // evolution (watched species): phenotypic mean / variance per trait, diversity
+  std::array<float, kTraitCount> trait_mean{}, trait_var{};
+  float heterozygosity = 0.f, mean_load = 0.f, mean_slots = 0.f, mean_fear_learned = 0.f;
+  uint32_t emigrants = 0, reflexes = 0, inbred_births = 0, immigrants = 0;
+  std::vector<LifeRecord> lives;                     // creatures of the watched species that died today
   std::array<uint32_t, 5> bond_count{};
   float mean_bond = 0.f, mean_obedience_capture = 0.f;
 };
@@ -159,6 +198,11 @@ class Ecosystem {
   Agent spawn(int species, int group, double x, double z, bool juvenile);
   void group_waypoint(Agent& a, double radius);
   float growth(const Agent& a) const;               // 0.35 (hatchling) .. 1 (adult) body scale
+  void derive_body(Agent& a);
+  void pain(Agent& victim, const Agent* source, float health_fraction_lost);
+  bool related(const Agent& a, const Agent& b) const;
+  bool charge_hits(Agent& attacker, const Agent& target);
+  void record_life(const Agent& a);
   void reproduction();
   void give_birth(uint32_t mother_id, uint32_t father_id);
   bool attachment_pos(const Agent& a, double& x, double& z, bool& alive) const;

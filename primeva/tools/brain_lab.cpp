@@ -365,7 +365,7 @@ int cmd_explain(const Args& a) {
     for (int i = 0; i < kInstinctCount; ++i) std::printf(" %s=%.2f", std::string(instinct_name(static_cast<Instinct>(i))).c_str(), ag.mind.instinct(static_cast<Instinct>(i)));
     std::printf("\n%-14s %-10s %7s %6s %7s  %s\n", "technique", "source", "mastery", "uses", "succ%", "best contexts (q)");
     for (const auto& k : ag.mind.known) {
-      static const char* src[] = {"innate", "invented", "observed", "player"};
+      static const char* src[] = {"innate", "invented", "observed", "player", "assimilated"};
       std::printf("%-14s %-10s %7.2f %6u %6.0f%% ", d.lib[k.tech].id.c_str(), src[static_cast<int>(k.source)], k.mastery, k.uses,
                   k.uses ? 100.0 * k.successes / k.uses : 0.0);
       for (int c = 0; c < kContexts; ++c) if (k.n[c] >= 3) std::printf(" c%d:%+.2f", c, k.q[c]);

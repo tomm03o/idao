@@ -38,6 +38,60 @@ void Mind::strengthen(uint32_t other, BondKind kind, float delta) {
   if (delta > 0.f) bonds.push_back({other, kind, std::clamp(delta, 0.f, 1.f)});
 }
 
+float Mind::fear_of(int species) const {
+  for (const auto& v : valence) if (v.species == species) return v.fear;
+  return 0.f;
+}
+float Mind::appetite_for(int species) const {
+  for (const auto& v : valence) if (v.species == species) return v.appetite;
+  return 0.f;
+}
+void Mind::condition(int species, float d_fear, float d_appetite) {
+  for (auto& v : valence)
+    if (v.species == species) {
+      v.fear = std::clamp(v.fear + d_fear, 0.f, 1.f);
+      v.appetite = std::clamp(v.appetite + d_appetite, 0.f, 1.f);
+      return;
+    }
+  if (d_fear > 0.f || d_appetite > 0.f)
+    valence.push_back({static_cast<int16_t>(species), std::clamp(d_fear, 0.f, 1.f), std::clamp(d_appetite, 0.f, 1.f)});
+}
+
+float predisposition(const Phenotype& p, Skill c) {
+  switch (c) {
+    case Skill::HuntingCooperative: return p[Trait::PredCooperativeHunt];
+    case Skill::HuntingAmbush: return p[Trait::PredAmbush];
+    case Skill::HuntingPursuit: return p[Trait::PredPursuit];
+    case Skill::CaptureNonlethal: return p[Trait::PredCapture];
+    case Skill::DefenseHerdCircle: return p[Trait::PredHerdDefense];
+    case Skill::Evasion: return p[Trait::PredEvasion];
+    default: return 0.f;
+  }
+}
+
+namespace {
+// Genetic assimilation (Waddington): techniques that normally must be invented
+// or learned become innate in individuals whose predisposition for the
+// category exceeds the threshold. Re-applied whenever the phenotype changes.
+void apply_assimilation(Mind& m, const SpeciesProfile& sp, const TechniqueLibrary& lib) {
+  m.known.erase(std::remove_if(m.known.begin(), m.known.end(), [](const KnownTechnique& k) { return k.source == Source::Assimilated; }),
+                m.known.end());
+  for (size_t ti = 0; ti < lib.size(); ++ti) {
+    const TechniqueDef& t = lib[ti];
+    if (t.discover_p <= 0.f || m.known_index(static_cast<uint16_t>(ti)) >= 0) continue;
+    const float pred = predisposition(m.pheno, t.category);
+    if (pred <= kAssimilationThreshold) continue;
+    if (!(t.diet_mask & (1u << static_cast<int>(sp.diet))) || sp.cognition_tier < t.min_tier) continue;
+    if (t.social_only && sp.social == Social::Solitary) continue;
+    KnownTechnique k;
+    k.tech = static_cast<uint16_t>(ti);
+    k.source = Source::Assimilated;
+    k.mastery = k.peak = std::min(0.5f, 0.1f + 0.6f * (pred - kAssimilationThreshold));
+    m.known.push_back(k);
+  }
+}
+}  // namespace
+
 bool can_use(const TechniqueDef& t, const SpeciesProfile& sp, const Mind& m) {
   if (!(t.diet_mask & (1u << static_cast<int>(sp.diet)))) return false;
   if (sp.cognition_tier < t.min_tier) return false;
@@ -55,8 +109,11 @@ Mind make_mind(uint32_t id, const SpeciesProfile& sp, const TechniqueLibrary& li
   Mind m;
   m.id = id;
   m.rng = Rng(hash_combine(seed, id));
-  for (int i = 0; i < kInstinctCount; ++i)
-    m.innate[i] = std::clamp(sp.instinct[i] + static_cast<float>(m.rng.uniform(-0.08, 0.08)), 0.f, 1.f);
+  // Founders carry standing genetic variation; personality = species mean +
+  // heritable deviation + developmental noise (see genome.hpp).
+  m.genome = Genome::founder(m.rng);
+  m.pheno = express(m.genome, m.rng);
+  for (int i = 0; i < kInstinctCount; ++i) m.innate[i] = std::clamp(sp.instinct[i] + m.pheno.value[static_cast<size_t>(i)], 0.f, 1.f);
   for (int s = 0; s < kSkillCount; ++s) m.skill[s] = 0.3f * sp.affinity[s];
   m.hunger = static_cast<float>(m.rng.uniform(0.1, 0.4));
   m.thirst = static_cast<float>(m.rng.uniform(0.1, 0.4));
@@ -105,18 +162,19 @@ Mind make_mind(uint32_t id, const SpeciesProfile& sp, const TechniqueLibrary& li
   give("guard_attachment", 0.2f);
   if (sp.bonds.parental_care >= 0.5f && predator) give("provision_young", 0.3f);
   if (sp.bonds.parental_care >= 0.3f) give("guard_young", 0.2f);
+  apply_assimilation(m, sp, lib);
   return m;
 }
 
 Mind make_offspring(uint32_t id, const SpeciesProfile& sp, const TechniqueLibrary& lib, uint64_t seed, const Mind& mother,
-                    const Mind* father, float mutation_sd) {
+                    const Mind* father, float mutation_rate) {
   Mind m = make_mind(id, sp, lib, seed);
-  // Genetic inheritance of the innate instincts (not of the learned drift):
-  // mid-parent value plus a small Gaussian-like mutation (Irwin-Hall of 3 uniforms).
+  // Mendelian inheritance: recombination of the parents' genomes + mutation.
+  // Only the genome is inherited - learned drift, techniques and valences are not.
+  m.genome = Genome::offspring(mother.genome, father ? father->genome : mother.genome, m.rng, mutation_rate);
+  m.pheno = express(m.genome, m.rng);
   for (int i = 0; i < kInstinctCount; ++i) {
-    const float mid = father ? 0.5f * (mother.innate[i] + father->innate[i]) : mother.innate[i];
-    const double u = m.rng.uniform() + m.rng.uniform() + m.rng.uniform() - 1.5;  // var 0.25
-    m.innate[i] = std::clamp(mid + static_cast<float>(u * 2.0 * mutation_sd), 0.f, 1.f);
+    m.innate[i] = std::clamp(sp.instinct[i] + m.pheno.value[static_cast<size_t>(i)], 0.f, 1.f);
     m.drift[i] = 0.f;
   }
   m.juvenile = true;
@@ -130,6 +188,7 @@ Mind make_offspring(uint32_t id, const SpeciesProfile& sp, const TechniqueLibrar
   for (auto& s : m.skill) s *= 0.5f;   // a hatchling's innate talent is still undeveloped
   for (auto& k : m.known)
     if (k.source == Source::Innate) k.mastery = k.peak = 0.6f * k.mastery;
+  apply_assimilation(m, sp, lib);  // from the child's own genome
   return m;
 }
 
@@ -193,7 +252,8 @@ std::vector<ScoredTechnique> score_all(const Mind& m, const SpeciesProfile& sp, 
       if (t.command_mask & (1u << static_cast<int>(m.command))) s.command = 1.f + 3.f * ob;
       else s.command = 1.f - 0.7f * ob;
     }
-    double u = t.base_weight * s.consideration * s.instinct * s.value * mastery_term * s.command;
+    const double care = t.parents_only ? m.pheno.factor(Trait::ParentalCare) : 1.0;  // heritable parental investment
+    double u = t.base_weight * care * s.consideration * s.instinct * s.value * mastery_term * s.command;
     // Extrinsic motivation: an obeyed command is a reason to act by itself
     // (a fed animal still works for its owner), gated only by feasibility.
     if (m.tamed() && m.command != Command::None && (t.command_mask & (1u << static_cast<int>(m.command)))) {
@@ -282,7 +342,8 @@ void learn_from_episode(Mind& m, const SpeciesProfile& sp, const TechniqueLibrar
   {
     uint16_t& n = k.n[ctx];
     const float patience = m.instinct(Instinct::Patience);
-    const float alpha = std::max(p.alpha_min, p.alpha0 / (1.f + static_cast<float>(n) / p.tau)) * (1.3f - 0.6f * patience);
+    const float alpha = std::max(p.alpha_min, p.alpha0 / (1.f + static_cast<float>(n) / p.tau)) * (1.3f - 0.6f * patience) *
+                        std::sqrt(m.pheno.factor(Trait::LearningRate));
     k.q[ctx] += alpha * (r - k.q[ctx]);
     if (n < 65535) ++n;
   }
@@ -291,8 +352,9 @@ void learn_from_episode(Mind& m, const SpeciesProfile& sp, const TechniqueLibrar
 
   // Mastery: practice with diminishing returns, modulated by innate talent
   // (affinity) for the category; failures that are "instructive" still teach.
-  const float talent = 0.6f + 0.8f * sp.affinity[static_cast<size_t>(t.category)];
-  const float eta = in_group ? p.eta_mastery_group : p.eta_mastery;
+  const float talent = (0.6f + 0.8f * sp.affinity[static_cast<size_t>(t.category)]) *
+                       std::exp(predisposition(m.pheno, t.category));  // heritable aptitude
+  const float eta = (in_group ? p.eta_mastery_group : p.eta_mastery) * m.pheno.factor(Trait::LearningRate);
   const float r_eff = r + (r < 0.f && r > -0.6f ? 0.25f : 0.f);
   float dm = eta * static_cast<float>(dmath::pow(1.0 - k.mastery, p.gamma)) * std::max(r_eff, 0.f) * talent;
   if (r < 0.f) dm -= 0.15f * 0.15f * k.mastery * (-r);
@@ -328,7 +390,9 @@ bool observe(Mind& o, const SpeciesProfile& so, const TechniqueLibrary& lib, uin
   static constexpr float kCognitionGain[5] = {0.f, 0.15f, 0.35f, 0.6f, 0.8f};
   const float fidelity = static_cast<float>(dmath::pow(p.fidelity, teacher_generation));
   const float teacher_factor = (0.3f + 0.7f * teacher_mastery * fidelity) * (success ? 1.f : 0.4f);
-  const float p_obs = std::clamp(attention * teacher_factor * compat * kCognitionGain[std::clamp(so.cognition_tier, 0, 4)] * 2.5f,
+  // copying propensity is heritable (social-learning strategies differ between individuals)
+  const float p_obs = std::clamp(attention * teacher_factor * compat * kCognitionGain[std::clamp(so.cognition_tier, 0, 4)] * 2.5f *
+                                     o.pheno.factor(Trait::SocialLearning),
                                  0.f, 1.f);
 
   const int ki = o.known_index(tech);
@@ -377,7 +441,7 @@ bool try_discover(Mind& m, const SpeciesProfile& sp, const TechniqueLibrary& lib
   if (t.discover_p <= 0.f || !can_use(t, sp, m)) return false;
   static constexpr float kTierFactor[5] = {0.f, 0.4f, 0.7f, 1.0f, 1.2f};
   const float pd = t.discover_p * p.discovery_scale * m.instinct(Instinct::Curiosity) * (0.5f + m.instinct(Instinct::Playfulness)) *
-                   kTierFactor[std::clamp(sp.cognition_tier, 0, 4)];
+                   kTierFactor[std::clamp(sp.cognition_tier, 0, 4)] * std::exp(2.f * predisposition(m.pheno, t.category));
   if (m.rng.uniform() >= pd) return false;
   KnownTechnique k;
   k.tech = tech;
@@ -391,7 +455,7 @@ void forget(Mind& m, const TechniqueLibrary& lib, float days, const std::vector<
   (void)lib;
   for (size_t i = 0; i < m.known.size(); ++i) {
     KnownTechnique& k = m.known[i];
-    if (k.source == Source::Innate) continue;
+    if (k.source == Source::Innate || k.source == Source::Assimilated) continue;
     const uint32_t last = i < last_use_day.size() ? last_use_day[i] : today;
     if (today <= last) continue;
     const double half_life = 30.0 * (0.6 + 0.8 * k.peak) * (1.0 + 0.5 * m.instinct(Instinct::Patience));

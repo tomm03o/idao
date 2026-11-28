@@ -15,14 +15,14 @@ bool is_herbivore(Diet d) { return d == Diet::Herbivore; }
 bool is_predator(Diet d) { return d == Diet::Carnivore || d == Diet::Omnivore || d == Diet::Piscivore; }
 
 // Ground speed for a gait, relative to the species' physiology.
-double gait_speed(const SpeciesProfile& s, Gait g) {
+double gait_speed(const Body& b, Gait g) {
   switch (g) {
     case Gait::Stand: return 0.0;
-    case Gait::Sneak: return 0.35 * s.cruise_speed;
-    case Gait::Walk: return s.cruise_speed;
-    case Gait::Trot: return 0.5 * (s.cruise_speed + s.sprint_speed) * 0.7;
-    case Gait::Run: return 0.75 * s.sprint_speed;
-    case Gait::Sprint: return s.sprint_speed;
+    case Gait::Sneak: return 0.35 * b.cruise;
+    case Gait::Walk: return b.cruise;
+    case Gait::Trot: return 0.5 * (b.cruise + b.sprint) * 0.7;
+    case Gait::Run: return 0.75 * b.sprint;
+    case Gait::Sprint: return b.sprint;
   }
   return 0.0;
 }
@@ -48,7 +48,7 @@ Ecosystem::Ecosystem(EcoConfig cfg, const std::vector<SpeciesProfile>& species, 
     for (int i = 0; i < veg_n_; ++i) {
       // patchy vegetation: dense thickets (cover for stalkers) and open ground
       const double v = 0.5 + 0.5 * std::sin(i * 0.37 + rng_.uniform() * 0.6) * std::cos(j * 0.29 + rng_.uniform() * 0.6);
-      veg_[static_cast<size_t>(j) * veg_n_ + i] = clamp01(0.3 + 0.7 * v);
+      veg_[static_cast<size_t>(j) * veg_n_ + i] = clamp01((0.3 + 0.7 * v) * cfg_.vegetation_density);
     }
   for (int k = 0; k < cfg_.water_points; ++k)
     water_.push_back({rng_.uniform(0.15, 0.85) * cfg_.size_m, rng_.uniform(0.15, 0.85) * cfg_.size_m});
@@ -83,9 +83,107 @@ void Ecosystem::group_waypoint(Agent& a, double radius) {
   a.tz = static_cast<float>(group_wz_[g] + 4.0 * std::sin(a.id * 2.39996));
 }
 
+// Individual body from species profile x phenotype (allometry + trait costs).
+void Ecosystem::derive_body(Agent& a) {
+  const SpeciesProfile& s = sp(a);
+  const Phenotype& p = a.mind.pheno;
+  Body& b = a.body;
+  b.load = a.mind.genome.homozygous_load();
+  const double load_pen = std::max(0.3, 1.0 - 0.12 * b.load);  // expressed recessive load lowers condition
+  const double size = p.factor(Trait::BodySize);
+  b.mass = static_cast<float>(s.mass_kg * size);
+  const double m23 = dmath::pow(size, 2.0 / 3.0);
+  b.attack = static_cast<float>(s.attack * m23 * load_pen);
+  b.toughness = static_cast<float>(s.toughness * m23 * load_pen);
+  const double spd = p.factor(Trait::Speed);
+  b.sprint = static_cast<float>(s.sprint_speed * dmath::pow(size, 1.0 / 6.0) * spd * (1.0 - 0.05 * b.load));
+  b.cruise = static_cast<float>(s.cruise_speed * dmath::pow(size, 1.0 / 6.0));
+  const double meta = p.factor(Trait::Metabolism);
+  b.endurance = static_cast<float>(s.sprint_endurance_s * std::sqrt(meta));  // aerobic capacity costs energy
+  const double vf = p.factor(Trait::Vision), hf = p.factor(Trait::Hearing), sf = p.factor(Trait::Smell);
+  b.vision = static_cast<float>(std::clamp(s.vision * std::sqrt(vf), 0.02, 1.0));
+  b.hearing = static_cast<float>(std::clamp(s.hearing * std::sqrt(hf), 0.02, 1.0));
+  b.smell = static_cast<float>(std::clamp(s.smell * std::sqrt(sf), 0.02, 1.0));
+  b.vision_r = static_cast<float>(s.vision_range_m * std::sqrt(vf));
+  b.hearing_r = static_cast<float>(s.hearing_range_m * std::sqrt(hf));
+  b.smell_r = static_cast<float>(s.smell_range_m * std::sqrt(sf));
+  static constexpr int kBaseSlots[5] = {2, 3, 5, 7, 9};
+  const int base = kBaseSlots[std::clamp(s.cognition_tier, 0, 4)];
+  b.slots = std::clamp(static_cast<int>(std::lround(base * p.factor(Trait::WorkingMemory))), 2, 14);
+  // Expensive tissue (Aiello & Wheeler 1995): bigger senses, more working
+  // memory and faster muscles all raise the energy budget.
+  const double cost = cfg_.trait_costs ? 1.0 + 0.06 * ((vf - 1.0) + (hf - 1.0) + (sf - 1.0)) + 0.05 * (b.slots - base) / base +
+                                             0.8 * (spd - 1.0)
+                                       : 1.0;
+  b.metabolic = static_cast<float>(s.metabolic_rate * dmath::pow(size, -0.25) * meta * std::max(0.5, cost) * (1.0 + 0.05 * b.load));
+  b.maturation_days = static_cast<float>(s.bonds.maturation_days * p.factor(Trait::Maturation) * dmath::pow(size, 0.25));
+  b.pain = p.factor(Trait::PainSensitivity);
+  b.reflex_threshold = 0.25f / b.pain;
+  b.clutch = std::clamp(static_cast<int>(std::lround(s.bonds.clutch * p.factor(Trait::Fecundity))), 1, 8);
+}
+
+// Nociception -> pain. Two channels: a reflex (escape, bypassing deliberation)
+// above a heritable threshold, and an affective channel that is a negative
+// reward for the running technique and conditions fear of the source species
+// (Rescorla-Wagner: delta = alpha * (lambda - V)).
+void Ecosystem::pain(Agent& v, const Agent* source, float frac) {
+  if (!v.alive || frac <= 0.f) return;
+  const float p = frac * v.body.pain;
+  v.ep_damage_taken += std::min(1.f, 2.f * p);
+  if (source) {
+    // Rescorla-Wagner: dV = alpha (lambda - V), lambda = intensity of the pain.
+    // Mild kicks produce mild wariness; a near-lethal charge produces terror.
+    const float V = v.mind.fear_of(source->species);
+    const float lambda = std::min(1.f, 3.f * p);
+    if (lambda > V) v.mind.condition(source->species, 0.5f * (lambda - V), 0.f);
+  }
+  if (frac > v.body.reflex_threshold && source) {
+    const int flee = lib_.find("flee");
+    const int ki = flee >= 0 ? v.mind.known_index(static_cast<uint16_t>(flee)) : -1;
+    const bool fleeing = v.current >= 0 && v.current == ki;
+    if (ki >= 0 && !fleeing && v.captured_until <= t_) {
+      ++day_.reflexes;
+      if (v.current >= 0) end_episode(v, -0.3f - v.ep_damage_taken, false);
+      v.threat_x = static_cast<float>(source->x);
+      v.threat_z = static_cast<float>(source->z);
+      v.threat_id = source->id;
+      v.last_threat_seen = t_;
+      start_episode(v, ki, 0);
+    }
+  }
+}
+
+// Whether a charge connects: a heavy, slower charger often misses a small,
+// agile target; evasion skill improves dodging.
+bool Ecosystem::charge_hits(Agent& attacker, const Agent& target) {
+  const double speed_ratio = attacker.body.sprint / std::max(0.5f, target.body.sprint);
+  const double p = std::clamp(0.3 + 0.45 * speed_ratio - 0.4 * target.mind.skill[static_cast<size_t>(Skill::Evasion)], 0.1, 0.95);
+  return attacker.mind.rng.uniform() < p;
+}
+
+bool Ecosystem::related(const Agent& a, const Agent& b) const {
+  const Mind& x = a.mind;
+  const Mind& y = b.mind;
+  if (x.mother == b.id || x.father == b.id || y.mother == a.id || y.father == a.id) return true;
+  return (x.mother != 0 && x.mother == y.mother) || (x.father != 0 && x.father == y.father);
+}
+
+void Ecosystem::record_life(const Agent& a) {
+  if (watched_ >= 0 && a.species != watched_) return;
+  LifeRecord r;
+  r.species = a.species;
+  r.generation = a.mind.generation;
+  r.age_days = a.mind.age_days;
+  r.offspring = a.offspring;
+  r.offspring_matured = a.offspring_matured;
+  r.traits = a.mind.pheno.value;
+  r.load = a.body.load;
+  day_.lives.push_back(r);
+}
+
 float Ecosystem::growth(const Agent& a) const {
   if (!a.mind.juvenile) return 1.f;
-  const float mat = sp(a).bonds.maturation_days;
+  const float mat = a.body.maturation_days;
   return 0.35f + 0.65f * std::min(1.f, a.mind.age_days / std::max(0.05f, mat));
 }
 
@@ -126,6 +224,7 @@ Agent Ecosystem::spawn(int species, int group, double x, double z, bool juvenile
   a.home_z = a.z;
   a.juvenile = juvenile;
   a.mind = make_mind(a.id, species_[static_cast<size_t>(species)], lib_, cfg_.seed);
+  derive_body(a);
   a.next_decision = t_ + (a.id % 4) * 0.125;
   a.last_novel = t_;
   return a;
@@ -147,7 +246,7 @@ int Ecosystem::add_group(const std::string& species_id, int count, double x, dou
   for (int k = 0; k < count; ++k) {
     Agent a = spawn(si, g, x + rng_.uniform(-15, 15), z + rng_.uniform(-15, 15), false);
     a.mind.sex = static_cast<uint8_t>(k % 2);
-    a.mind.age_days = species_[static_cast<size_t>(si)].bonds.maturation_days * static_cast<float>(1.0 + rng_.uniform(0.0, 2.0));
+    a.mind.age_days = a.body.maturation_days * static_cast<float>(1.0 + rng_.uniform(0.0, 2.0));
     a.last_breed = -rng_.uniform(0.0, 1.0) * cfg_.day_s;
     if (index_of_id_.size() <= a.id) index_of_id_.resize(a.id + 1);
     index_of_id_[a.id] = static_cast<uint32_t>(agents_.size());
@@ -263,8 +362,8 @@ int Ecosystem::packmates_near(const Agent& a, double r) const {
 // Perception: vision (cover, conspicuousness), hearing (gait noise), smell.
 // ---------------------------------------------------------------------------
 void Ecosystem::perceive(Agent& a) {
-  const SpeciesProfile& s = sp(a);
-  const double range = std::max({s.vision_range_m, s.hearing_range_m, s.smell_range_m});
+  const Body& s = a.body;
+  const double range = std::max({s.vision_r, s.hearing_r, s.smell_r});
   // forget stale memories (10 s)
   a.seen.erase(std::remove_if(a.seen.begin(), a.seen.end(), [&](const Agent::Seen& m) { return t_ - m.t > 10.0; }), a.seen.end());
   for_near(a.x, a.z, range, [&](Agent& b) {
@@ -281,9 +380,9 @@ void Ecosystem::perceive(Agent& a) {
       const float m = k >= 0 ? b.mind.known[static_cast<size_t>(k)].mastery : 0.f;
       vis *= 0.35f * (1.f - 0.5f * m) * (1.f - 0.5f * cover);
     }
-    const double pv = s.vision * vis * std::max(0.0, 1.0 - d / s.vision_range_m);
-    const double ph = s.hearing * gait_noise(b.cmd.gait) * std::max(0.0, 1.0 - d / s.hearing_range_m);
-    const double ps = s.smell * 0.5 * std::max(0.0, 1.0 - d / s.smell_range_m);
+    const double pv = s.vision * vis * std::max(0.0, 1.0 - d / s.vision_r);
+    const double ph = s.hearing * gait_noise(b.cmd.gait) * std::max(0.0, 1.0 - d / s.hearing_r);
+    const double ps = s.smell * 0.5 * std::max(0.0, 1.0 - d / s.smell_r);
     const double p = 1.0 - (1.0 - pv) * (1.0 - ph) * (1.0 - ps);
     const bool known_already = std::any_of(a.seen.begin(), a.seen.end(), [&](const Agent::Seen& m) { return m.id == b.id; });
     // already-tracked targets stay tracked at higher probability (attention)
@@ -298,17 +397,50 @@ void Ecosystem::perceive(Agent& a) {
         a.seen.push_back({b.id, static_cast<float>(b.x), static_cast<float>(b.z), static_cast<float>(b.vx), static_cast<float>(b.vz), t_});
     }
   });
+  // Attention budget: only the most salient entities fit in working memory.
+  // Salience is motivational (incentive salience, Berridge): food value grows
+  // with hunger, danger with fearfulness and learned fear, social relevance
+  // with sociability - and a hungry animal attends less to its companions.
+  // (A first version without motivation let packmates crowd prey out of
+  // working memory: the predators starved to extinction in 8 days.)
+  const bool predator = is_predator(sp(a).diet);
+  const float hunger_gain = 0.5f + 2.0f * a.mind.hunger;
+  const float fear_gain = 1.0f + a.mind.instinct(Instinct::Fear);
+  const float social_gain = (0.3f + 0.5f * a.mind.instinct(Instinct::Sociability)) * (1.f - 0.6f * a.mind.hunger);
+  for (auto& m : a.seen) {
+    Agent* b = agent(m.id);
+    if (!b || !b->alive) { m.salience = -1.f; continue; }
+    const double d = dist(a.x, a.z, m.x, m.z);
+    const double prox = std::max(0.05, 1.0 - d / range);
+    float sal = 0.05f;
+    const float fear = a.mind.fear_of(b->species);
+    if ((is_predator(sp(*b).diet) || fear > 0.15f) && b->group != a.group && !(a.mind.tamed() && b->mind.owner == a.mind.owner)) {
+      sal += fear_gain * static_cast<float>(std::min(1.0, b->body.attack / (a.body.toughness * 0.12)) * prox) * (1.f + 1.5f * fear);
+      // habituation: an encounter without harm slowly extinguishes learned fear
+      if (fear > 0.f && d < 40.0) a.mind.condition(b->species, -0.0008f, 0.f);
+    }
+    if (predator && is_herbivore(sp(*b).diet))
+      sal += hunger_gain * (0.2f + prey_value(a, *b, 0)) * static_cast<float>(prox) * (1.f + 0.5f * a.mind.appetite_for(b->species));
+    const float bond = a.mind.bond_with(b->id);
+    sal += social_gain * ((b->group == a.group ? 0.1f : 0.f) + 0.4f * bond) + (b->id == a.mind.attachment ? 0.5f : 0.f);
+    m.salience = sal;
+  }
+  std::sort(a.seen.begin(), a.seen.end(), [](const Agent::Seen& x, const Agent::Seen& y) {
+    return x.salience != y.salience ? x.salience > y.salience : x.id < y.id;
+  });
+  while (!a.seen.empty() && a.seen.back().salience < 0.f) a.seen.pop_back();
+  if (a.seen.size() > static_cast<size_t>(a.body.slots)) a.seen.resize(static_cast<size_t>(a.body.slots));
 }
 
 float Ecosystem::prey_value(const Agent& hunter, const Agent& prey, int packmates) const {
-  const SpeciesProfile& sh = sp(hunter);
   const SpeciesProfile& spy = sp(prey);
   if (!is_herbivore(spy.diet) || !prey.alive) return 0.f;
   if (hunter.mind.tamed() && prey.mind.owner == hunter.mind.owner) return 0.f;
   // Suitability peaks when the prey is within the group's subduing capacity.
   const double g = growth(hunter);
-  const double capacity = sh.mass_kg * g * g * g * (1.0 + 0.8 * packmates) * 1.2;
-  const double lr = std::log2(spy.mass_kg / capacity);
+  const double capacity = hunter.body.mass * g * g * g * (1.0 + 0.8 * packmates) * 1.2;
+  const double gp = growth(prey);
+  const double lr = std::log2(prey.body.mass * gp * gp * gp / capacity);
   const double suit = dmath::exp(-(lr * lr) / 2.0);
   const double vulnerable = (1.0 - 0.5 * prey.health) + (prey.captured_until > t_ ? 0.5 : 0.0);
   return clamp01(suit * vulnerable);
@@ -342,23 +474,31 @@ Inputs Ecosystem::compute_inputs(Agent& a, uint32_t& best_prey, uint8_t& ctx) {
     if (!b || !b->alive) continue;
     const SpeciesProfile& sb = sp(*b);
     const double d = dist(a.x, a.z, m.x, m.z);
-    if (is_predator(sb.diet) && b->group != a.group && !(a.mind.tamed() && b->mind.owner == a.mind.owner)) {
+    // Danger comes from predators AND from any species the creature has learned
+    // to fear through pain (e.g. a predator kicked by a big herbivore mother
+    // learns to keep away from that species: learned avoidance).
+    const float learned = a.mind.fear_of(b->species);
+    if ((is_predator(sb.diet) || learned > 0.15f) && b->group != a.group && !(a.mind.tamed() && b->mind.owner == a.mind.owner)) {
       // danger: can that predator (with its pack) seriously hurt me?
       const int their_pack = 1 + packmates_near(*b, 40.0);
-      const double power = sb.attack * growth(*b) * growth(*b) * their_pack;
-      const double danger = std::clamp(power / (s.toughness * growth(a) * growth(a) * 0.12), 0.0, 1.0) *
-                            dmath::pow(std::max(0.0, 1.0 - d / (s.vision_range_m * 1.2)), 0.7);
+      const double power = b->body.attack * growth(*b) * growth(*b) * their_pack;
+      // innate danger for predators (amplified by experience); for other
+      // species only the learned part counts (a herbivore is dangerous only
+      // once it has hurt you, and in proportion to how much)
+      const double base = power / (a.body.toughness * growth(a) * growth(a) * 0.12);
+      const double danger = std::clamp(is_predator(sb.diet) ? base * (1.0 + 1.5 * learned) : base * learned * learned, 0.0, 1.0) *
+                            dmath::pow(std::max(0.0, 1.0 - d / (a.body.vision_r * 1.2)), 0.7);
       if (danger > threat) {
         threat = static_cast<float>(danger);
         threat_id = b->id;
         a.threat_x = m.x;
         a.threat_z = m.z;
-        threat_weaker = clamp01((s.mass_kg * (1 + pack)) / (sb.mass_kg * their_pack) - 0.8);
+        threat_weaker = clamp01((a.body.mass * (1 + pack)) / (b->body.mass * their_pack) - 0.8);
       }
     }
     if (is_predator(s.diet)) {
-      const float v = prey_value(a, *b, pack);
-      const float near = clamp01(1.0 - d / s.vision_range_m);
+      const float v = std::min(1.f, prey_value(a, *b, pack) * (1.f + 0.5f * a.mind.appetite_for(b->species)));
+      const float near = clamp01(1.0 - d / a.body.vision_r);
       const float score = v * (0.5f + 0.5f * near);
       if (score > prey_q) {
         prey_q = score;
@@ -383,7 +523,7 @@ Inputs Ecosystem::compute_inputs(Agent& a, uint32_t& best_prey, uint8_t& ctx) {
 
   float carcass = 0.f;
   for (const auto& c : carcasses_)
-    if (c.meat_kg > 0.5f) carcass = std::max(carcass, clamp01(1.0 - dist(a.x, a.z, c.x, c.z) / std::max(30.0, static_cast<double>(s.smell_range_m) * 1.5)));
+    if (c.meat_kg > 0.5f) carcass = std::max(carcass, clamp01(1.0 - dist(a.x, a.z, c.x, c.z) / std::max(30.0, static_cast<double>(a.body.smell_r) * 1.5)));
   in[static_cast<size_t>(Input::CarcassNear)] = carcass;
 
   const GroupHunt& gh = group_hunts_[static_cast<size_t>(a.group)];
@@ -595,7 +735,7 @@ void Ecosystem::broadcast_observation(const Agent& demo, uint16_t tech, bool suc
     Agent& o = *agent(oid);
     const SpeciesProfile& so = sp(o);
     const double d = dist(o.x, o.z, demo.x, demo.z);
-    const double r_obs = 0.6 * so.vision_range_m;
+    const double r_obs = 0.6 * o.body.vision_r;
     if (d > r_obs) continue;
     // compatibility: same species (same group best); tamed animals of the same
     // owner can learn across species (mixed packs); wild cross-species: none.
@@ -659,7 +799,7 @@ bool Ecosystem::hunt_step(Agent& a, Agent& prey, bool sneak, bool flank, float f
   }
   const double strike = 6.0 + 10.0 * mastery;
   // Interception: aim where the prey will be; skill improves the lead estimate.
-  const double v = std::max(1.0, gait_speed(s, Gait::Sprint));
+  const double v = std::max(1.0, gait_speed(a.body, Gait::Sprint));
   const double lead = std::clamp(d / v, 0.0, 3.0) * (0.3 + 0.7 * mastery);
   double txp = prey.x + prey.vx * lead, tzp = prey.z + prey.vz * lead;
   if (flank) {
@@ -793,7 +933,7 @@ void Ecosystem::execute(Agent& a) {
       a.cmd.action = MotorAction::Call;
       a.called_alarm = true;
       int listeners = 0;
-      for_near(a.x, a.z, s.hearing_range_m * 1.5, [&](Agent& b) {
+      for_near(a.x, a.z, a.body.hearing_r * 1.5, [&](Agent& b) {
         if (b.id == a.id || b.species != a.species) return;
         // receivers learn where the threat is (information transfer)
         b.seen.push_back({a.threat_id, a.threat_x, a.threat_z, 0.f, 0.f, t_});
@@ -810,11 +950,16 @@ void Ecosystem::execute(Agent& a) {
       a.cmd.gait = a.stamina > 0.05f ? Gait::Run : Gait::Trot;
       if (dist(a.x, a.z, th->x, th->z) < s.body_radius_m + sp(*th).body_radius_m + 1.0) {
         a.cmd.action = MotorAction::Charge;
+        if (!charge_hits(a, *th)) {
+          th->mind.condition(a.species, 0.15f, 0.f);  // a near miss is frightening too
+          end(0.2f, false);
+          break;
+        }
         const float ga = growth(a), gt = growth(*th);
-        const float dmg = s.attack * ga * ga * (0.5f + 0.5f * k.mastery) * static_cast<float>(a.mind.rng.uniform(0.7, 1.3));
-        th->health -= dmg / (sp(*th).toughness * gt * gt);
-        // the charged predator learns to fear this species (memory)
-        if (th->current >= 0) th->ep_damage_taken += 0.5f;
+        const float dmg = a.body.attack * ga * ga * (0.5f + 0.5f * k.mastery) * static_cast<float>(a.mind.rng.uniform(0.7, 1.3));
+        const float frac = dmg / (th->body.toughness * gt * gt);
+        th->health -= frac;
+        pain(*th, &a, frac);  // the charged predator learns to fear this species
         if (th->health <= 0.f) kill(*th, nullptr);
         end(0.8f, true);
       }
@@ -839,7 +984,7 @@ void Ecosystem::execute(Agent& a) {
         break;
       }
       const double d = dist(a.x, a.z, prey->x, prey->z);
-      const bool lost = d > 1.5 * s.vision_range_m || (a.stamina <= 0.02f && d > 15.0) || elapsed > 150.0;
+      const bool lost = d > 1.5 * a.body.vision_r || (a.stamina <= 0.02f && d > 15.0) || elapsed > 150.0;
       if (lost) { end(-0.3f, false); break; }
       bool flank = false;
       float side = 1.f;
@@ -863,8 +1008,8 @@ void Ecosystem::execute(Agent& a) {
       if (contact) {
         if (t.executor == Executor::Capture) {
           // Non-lethal pin: needs enough mass on the prey and technique.
-          const double group_mass = s.mass_kg * (1 + packmates_near(a, 8.0));
-          const double ratio = std::log2(group_mass / sp(*prey).mass_kg);
+          const double group_mass = a.body.mass * (1 + packmates_near(a, 8.0));
+          const double ratio = std::log2(group_mass / prey->body.mass);
           const double pz = 4.0 * (a.mind.skill[static_cast<size_t>(Skill::CaptureNonlethal)] + 0.5 * k.mastery + 0.3 * ratio - 0.35);
           if (t_ - a.last_bite > 1.0) {
             a.last_bite = t_;
@@ -961,10 +1106,16 @@ void Ecosystem::execute(Agent& a) {
       a.cmd.gait = Gait::Run;
       if (dist(a.x, a.z, foe->x, foe->z) < s.body_radius_m + sp(*foe).body_radius_m + 1.0) {
         a.cmd.action = MotorAction::Charge;
+        if (!charge_hits(a, *foe)) {
+          foe->mind.condition(a.species, 0.15f, 0.f);
+          end(0.3f, false);
+          break;
+        }
         const float ga = growth(a), gf = growth(*foe);
-        foe->health -= s.attack * ga * ga * (0.5f + 0.5f * k.mastery) * static_cast<float>(a.mind.rng.uniform(0.7, 1.3)) /
-                       (sp(*foe).toughness * gf * gf);
-        if (foe->current >= 0) foe->ep_damage_taken += 0.5f;
+        const float frac = a.body.attack * ga * ga * (0.5f + 0.5f * k.mastery) * static_cast<float>(a.mind.rng.uniform(0.7, 1.3)) /
+                           (foe->body.toughness * gf * gf);
+        foe->health -= frac;
+        pain(*foe, &a, frac);
         if (foe->health <= 0.f) kill(*foe, nullptr);
         end(0.7f, true);
       }
@@ -1001,8 +1152,6 @@ void Ecosystem::execute(Agent& a) {
 void Ecosystem::bite(Agent& hunter, Agent& prey) {
   if (t_ - hunter.last_bite < 1.0) return;
   hunter.last_bite = t_;
-  const SpeciesProfile& sh = sp(hunter);
-  const SpeciesProfile& sy = sp(prey);
   const int ki = hunter.current;
   const float mastery = ki >= 0 ? hunter.mind.known[static_cast<size_t>(ki)].mastery : 0.f;
   // Herd defence: every herd mate packed around the victim deflects attacks.
@@ -1013,14 +1162,16 @@ void Ecosystem::bite(Agent& hunter, Agent& prey) {
   });
   const double held = prey.captured_until > t_ ? 1.6 : 1.0;
   const double gh = growth(hunter), gy = growth(prey);
-  const double dmg = sh.attack * gh * gh * (0.6 + 0.4 * mastery) * hunter.mind.rng.uniform(0.7, 1.3) * held / (1.0 + 0.35 * guards);
-  prey.health -= static_cast<float>(dmg / (sy.toughness * gy * gy));
-  if (prey.current >= 0) prey.ep_damage_taken += 0.3f;
+  const double dmg = hunter.body.attack * gh * gh * (0.6 + 0.4 * mastery) * hunter.mind.rng.uniform(0.7, 1.3) * held / (1.0 + 0.35 * guards);
+  const float frac = static_cast<float>(dmg / (prey.body.toughness * gy * gy));
+  prey.health -= frac;
+  pain(prey, &hunter, frac);
   // Defensive retaliation (kicks, horns): big prey hurt small hunters.
   if (hunter.mind.rng.uniform() < 0.25) {
-    const double back = sy.attack * gy * gy * 0.35 * hunter.mind.rng.uniform(0.5, 1.2) * (prey.captured_until > t_ ? 0.3 : 1.0);
-    hunter.health -= static_cast<float>(back / (sh.toughness * gh * gh));
-    hunter.ep_damage_taken += static_cast<float>(std::min(0.5, back / (sh.toughness * gh * gh)));
+    const double back = prey.body.attack * gy * gy * 0.35 * hunter.mind.rng.uniform(0.5, 1.2) * (prey.captured_until > t_ ? 0.3 : 1.0);
+    const float hfrac = static_cast<float>(back / (hunter.body.toughness * gh * gh));
+    hunter.health -= hfrac;
+    pain(hunter, &prey, hfrac);
     if (hunter.health <= 0.f) { kill(hunter, nullptr); return; }
   }
   if (prey.health <= 0.f) kill(prey, &hunter);
@@ -1033,12 +1184,14 @@ void Ecosystem::kill(Agent& prey, Agent* killer) {
   prey.died_at = t_;
   carcasses_.push_back({prey.x, prey.z, 0.55f * sp(prey).mass_kg, t_});
   if (killer) {
+    killer->mind.condition(prey.species, 0.f, 0.05f * (1.f - killer->mind.appetite_for(prey.species)));  // food association
     ++day_.kills;
     if (day_.kills_by_group.size() <= static_cast<size_t>(killer->group)) day_.kills_by_group.resize(static_cast<size_t>(killer->group) + 1, 0);
     ++day_.kills_by_group[static_cast<size_t>(killer->group)];
   }
   if (is_predator(sp(prey).diet)) ++day_.predator_deaths; else ++day_.prey_deaths;
   if (prey.mind.juvenile) ++day_.juvenile_deaths;
+  record_life(prey);
 }
 
 // ---------------------------------------------------------------------------
@@ -1057,20 +1210,37 @@ void Ecosystem::needs(Agent& a) {
     case Gait::Sprint: activity = 3.0; break;
   }
   // Kleiber-scaled hunger: a 25 kg animal empties its reserves in ~1 game day at rest.
-  const double rate = (1.0 / cfg_.day_s) * s.metabolic_rate / 0.447 * (is_predator(s.diet) ? 0.75 : 1.0);
+  const double rate = (1.0 / cfg_.day_s) * a.body.metabolic / 0.447 * (is_predator(s.diet) ? 0.75 : 1.0);
   a.mind.hunger = clamp01(a.mind.hunger + rate * activity * dt);
   a.mind.thirst = clamp01(a.mind.thirst + (1.0 / cfg_.day_s) * 1.2 * (0.6 + 0.4 * activity) * dt);
   if (a.cmd.action == MotorAction::Rest) a.mind.fatigue = clamp01(a.mind.fatigue - dt / 900.0);
   else a.mind.fatigue = clamp01(a.mind.fatigue + (1.0 / (0.8 * cfg_.day_s)) * activity * 0.6 * dt);
-  if (a.cmd.gait == Gait::Sprint) a.stamina = clamp01(a.stamina - dt / s.sprint_endurance_s);
-  else if (a.cmd.gait == Gait::Run) a.stamina = clamp01(a.stamina - 0.4 * dt / s.sprint_endurance_s);
-  else a.stamina = clamp01(a.stamina + dt / (3.0 * s.sprint_endurance_s));
+  if (a.cmd.gait == Gait::Sprint) a.stamina = clamp01(a.stamina - dt / a.body.endurance);
+  else if (a.cmd.gait == Gait::Run) a.stamina = clamp01(a.stamina - 0.4 * dt / a.body.endurance);
+  else a.stamina = clamp01(a.stamina + dt / (3.0 * a.body.endurance));
   a.health = std::min(1.f, a.health + static_cast<float>(dt / (2.0 * cfg_.day_s)));
   // ageing, maturity and dispersal
   a.mind.age_days += static_cast<float>(dt / cfg_.day_s);
-  if (a.mind.juvenile && a.mind.age_days >= s.bonds.maturation_days) {
+  if (a.mind.juvenile && a.mind.age_days >= a.body.maturation_days) {
     a.mind.juvenile = false;
-    a.mind.sex = static_cast<uint8_t>(a.id % 2);
+    // lifetime reproductive success of the parents counts young reaching maturity
+    if (Agent* mo = agent(a.mind.mother)) ++mo->offspring_matured;
+    if (Agent* fa = agent(a.mind.father)) ++fa->offspring_matured;
+    // Dispersal (gene flow between groups): some young emigrate at maturity.
+    if (!a.mind.tamed() && a.mind.rng.uniform() < cfg_.dispersal_rate) {
+      std::vector<int> options;
+      for (size_t g = 0; g < group_species_.size(); ++g)
+        if (static_cast<int>(g) != a.group && group_species_[g] == a.species && g < group_alive_.size() && group_alive_[g] > 0)
+          options.push_back(static_cast<int>(g));
+      if (!options.empty()) {
+        const int ng = options[a.mind.rng.below(static_cast<uint32_t>(options.size()))];
+        a.group = ng;
+        a.home_x = group_cx_[static_cast<size_t>(ng)];
+        a.home_z = group_cz_[static_cast<size_t>(ng)];
+        if (a.mind.attachment != a.mind.owner || a.mind.owner == 0) a.mind.attachment = 0;
+        ++day_.emigrants;
+      }
+    }
     if (a.mind.attachment != a.mind.owner || a.mind.owner == 0) {
       // dispersing species loosen the bond with the parents at maturity
       for (auto& b : a.mind.bonds)
@@ -1107,8 +1277,8 @@ void Ecosystem::integrate(Agent& a) {
   if (a.captured_until > t_) { a.vx = a.vz = 0; return; }
   // juveniles are slower (dynamic similarity: v ~ sqrt(leg length) ~ growth^0.5)
   const double gs = std::sqrt(static_cast<double>(growth(a)));
-  double speed = gait_speed(s, a.cmd.gait) * gs;
-  if (a.cmd.gait == Gait::Sprint && a.stamina <= 0.f) speed = gait_speed(s, Gait::Trot) * gs;
+  double speed = gait_speed(a.body, a.cmd.gait) * gs;
+  if (a.cmd.gait == Gait::Sprint && a.stamina <= 0.f) speed = gait_speed(a.body, Gait::Trot) * gs;
   double dx = a.cmd.target_x - a.x, dz = a.cmd.target_z - a.z;
   const double d = std::sqrt(dx * dx + dz * dz);
   double tvx = 0, tvz = 0;
@@ -1135,30 +1305,30 @@ void Ecosystem::reproduction() {
   for (size_t i = 0; i < agents_.size(); ++i) {
     Agent& f = agents_[i];
     if (!f.alive || f.mind.juvenile || f.mind.sex != 0) continue;
-    const SpeciesProfile& s = sp(f);
     const size_t si = static_cast<size_t>(f.species);
     const int cap = static_cast<int>(cfg_.max_population_factor * static_cast<float>(si < initial_population_.size() ? initial_population_[si] : 0));
-    if (pop[si] + s.bonds.clutch > cap) continue;
-    const double interval = 2.0 * s.bonds.maturation_days * cfg_.day_s;
+    if (pop[si] + f.body.clutch > cap) continue;
+    const double interval = 2.0 * f.body.maturation_days * cfg_.day_s;
     if (t_ - f.last_breed < interval || f.health < 0.6f || f.mind.hunger > 0.45f || f.mind.dependents > 0) continue;
     // mate choice: the adult male of the group she is most bonded to, within 40 m
     Agent* mate = nullptr;
     float best = -1.f;
     for_near(f.x, f.z, 40.0, [&](Agent& m) {
       if (m.group != f.group || m.mind.juvenile || m.mind.sex != 1 || m.species != f.species) return;
+      if (cfg_.kin_avoidance && related(f, m)) return;  // incest avoidance (most vertebrates)
       const float b = f.mind.bond_with(m.id);
       if (b > best) { best = b; mate = &m; }
     });
     if (!mate) continue;
     births.push_back({f.id, mate->id});
     f.last_breed = t_;
-    pop[si] += s.bonds.clutch;
+    pop[si] += f.body.clutch;
   }
   for (const auto& [m, f] : births) give_birth(m, f);
 }
 
 void Ecosystem::give_birth(uint32_t mother_id, uint32_t father_id) {
-  const int clutch = sp(*agent(mother_id)).bonds.clutch;
+  const int clutch = agent(mother_id)->body.clutch;
   agents_.reserve(agents_.size() + static_cast<size_t>(clutch));  // no reallocation below: references stay valid
   Agent& mother = *agent(mother_id);
   Agent* father = agent(father_id);
@@ -1173,9 +1343,13 @@ void Ecosystem::give_birth(uint32_t mother_id, uint32_t father_id) {
   if (mother.mind.tamed())
     for (const auto& o : owners_)
       if (o.id == mother.mind.owner && dist(o.x, o.z, mother.x, mother.z) < 30.0) owner = &o;
-  for (int c = 0; c < s.bonds.clutch; ++c) {
+  if (father && related(mother, *father)) ++day_.inbred_births;
+  for (int c = 0; c < clutch; ++c) {
     Agent y = spawn(mother.species, mother.group, mother.x + rng_.uniform(-2, 2), mother.z + rng_.uniform(-2, 2), true);
-    y.mind = make_offspring(y.id, s, lib_, cfg_.seed, mother.mind, father ? &father->mind : nullptr, cfg_.mutation_sd);
+    y.mind = make_offspring(y.id, s, lib_, cfg_.seed, mother.mind, father ? &father->mind : nullptr, cfg_.mutation_rate);
+    derive_body(y);
+    ++mother.offspring;
+    if (father) ++father->offspring;
     y.mind.sex = static_cast<uint8_t>(c % 2);
     y.home_x = mother.home_x;
     y.home_z = mother.home_z;
@@ -1211,6 +1385,28 @@ void Ecosystem::give_birth(uint32_t mother_id, uint32_t father_id) {
 
 void Ecosystem::respawns() {
   if (cfg_.reproduction) reproduction();
+  // Immigration: unrelated adults with founder genomes join groups at a given
+  // rate (gene flow and demographic rescue from the surrounding metapopulation).
+  if (cfg_.immigrants_per_group_day > 0.f) {
+    std::vector<int> pop(species_.size(), 0);
+    for (const auto& a : agents_) if (a.alive) ++pop[static_cast<size_t>(a.species)];
+    const double p = cfg_.immigrants_per_group_day * 40.0 * cfg_.dt / cfg_.day_s;
+    for (size_t g = 0; g < group_species_.size(); ++g) {
+      const int si = group_species_[g];
+      const int cap = static_cast<int>(cfg_.max_population_factor * static_cast<float>(initial_population_[static_cast<size_t>(si)]));
+      if (pop[static_cast<size_t>(si)] >= cap || rng_.uniform() >= p) continue;
+      const bool has_group = group_alive_[g] > 0;
+      Agent im = spawn(si, static_cast<int>(g), has_group ? group_cx_[g] : rng_.uniform(0.1, 0.9) * cfg_.size_m,
+                       has_group ? group_cz_[g] : rng_.uniform(0.1, 0.9) * cfg_.size_m, false);
+      im.mind.sex = static_cast<uint8_t>(rng_.below(2));
+      im.mind.age_days = im.body.maturation_days * 1.2f;
+      if (index_of_id_.size() <= im.id) index_of_id_.resize(im.id + 1);
+      index_of_id_[im.id] = static_cast<uint32_t>(agents_.size());
+      agents_.push_back(std::move(im));
+      ++pop[static_cast<size_t>(si)];
+      ++day_.immigrants;
+    }
+  }
   if (!cfg_.immigration) {
     carcasses_.erase(std::remove_if(carcasses_.begin(), carcasses_.end(),
                                     [&](const Carcass& c) { return c.meat_kg <= 0.5f || t_ - c.t > 0.5 * cfg_.day_s; }),
@@ -1315,7 +1511,8 @@ void Ecosystem::step() {
   }
   // vegetation regrowth (logistic)
   if (tick_ % 40 == 0)
-    for (auto& v : veg_) v = std::min(1.f, v + static_cast<float>(cfg_.regrow_per_s * 40 * cfg_.dt) * (0.2f + v) * (1.f - v));
+    for (auto& v : veg_)
+      v = std::min(cfg_.vegetation_density, v + static_cast<float>(cfg_.regrow_per_s * 40 * cfg_.dt) * (0.2f + v) * (1.f - v / std::max(0.05f, cfg_.vegetation_density)));
   owners_step();
   if (tick_ % 40 == 0) respawns();
   t_ += cfg_.dt;
@@ -1363,6 +1560,31 @@ void Ecosystem::end_of_day() {
     if (a.mind.owner) { bsum[static_cast<size_t>(BondKind::Owner)] += a.mind.bond; ++day_.bond_count[static_cast<size_t>(BondKind::Owner)]; }
   }
   if (nw) for (auto& v : day_.mean_innate) v /= static_cast<float>(nw);
+  // evolution statistics: phenotypic mean/variance per trait, diversity, load
+  {
+    std::array<double, kTraitCount> s1{}, s2{};
+    double het = 0, load = 0, slots = 0, fear = 0;
+    uint32_t n = 0, nf = 0;
+    for (const auto& a : agents_) {
+      if (!a.alive || (watched_ >= 0 && a.species != watched_)) continue;
+      ++n;
+      for (int t = 0; t < kTraitCount; ++t) { const double v = a.mind.pheno.value[static_cast<size_t>(t)]; s1[t] += v; s2[t] += v * v; }
+      het += a.mind.genome.heterozygosity();
+      load += a.body.load;
+      slots += a.body.slots;
+      for (const auto& v : a.mind.valence) { fear += v.fear; ++nf; }
+    }
+    if (n) {
+      for (int t = 0; t < kTraitCount; ++t) {
+        day_.trait_mean[static_cast<size_t>(t)] = static_cast<float>(s1[t] / n);
+        day_.trait_var[static_cast<size_t>(t)] = static_cast<float>(std::max(0.0, s2[t] / n - (s1[t] / n) * (s1[t] / n)));
+      }
+      day_.heterozygosity = static_cast<float>(het / n);
+      day_.mean_load = static_cast<float>(load / n);
+      day_.mean_slots = static_cast<float>(slots / n);
+    }
+    day_.mean_fear_learned = nf ? static_cast<float>(fear / nf) : 0.f;
+  }
   for (size_t k = 0; k < 5; ++k) day_.mean_bond_by_kind[k] = day_.bond_count[k] ? static_cast<float>(bsum[k] / day_.bond_count[k]) : 0.f;
   // bond decay without contact (daily)
   for (auto& a : agents_) {

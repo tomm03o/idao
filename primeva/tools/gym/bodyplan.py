@@ -62,6 +62,7 @@ class BuiltBody:
     muscles: list[MuscleSpec] = field(default_factory=list)
     feet: list[str] = field(default_factory=list)
     hip_height: float = 0.0
+    distal: list[str] = field(default_factory=list)  # last two segments of each limb (may touch the ground)
 
 
 def _seg_vec(length: float, angle_deg: float, up: bool = False) -> tuple[float, float, float]:
@@ -115,6 +116,7 @@ def build(plan: dict, hfield_n: int = 2, hfield_size: str = "20 20 1 0.5", actua
     muscles: list[MuscleSpec] = []
     actuators: list[str] = []
     feet: list[str] = []
+    distal: list[str] = []
     excludes: list[str] = []
     damping = max(0.02, 0.002 * mass ** 0.9)
     armature = 0.0005 * mass ** 0.8
@@ -154,6 +156,10 @@ def build(plan: dict, hfield_n: int = 2, hfield_size: str = "20 20 1 0.5", actua
             dens = base_density * seg.get("density_factor", 1.05 if is_limb else 1.0)
             lines.append(f'{ind}  <geom name="{name}_g" type="capsule" fromto="0 0 0 {_fmt(vec)}" '
                          f'size="{seg["radius"]:.5f}" density="{dens:.2f}"/>')
+            # ground-contact segments: the foot, plus the metatarsus in digitigrade
+            # limbs with 4+ segments (bipeds); never the shin/forearm (no kneeling)
+            if is_limb and k >= len(segs) - (2 if len(segs) >= 4 else 1):
+                distal.append(name)
             if k == len(segs) - 1:
                 if is_limb:
                     lines.append(f'{ind}  <site name="{name}_foot" pos="{_fmt(vec)}" size="{seg["radius"]:.4f}"/>')
@@ -230,7 +236,8 @@ def build(plan: dict, hfield_n: int = 2, hfield_size: str = "20 20 1 0.5", actua
   </sensor>
 </mujoco>
 """
-    return BuiltBody(xml=xml, standing_height=stand, total_mass=mass, muscles=muscles, feet=feet, hip_height=hip_height)
+    return BuiltBody(xml=xml, standing_height=stand, total_mass=mass, muscles=muscles, feet=feet, hip_height=hip_height,
+                     distal=distal)
 
 
 def load_plan(path: str | Path) -> dict:

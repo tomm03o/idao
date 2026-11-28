@@ -1,0 +1,352 @@
+{
+  "name": "rhynchon_80kg",
+  "notes": "Rhynchon (roster: 1.4 m, 80 kg, quadruped herd herbivore; inspired by Hyperodapedon, a rhynchosaur). Barrel-shaped trunk, short robust limbs held semi-erect, hindlimb-dominated muscle mass (60/40), short thick tail, broad beaked head on a short neck. Slow cursoriality: max ~2 m/s, trotting gait with diagonal pairs.",
+  "mass_kg": 80.0,
+  "timestep": 0.0025,
+  "torso": {
+    "length": 0.72,
+    "radius": 0.17,
+    "density_factor": 1.0
+  },
+  "head": {
+    "length": 0.2,
+    "radius": 0.075,
+    "angle_deg": 95,
+    "density_factor": 0.95
+  },
+  "muscle": {
+    "leg_muscle_fraction": 0.22
+  },
+  "legs": [
+    {
+      "name": "hind",
+      "attach_x": -0.26,
+      "lateral": 0.15,
+      "muscle_mass_share": 0.6,
+      "segments": [
+        {
+          "name": "femur",
+          "length": 0.18,
+          "radius": 0.05,
+          "angle_deg": 20
+        },
+        {
+          "name": "tibia",
+          "length": 0.15,
+          "radius": 0.04,
+          "angle_deg": -15
+        },
+        {
+          "name": "pes",
+          "length": 0.09,
+          "radius": 0.03,
+          "angle_deg": 75
+        }
+      ],
+      "joints": [
+        [
+          {
+            "name": "hip_pitch",
+            "axis": [
+              0,
+              1,
+              0
+            ],
+            "range_deg": [
+              -50,
+              60
+            ],
+            "muscle_share": 0.45,
+            "moment_arm_k": 0.2,
+            "extensor_fraction": 0.6
+          },
+          {
+            "name": "hip_roll",
+            "axis": [
+              1,
+              0,
+              0
+            ],
+            "range_deg": [
+              -25,
+              25
+            ],
+            "muscle_share": 0.1,
+            "moment_arm_k": 0.12,
+            "extensor_fraction": 0.5
+          }
+        ],
+        [
+          {
+            "name": "knee",
+            "axis": [
+              0,
+              1,
+              0
+            ],
+            "range_deg": [
+              -30,
+              80
+            ],
+            "muscle_share": 0.27,
+            "moment_arm_k": 0.12,
+            "extensor_fraction": 0.6
+          }
+        ],
+        [
+          {
+            "name": "ankle",
+            "axis": [
+              0,
+              1,
+              0
+            ],
+            "range_deg": [
+              -50,
+              50
+            ],
+            "muscle_share": 0.18,
+            "moment_arm_k": 0.15,
+            "extensor_fraction": 0.6
+          }
+        ]
+      ]
+    },
+    {
+      "name": "fore",
+      "attach_x": 0.26,
+      "lateral": 0.15,
+      "muscle_mass_share": 0.4,
+      "segments": [
+        {
+          "name": "humerus",
+          "length": 0.16,
+          "radius": 0.045,
+          "angle_deg": -18
+        },
+        {
+          "name": "radius",
+          "length": 0.15,
+          "radius": 0.035,
+          "angle_deg": 12
+        },
+        {
+          "name": "manus",
+          "length": 0.07,
+          "radius": 0.028,
+          "angle_deg": 75
+        }
+      ],
+      "joints": [
+        [
+          {
+            "name": "shoulder_pitch",
+            "axis": [
+              0,
+              1,
+              0
+            ],
+            "range_deg": [
+              -55,
+              55
+            ],
+            "muscle_share": 0.45,
+            "moment_arm_k": 0.2,
+            "extensor_fraction": 0.55
+          },
+          {
+            "name": "shoulder_roll",
+            "axis": [
+              1,
+              0,
+              0
+            ],
+            "range_deg": [
+              -25,
+              25
+            ],
+            "muscle_share": 0.1,
+            "moment_arm_k": 0.12,
+            "extensor_fraction": 0.5
+          }
+        ],
+        [
+          {
+            "name": "elbow",
+            "axis": [
+              0,
+              1,
+              0
+            ],
+            "range_deg": [
+              -70,
+              40
+            ],
+            "muscle_share": 0.27,
+            "moment_arm_k": 0.12,
+            "extensor_fraction": 0.6
+          }
+        ],
+        [
+          {
+            "name": "wrist",
+            "axis": [
+              0,
+              1,
+              0
+            ],
+            "range_deg": [
+              -50,
+              50
+            ],
+            "muscle_share": 0.18,
+            "moment_arm_k": 0.15,
+            "extensor_fraction": 0.55
+          }
+        ]
+      ]
+    }
+  ],
+  "tail": {
+    "muscle_fraction": 0.03,
+    "segments": [
+      {
+        "name": "t1",
+        "length": 0.28,
+        "radius": 0.08,
+        "angle_deg": -100,
+        "density_factor": 1.0
+      },
+      {
+        "name": "t2",
+        "length": 0.22,
+        "radius": 0.04,
+        "angle_deg": -100,
+        "density_factor": 1.0
+      }
+    ],
+    "joints": [
+      [
+        {
+          "name": "t1_pitch",
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -20,
+            20
+          ],
+          "muscle_share": 0.3,
+          "moment_arm_k": 0.25,
+          "extensor_fraction": 0.5
+        },
+        {
+          "name": "t1_yaw",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "range_deg": [
+            -30,
+            30
+          ],
+          "muscle_share": 0.3,
+          "moment_arm_k": 0.25,
+          "extensor_fraction": 0.5
+        }
+      ],
+      [
+        {
+          "name": "t2_pitch",
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -20,
+            20
+          ],
+          "muscle_share": 0.2,
+          "moment_arm_k": 0.25,
+          "extensor_fraction": 0.5
+        },
+        {
+          "name": "t2_yaw",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "range_deg": [
+            -30,
+            30
+          ],
+          "muscle_share": 0.2,
+          "moment_arm_k": 0.25,
+          "extensor_fraction": 0.5
+        }
+      ]
+    ]
+  },
+  "neck": {
+    "muscle_fraction": 0.03,
+    "segments": [
+      {
+        "name": "n1",
+        "length": 0.12,
+        "radius": 0.07,
+        "angle_deg": 70,
+        "density_factor": 1.0
+      }
+    ],
+    "joints": [
+      [
+        {
+          "name": "n1_pitch",
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -30,
+            30
+          ],
+          "muscle_share": 0.6,
+          "moment_arm_k": 0.2,
+          "extensor_fraction": 0.55
+        },
+        {
+          "name": "n1_yaw",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "range_deg": [
+            -40,
+            40
+          ],
+          "muscle_share": 0.4,
+          "moment_arm_k": 0.2,
+          "extensor_fraction": 0.5
+        }
+      ]
+    ]
+  },
+  "gait": {
+    "stride_frequency_hz": 1.3,
+    "duty_factor": 0.6,
+    "max_speed_mps": 2.0,
+    "phase_offsets": [
+      0.0,
+      0.5,
+      0.5,
+      0.0
+    ]
+  }
+}
