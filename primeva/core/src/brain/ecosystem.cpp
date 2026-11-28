@@ -475,6 +475,18 @@ void Ecosystem::start_episode(Agent& a, int known_index, uint32_t prey) {
   if (t.executor != Executor::Rest && t.executor != Executor::Graze && t.executor != Executor::Drink) a.last_novel = t_;
   if (t.is_hunt()) {
     a.target = prey;
+    if (t.executor == Executor::Capture) {
+      // capture needs a FREE animal: pick the best perceived prey not already pinned
+      a.target = 0;
+      float best = 0.f;
+      const int pack = packmates_near(a, 40.0);
+      for (const auto& m : a.seen) {
+        Agent* b = agent(m.id);
+        if (!b || !b->alive || b->captured_until > t_) continue;
+        const float v = prey_value(a, *b, pack);
+        if (v > best) { best = v; a.target = b->id; }
+      }
+    }
     if (t.executor != Executor::JoinHunt) ++day_.hunts;  // count initiatives only
     if (day_.hunts_by_group.size() <= static_cast<size_t>(a.group)) day_.hunts_by_group.resize(static_cast<size_t>(a.group) + 1, 0);
     ++day_.hunts_by_group[static_cast<size_t>(a.group)];
@@ -547,13 +559,26 @@ void Ecosystem::owner_feedback(Agent& a, const TechniqueDef& t, bool success, bo
   for (auto& o : owners_) {
     if (o.id != a.mind.owner) continue;
     if (dist(a.x, a.z, o.x, o.z) > 120.0) return;  // the owner must witness it
+    // A real trainer cannot (and should not) reward every repetition: at most
+    // one treat per creature every 5 game minutes. Rewarding every capture let
+    // the pack farm captures (>1000/day) in testing.
+    auto can_treat = [&]() {
+      for (auto& [cid, when] : o.last_treat)
+        if (cid == a.id) {
+          if (t_ - when < 300.0) return false;
+          when = t_;
+          return true;
+        }
+      o.last_treat.push_back({a.id, t_});
+      return true;
+    };
     switch (o.trainer) {
       case Trainer::CaptureTrainer:
-        if (t.executor == Executor::Capture && success) { r_owner = 1.0f; a.mind.hunger = std::max(0.f, a.mind.hunger - 0.15f); }
+        if (t.executor == Executor::Capture && success && can_treat()) { r_owner = 1.0f; a.mind.hunger = std::max(0.f, a.mind.hunger - 0.15f); }
         else if (killed) r_owner = -0.6f;
         break;
       case Trainer::HuntTrainer:
-        if (killed) { r_owner = 0.6f; }
+        if (killed && can_treat()) r_owner = 0.6f;
         break;
       case Trainer::None: break;
     }

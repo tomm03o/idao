@@ -1,9 +1,10 @@
 # Primeva: architettura e piano (documento master)
 
 > **📍 DOVE SIAMO (aggiornato al 28/11/2026)**
-> - ✅ **M0 completato.** Il core del mondo voxel in C++ è compilato, ha 13 test verdi ed è misurato: mondo grande come l'Italia, voxel da 12,5 cm, scavo che conserva la massa, grotte, fiumi, ere.
-> - ✅ **Design.** Ci sono 4 documenti di ricerca e progettazione e un roster di **90 specie** con JSON validato.
-> - ⏭️ **Prossimo passo: M1**, cioè il plugin Unreal che mostra in tempo reale il mondo generato dal core, più il LOD.
+> - ✅ **M0: mondo voxel.** Core C++ con mondo grande come l'Italia, voxel da 12,5 cm, scavo, grotte, fiumi ed ere.
+> - ✅ **Cervello delle creature (anticipato rispetto a M3, su tua richiesta).** Cervello cognitivo unico per selvatici e domestici; legami, imprinting e generazioni; palestra motoria muscolo-scheletrica su terreno Primeva. Vedi **[design/07_cervello_creature.md](design/07_cervello_creature.md)**.
+> - ✅ 18 test verdi. Ricerca verificata sul web su biomeccanica (`research/05`) e locomozione RL (`research/06`).
+> - ⏭️ **Prossimo passo**: Fase B del cervello (allenamento dentro il mondo voxel, con flora e generazioni), poi M1 (viewer UE5) quando c'è una macchina con GPU.
 > - ❓ **Decisioni che spettano a te:** sezione 6, in fondo.
 
 ---
@@ -107,6 +108,9 @@ Bug reali trovati dai test e corretti in M0 (ognuno ora ha il suo test):
 - `research/02_creature_ai.md`: architettura dell'IA e dell'apprendimento, con 41 tecniche d'esempio. ⚠️ *Citazioni e costi in µs sono ipotesi da verificare e misurare.*
 - `design/03_creature_roster.md` + `data/creatures/creatures.json`: 90 specie (validatore in `tools/validate_creatures.py`).
 - `design/04_world_biomes.md` + `data/world/biomes.json`: mondo, lore originale, 25 biomi e sottosuolo.
+- `design/07_cervello_creature.md`: cervello cognitivo e motorio, legami, generazioni, esperimenti, roadmap degli agenti allenatori.
+- `research/05_biomeccanica_muscoli.md`: paleobiomeccanica, modelli muscolari, pipeline dal piano corporeo all'RL (ricerca web verificata).
+- `research/06_locomozione_rl.md`: palestre GPU, AMP/ASE, priori di movimento per animali estinti, costi di deployment (ricerca web verificata).
 
 ## 6. Decisioni che spettano a te
 1. **Scala giocabile.** Confermi "mondo intero simulato + 8 nuclei densi", oppure vuoi davvero tutto il territorio con la stessa densità? Quest'ultima strada ha bisogno di un team grande e di molto contenuto procedurale in più.

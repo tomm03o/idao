@@ -136,6 +136,21 @@ Mind make_offspring(uint32_t id, const SpeciesProfile& sp, const TechniqueLibrar
 // ---------------------------------------------------------------------------
 // Decision: Infinite-Axis Utility (Dave Mark) over known techniques.
 // ---------------------------------------------------------------------------
+namespace {
+// Motivational inputs say WHY an animal would want to act (its own needs);
+// situational inputs say whether the action is FEASIBLE right now. An owner's
+// (or parent's) command supplies an extrinsic motivation, so for commanded
+// techniques only the situational considerations gate the command drive.
+bool motivational(Input in) {
+  switch (in) {
+    case Input::Hunger: case Input::Thirst: case Input::Fatigue: case Input::Boredom: case Input::Juvenile:
+    case Input::YoungHungry: case Input::YoungNear: case Input::Alone:
+      return true;
+    default:
+      return false;
+  }
+}
+}  // namespace
 std::vector<ScoredTechnique> score_all(const Mind& m, const SpeciesProfile& sp, const TechniqueLibrary& lib, const Inputs& in,
                                        uint8_t ctx, int current_known, const LearningParams& p) {
   std::vector<ScoredTechnique> out;
@@ -153,12 +168,13 @@ std::vector<ScoredTechnique> score_all(const Mind& m, const SpeciesProfile& sp, 
     s.known_index = static_cast<int>(ki);
     // IAUS: product of considerations with compensation for their number.
     const size_t n = t.considerations.size();
-    double c = 1.0;
+    double c = 1.0, c_sit = 1.0;
     const double mod = n > 0 ? 1.0 - 1.0 / static_cast<double>(n) : 0.0;
     for (const auto& con : t.considerations) {
       double v = con.eval(in[static_cast<size_t>(con.input)]);
       v = v + (1.0 - v) * mod * v;  // make-up value
       c *= v;
+      if (!motivational(con.input)) c_sit *= v;
     }
     s.consideration = static_cast<float>(c);
     // Instinct modulation: each weighted axis scales utility around 1.
@@ -178,6 +194,16 @@ std::vector<ScoredTechnique> score_all(const Mind& m, const SpeciesProfile& sp, 
       else s.command = 1.f - 0.7f * ob;
     }
     double u = t.base_weight * s.consideration * s.instinct * s.value * mastery_term * s.command;
+    // Extrinsic motivation: an obeyed command is a reason to act by itself
+    // (a fed animal still works for its owner), gated only by feasibility.
+    if (m.tamed() && m.command != Command::None && (t.command_mask & (1u << static_cast<int>(m.command)))) {
+      const double drive = m.obedience[static_cast<size_t>(m.command)] * (0.4 + 0.6 * m.bond);
+      const double u_cmd = 1.2 * drive * c_sit * s.instinct * s.value * mastery_term;
+      if (u_cmd > u) {
+        u = u_cmd;
+        s.consideration = static_cast<float>(c_sit);
+      }
+    }
     if (static_cast<int>(ki) == current_known) u *= 1.0 + p.inertia;
     // Exploration (UCB) - suppressed for risky techniques when afraid and hurt.
     if (s.consideration > 0.05f && !(t.risk > 0.5f && fear > 0.6f && health < 0.5f)) {

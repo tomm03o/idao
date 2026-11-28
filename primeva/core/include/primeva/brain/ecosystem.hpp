@@ -90,6 +90,7 @@ struct Owner {
   Command command = Command::None;
   std::vector<uint32_t> creatures;
   int demos_today = 0;
+  std::vector<std::pair<uint32_t, double>> last_treat;  // creature -> time of last reward
 };
 
 struct TechniqueDayStats {

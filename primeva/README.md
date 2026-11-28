@@ -34,6 +34,21 @@ blender -b --factory-startup -P tools/blender/render_glb.py -- out/area.glb out/
 ./build/primeva_cli bench --macro out/macro.pvm
 ```
 
+## Cervello delle creature
+
+```bash
+./build/brain_lab learning     # cervello completo vs senza apprendimento sociale vs congelato
+./build/brain_lab culture      # diffusione (o perdita) di una tecnica inventata
+./build/brain_lab generations  # nascite, ereditarietà genetica e culturale, legami
+./build/brain_lab imprint      # piccoli con imprinting sul padrone vs selvatici
+./build/brain_lab explain      # "perché l'ha fatto?": utilità di ogni tecnica
+
+# palestra motoria (MuJoCo + PyTorch su CPU)
+python tools/gym/ppo.py --plan tools/gym/bodyplans/dromaeosaur.json --actuation muscle --terrains flat --minutes 60 --out out/gym/runs/x
+python tools/gym/evaluate.py --run out/gym/runs/x --gif out/x.gif --trajectory out/x.json
+blender -b --factory-startup -P tools/blender/render_motion.py -- out/x.json out/x_frames
+```
+
 ## Struttura
 
 | Percorso | Contenuto |

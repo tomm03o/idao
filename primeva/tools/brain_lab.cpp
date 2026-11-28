@@ -208,9 +208,9 @@ int cmd_tamed(const Args& a) {
       std::fprintf(csv, "%d,%d,%u,%u,%u,%d,%.4f,%.4f,%.4f\n", r.day, g, at(r.hunts_by_group, g), at(r.kills_by_group, g),
                    at(r.captures_by_group, g), kn[gi], kn[gi] ? m[gi] / kn[gi] : 0.0, gi ? r.mean_bond : 0.0, gi ? r.mean_obedience_capture : 0.0);
     }
-    std::printf("%4d | %8u %6u %8u        | %8u %6u %8u   %5d (m=%.2f)  %.2f  %.2f\n", r.day, at(r.hunts_by_group, wild), at(r.kills_by_group, wild),
+    std::printf("%4d | %8u %6u %8u        | %8u %6u %8u   %5d (m=%.2f)  %.2f  %.2f  starved=%u pred_deaths=%u\n", r.day, at(r.hunts_by_group, wild), at(r.kills_by_group, wild),
                 at(r.captures_by_group, wild), at(r.hunts_by_group, tamed), at(r.kills_by_group, tamed), at(r.captures_by_group, tamed), kn[1],
-                kn[1] ? m[1] / kn[1] : 0.0, r.mean_bond, r.mean_obedience_capture);
+                kn[1] ? m[1] / kn[1] : 0.0, r.mean_bond, r.mean_obedience_capture, r.predators_starved, r.predator_deaths);
   });
   std::fclose(csv);
   return 0;

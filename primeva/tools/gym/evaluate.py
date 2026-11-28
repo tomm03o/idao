@@ -43,7 +43,21 @@ def load_policy(run: Path, which: str):
     return ac, norm, ck["args"]
 
 
-def episode(env: LocomotionEnv, ac, norm, speed: float, seconds: float, renderer=None, frames=None, frame_every=5):
+def capsule_frames(env: LocomotionEnv) -> list:
+    """World-space capsules (start, end, radius) of every body segment."""
+    m, d = env.model, env.data
+    caps = []
+    for g in range(m.ngeom):
+        if m.geom_type[g] != mujoco.mjtGeom.mjGEOM_CAPSULE:
+            continue
+        half = m.geom_size[g, 1]
+        axis = d.geom_xmat[g].reshape(3, 3)[:, 2]
+        c = d.geom_xpos[g]
+        caps.append([*(c - axis * half).round(4).tolist(), *(c + axis * half).round(4).tolist(), round(float(m.geom_size[g, 0]), 4)])
+    return caps
+
+
+def episode(env: LocomotionEnv, ac, norm, speed: float, seconds: float, renderer=None, frames=None, frame_every=5, traj=None):
     obs = env.reset()
     env.set_command(speed, 0.0)
     obs = env._observe()
@@ -65,6 +79,8 @@ def episode(env: LocomotionEnv, ac, norm, speed: float, seconds: float, renderer
         env.set_command(speed, 0.0)
         contacts_log.append(env._foot_contacts() > 0.05)
         effort += float(np.mean(np.abs(env.data.ctrl)))
+        if traj is not None and t % 2 == 0:
+            traj.append(capsule_frames(env))
         if renderer is not None and t % frame_every == 0:
             renderer.update_scene(env.data, camera=cam)
             frames.append(renderer.render().copy())
@@ -92,6 +108,7 @@ def main():
     p.add_argument("--gif", default="")
     p.add_argument("--gif-speed", type=float, default=1.2)
     p.add_argument("--json", default="")
+    p.add_argument("--trajectory", default="", help="export capsule trajectory (25 fps) for tools/blender/render_motion.py")
     args = p.parse_args()
 
     run = Path(args.run)
@@ -109,6 +126,13 @@ def main():
               f"{agg['stride_hz']:7.2f} {agg['effort_per_m']:9.3f}")
     if args.json:
         Path(args.json).write_text(json.dumps({"run": run.name, "terrain": env.terrain.name, "results": results}, indent=1))
+    if args.trajectory:
+        traj: list = []
+        episode(env, ac, norm, args.gif_speed, 8.0, traj=traj)
+        Path(args.trajectory).write_text(json.dumps({
+            "fps": env.CONTROL_HZ / 2, "terrain": None if terrain is None else terrain,
+            "terrain_size_m": env.terrain.size, "terrain_samples": env.terrain.n, "frames": traj}))
+        print(f"wrote trajectory {args.trajectory} ({len(traj)} frames)")
     if args.gif:
         from PIL import Image
         renderer = mujoco.Renderer(env.model, 360, 480)
