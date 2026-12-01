@@ -1,0 +1,5 @@
+This directory vendors the Standard Open Arm-100 MJCF from MuJoCo Menagerie
+(https://github.com/google-deepmind/mujoco_menagerie/tree/main/trs_so_arm100),
+licensed under Apache-2.0 (see LICENSE). Modification: so_arm100.xml adds a
+`grasp_site` between the jaw tips, used by surgisim for Cartesian control and
+constraint-based grasping.

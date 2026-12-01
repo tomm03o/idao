@@ -1,0 +1,779 @@
+{
+ "E0": 3500.0,
+ "nu": 0.45,
+ "setup": {
+  "radius": 0.0025,
+  "domain_factor": 8.0,
+  "n_in": 4,
+  "n_out": 8,
+  "n_z": 12,
+  "grading": 1.35
+ },
+ "results": [
+  {
+   "b": 0.0,
+   "status": "ok",
+   "small_depth_apparent_pa": 3690.646730981709,
+   "uniaxial_secant25_over_E0": 0.8060991114941066,
+   "curve": [
+    {
+     "depth_m": 0.000125,
+     "depth_over_radius": 0.05,
+     "force_n": 0.0028915881878701097,
+     "apparent_modulus_pa": 3689.6665277222596,
+     "apparent_over_E0": 1.054190436492074,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9997344088093773
+    },
+    {
+     "depth_m": 0.00025,
+     "depth_over_radius": 0.1,
+     "force_n": 0.005780232643995244,
+     "apparent_modulus_pa": 3687.788426868965,
+     "apparent_over_E0": 1.0536538362482755,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9992255275779311
+    },
+    {
+     "depth_m": 0.000375,
+     "depth_over_radius": 0.15,
+     "force_n": 0.008664761314688903,
+     "apparent_modulus_pa": 3685.411812514347,
+     "apparent_over_E0": 1.0529748035755275,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.998581571510647
+    },
+    {
+     "depth_m": 0.0005,
+     "depth_over_radius": 0.2,
+     "force_n": 0.011544779815665854,
+     "apparent_modulus_pa": 3682.784761197407,
+     "apparent_over_E0": 1.0522242174849734,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9978697582409328
+    },
+    {
+     "depth_m": 0.000625,
+     "depth_over_radius": 0.25,
+     "force_n": 0.014420612844081165,
+     "apparent_modulus_pa": 3680.140397809513,
+     "apparent_over_E0": 1.0514686850884323,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9971532541752103
+    },
+    {
+     "depth_m": 0.00075,
+     "depth_over_radius": 0.3,
+     "force_n": 0.017293163126596588,
+     "apparent_modulus_pa": 3677.6793582562073,
+     "apparent_over_E0": 1.0507655309303447,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9964864226595721
+    },
+    {
+     "depth_m": 0.000875,
+     "depth_over_radius": 0.35,
+     "force_n": 0.020163737190616066,
+     "apparent_modulus_pa": 3675.5612364608714,
+     "apparent_over_E0": 1.0501603532745345,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9959125065007712
+    },
+    {
+     "depth_m": 0.001,
+     "depth_over_radius": 0.4,
+     "force_n": 0.023033886852470563,
+     "apparent_modulus_pa": 3673.904952969054,
+     "apparent_over_E0": 1.0496871294197296,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9954637278414883
+    },
+    {
+     "depth_m": 0.0011250000000000001,
+     "depth_over_radius": 0.45000000000000007,
+     "force_n": 0.025905291782050584,
+     "apparent_modulus_pa": 3672.7947015440604,
+     "apparent_over_E0": 1.0493699147268742,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9951628994214519
+    },
+    {
+     "depth_m": 0.00125,
+     "depth_over_radius": 0.5,
+     "force_n": 0.028779682181200934,
+     "apparent_modulus_pa": 3672.287446321239,
+     "apparent_over_E0": 1.049224984663211,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9950254559705348
+    },
+    {
+     "depth_m": 0.001375,
+     "depth_over_radius": 0.5499999999999999,
+     "force_n": 0.03165878699084882,
+     "apparent_modulus_pa": 3672.4192909384637,
+     "apparent_over_E0": 1.0492626545538466,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9950611799579103
+    },
+    {
+     "depth_m": 0.0015,
+     "depth_over_radius": 0.6,
+     "force_n": 0.034544293264715246,
+     "apparent_modulus_pa": 3673.2098504813875,
+     "apparent_over_E0": 1.0494885287089677,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9952753861934428
+    },
+    {
+     "depth_m": 0.0016250000000000001,
+     "depth_over_radius": 0.65,
+     "force_n": 0.03743780881565584,
+     "apparent_modulus_pa": 3674.664926828988,
+     "apparent_over_E0": 1.0499042648082821,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9956696467265319
+    },
+    {
+     "depth_m": 0.00175,
+     "depth_over_radius": 0.7,
+     "force_n": 0.04034082586376881,
+     "apparent_modulus_pa": 3676.7781287263565,
+     "apparent_over_E0": 1.0505080367789588,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9962422298132926
+    },
+    {
+     "depth_m": 0.001875,
+     "depth_over_radius": 0.75,
+     "force_n": 0.043254685706303725,
+     "apparent_modulus_pa": 3679.5319307495706,
+     "apparent_over_E0": 1.0512948373570201,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9969883868486156
+    },
+    {
+     "depth_m": 0.002,
+     "depth_over_radius": 0.8,
+     "force_n": 0.04618054437802398,
+     "apparent_modulus_pa": 3682.8984141474116,
+     "apparent_over_E0": 1.0522566897564032,
+     "b": 0.0,
+     "apparent_over_small_depth_same_mesh": 0.9979005531010994
+    }
+   ],
+   "wall_s": 169.0822789669037
+  },
+  {
+   "b": 2.0,
+   "status": "ok",
+   "small_depth_apparent_pa": 3690.8173392634258,
+   "uniaxial_secant25_over_E0": 1.0659972034880116,
+   "curve": [
+    {
+     "depth_m": 0.000125,
+     "depth_over_radius": 0.05,
+     "force_n": 0.002894905175657078,
+     "apparent_modulus_pa": 3693.8990041384313,
+     "apparent_over_E0": 1.0553997154681232,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.0008349545891155
+    },
+    {
+     "depth_m": 0.00025,
+     "depth_over_radius": 0.1,
+     "force_n": 0.005806426517449264,
+     "apparent_modulus_pa": 3704.5001181326297,
+     "apparent_over_E0": 1.0584286051807512,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.0037072489943202
+    },
+    {
+     "depth_m": 0.000375,
+     "depth_over_radius": 0.15,
+     "force_n": 0.008751724530477557,
+     "apparent_modulus_pa": 3722.4001669631207,
+     "apparent_over_E0": 1.0635429048466059,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.0085571364813188
+    },
+    {
+     "depth_m": 0.0005,
+     "depth_over_radius": 0.2,
+     "force_n": 0.011746962466269833,
+     "apparent_modulus_pa": 3747.281026740077,
+     "apparent_over_E0": 1.070651721925736,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.0152984237057692
+    },
+    {
+     "depth_m": 0.000625,
+     "depth_over_radius": 0.25,
+     "force_n": 0.014807057837640775,
+     "apparent_modulus_pa": 3778.761160165925,
+     "apparent_over_E0": 1.0796460457616928,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.0238277359236776
+    },
+    {
+     "depth_m": 0.00075,
+     "depth_over_radius": 0.3,
+     "force_n": 0.017945645981027977,
+     "apparent_modulus_pa": 3816.440711965283,
+     "apparent_over_E0": 1.0904116319900807,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.0340367352687596
+    },
+    {
+     "depth_m": 0.000875,
+     "depth_over_radius": 0.35,
+     "force_n": 0.021175185275790397,
+     "apparent_modulus_pa": 3859.933773129792,
+     "apparent_over_E0": 1.1028382208942262,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.0458208625139158
+    },
+    {
+     "depth_m": 0.001,
+     "depth_over_radius": 0.4,
+     "force_n": 0.02450711274623875,
+     "apparent_modulus_pa": 3908.88448302508,
+     "apparent_over_E0": 1.1168241380071655,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.0590836998195023
+    },
+    {
+     "depth_m": 0.0011250000000000001,
+     "depth_over_radius": 0.45000000000000007,
+     "force_n": 0.02795198362932875,
+     "apparent_modulus_pa": 3962.970123447053,
+     "apparent_over_E0": 1.1322771781277292,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.0737378090452834
+    },
+    {
+     "depth_m": 0.00125,
+     "depth_over_radius": 0.5,
+     "force_n": 0.03151956849129133,
+     "apparent_modulus_pa": 4021.8969394887736,
+     "apparent_over_E0": 1.1491134112825065,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.0897035994448376
+    },
+    {
+     "depth_m": 0.001375,
+     "depth_over_radius": 0.5499999999999999,
+     "force_n": 0.035218915032781725,
+     "apparent_modulus_pa": 4085.3941438026804,
+     "apparent_over_E0": 1.1672554696579085,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.1069077031641994
+    },
+    {
+     "depth_m": 0.0015,
+     "depth_over_radius": 0.6,
+     "force_n": 0.03905839868109132,
+     "apparent_modulus_pa": 4153.20972642271,
+     "apparent_over_E0": 1.1866313504064885,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.125281839943768
+    },
+    {
+     "depth_m": 0.0016250000000000001,
+     "depth_over_radius": 0.65,
+     "force_n": 0.043045785198507505,
+     "apparent_modulus_pa": 4225.109377945813,
+     "apparent_over_E0": 1.207174107984518,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.144762525362205
+    },
+    {
+     "depth_m": 0.00175,
+     "depth_over_radius": 0.7,
+     "force_n": 0.04718831666551927,
+     "apparent_modulus_pa": 4300.878004657327,
+     "apparent_over_E0": 1.2288222870449506,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.1652914813485868
+    },
+    {
+     "depth_m": 0.001875,
+     "depth_over_radius": 0.75,
+     "force_n": 0.05149281926617368,
+     "apparent_modulus_pa": 4380.322492242508,
+     "apparent_over_E0": 1.2515207120692877,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.1868163849898588
+    },
+    {
+     "depth_m": 0.002,
+     "depth_over_radius": 0.8,
+     "force_n": 0.05596582352905024,
+     "apparent_modulus_pa": 4463.274426441756,
+     "apparent_over_E0": 1.2752212646976444,
+     "b": 2.0,
+     "apparent_over_small_depth_same_mesh": 1.2092916056724956
+    }
+   ],
+   "wall_s": 166.69697976112366
+  },
+  {
+   "b": 5.0,
+   "status": "ok",
+   "small_depth_apparent_pa": 3691.073197682253,
+   "uniaxial_secant25_over_E0": 1.5590704501329908,
+   "curve": [
+    {
+     "depth_m": 0.000125,
+     "depth_over_radius": 0.05,
+     "force_n": 0.0028998557755757293,
+     "apparent_modulus_pa": 3700.2159696346303,
+     "apparent_over_E0": 1.0572045627527513,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.0024769955681503
+    },
+    {
+     "depth_m": 0.00025,
+     "depth_over_radius": 0.1,
+     "force_n": 0.005844991273093869,
+     "apparent_modulus_pa": 3729.1044322338876,
+     "apparent_over_E0": 1.065458409209682,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.0103035709439507
+    },
+    {
+     "depth_m": 0.000375,
+     "depth_over_radius": 0.15,
+     "force_n": 0.008877272577053575,
+     "apparent_modulus_pa": 3775.7999361067873,
+     "apparent_over_E0": 1.0787999817447962,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.0229544996500577
+    },
+    {
+     "depth_m": 0.0005,
+     "depth_over_radius": 0.2,
+     "force_n": 0.012032240169380239,
+     "apparent_modulus_pa": 3838.284614032296,
+     "apparent_over_E0": 1.09665274686637,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.039883093199691
+    },
+    {
+     "depth_m": 0.000625,
+     "depth_over_radius": 0.25,
+     "force_n": 0.015339329059206139,
+     "apparent_modulus_pa": 3914.596775909406,
+     "apparent_over_E0": 1.1184562216884015,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.0605578828313431
+    },
+    {
+     "depth_m": 0.00075,
+     "depth_over_radius": 0.3,
+     "force_n": 0.018823029159158695,
+     "apparent_modulus_pa": 4003.030867847749,
+     "apparent_over_E0": 1.1437231050993568,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.0845167932083777
+    },
+    {
+     "depth_m": 0.000875,
+     "depth_over_radius": 0.35,
+     "force_n": 0.02250412302235027,
+     "apparent_modulus_pa": 4102.180139502705,
+     "apparent_over_E0": 1.1720514684293442,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.1113787020204855
+    },
+    {
+     "depth_m": 0.001,
+     "depth_over_radius": 0.4,
+     "force_n": 0.026400660504857835,
+     "apparent_modulus_pa": 4210.905350524824,
+     "apparent_over_E0": 1.2031158144356637,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.140834961812459
+    },
+    {
+     "depth_m": 0.0011250000000000001,
+     "depth_over_radius": 0.45000000000000007,
+     "force_n": 0.030528680607914596,
+     "apparent_modulus_pa": 4328.288495077669,
+     "apparent_over_E0": 1.2366538557364766,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.172636862849413
+    },
+    {
+     "depth_m": 0.00125,
+     "depth_over_radius": 0.5,
+     "force_n": 0.03490279474462748,
+     "apparent_modulus_pa": 4453.596609414466,
+     "apparent_over_E0": 1.2724561741184186,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.2065858277237707
+    },
+    {
+     "depth_m": 0.001375,
+     "depth_over_radius": 0.5499999999999999,
+     "force_n": 0.039536706894212584,
+     "apparent_modulus_pa": 4586.25799972866,
+     "apparent_over_E0": 1.3103594284939029,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.2425269709114746
+    },
+    {
+     "depth_m": 0.0015,
+     "depth_over_radius": 0.6,
+     "force_n": 0.04444368343336771,
+     "apparent_modulus_pa": 4725.845005081434,
+     "apparent_over_E0": 1.3502414300232666,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.2803444288368349
+    },
+    {
+     "depth_m": 0.0016250000000000001,
+     "depth_over_radius": 0.65,
+     "force_n": 0.04963695740595084,
+     "apparent_modulus_pa": 4872.058280768712,
+     "apparent_over_E0": 1.3920166516482033,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.3199571018607918
+    },
+    {
+     "depth_m": 0.00175,
+     "depth_over_radius": 0.7,
+     "force_n": 0.05513005527447025,
+     "apparent_modulus_pa": 5024.710752158859,
+     "apparent_over_E0": 1.4356316434739593,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.3613143069918094
+    },
+    {
+     "depth_m": 0.001875,
+     "depth_over_radius": 0.75,
+     "force_n": 0.06093704820015974,
+     "apparent_modulus_pa": 5183.7115668935885,
+     "apparent_over_E0": 1.4810604476838822,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.4043914301533258
+    },
+    {
+     "depth_m": 0.002,
+     "depth_over_radius": 0.8,
+     "force_n": 0.06707274210769192,
+     "apparent_modulus_pa": 5349.05118308843,
+     "apparent_over_E0": 1.5283003380252655,
+     "b": 5.0,
+     "apparent_over_small_depth_same_mesh": 1.4491858862206461
+    }
+   ],
+   "wall_s": 175.50685358047485
+  },
+  {
+   "b": 10.0,
+   "status": "ok",
+   "small_depth_apparent_pa": 3691.4994844714806,
+   "uniaxial_secant25_over_E0": 2.604896240092958,
+   "curve": [
+    {
+     "depth_m": 0.000125,
+     "depth_over_radius": 0.05,
+     "force_n": 0.0029080419202007052,
+     "apparent_modulus_pa": 3710.661490176099,
+     "apparent_over_E0": 1.060188997193171,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.0051908461006767
+    },
+    {
+     "depth_m": 0.00025,
+     "depth_over_radius": 0.1,
+     "force_n": 0.005907482742114159,
+     "apparent_modulus_pa": 3768.9739894688328,
+     "apparent_over_E0": 1.0768497112768092,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.020987272332897
+    },
+    {
+     "depth_m": 0.000375,
+     "depth_over_radius": 0.15,
+     "force_n": 0.009075417690034396,
+     "apparent_modulus_pa": 3860.07765749463,
+     "apparent_over_E0": 1.1028793307127513,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.0456665844685293
+    },
+    {
+     "depth_m": 0.0005,
+     "depth_over_radius": 0.2,
+     "force_n": 0.012470282872173676,
+     "apparent_modulus_pa": 3978.0202362234027,
+     "apparent_over_E0": 1.1365772103495435,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.0776163596818011
+    },
+    {
+     "depth_m": 0.000625,
+     "depth_over_radius": 0.25,
+     "force_n": 0.016135886137318776,
+     "apparent_modulus_pa": 4117.878142243751,
+     "apparent_over_E0": 1.1765366120696432,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.1155028355186989
+    },
+    {
+     "depth_m": 0.00075,
+     "depth_over_radius": 0.3,
+     "force_n": 0.020106449695542192,
+     "apparent_modulus_pa": 4275.971635251973,
+     "apparent_over_E0": 1.2217061815005634,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.1583291974546144
+    },
+    {
+     "depth_m": 0.000875,
+     "depth_over_radius": 0.35,
+     "force_n": 0.024410376865057426,
+     "apparent_modulus_pa": 4449.662982830468,
+     "apparent_over_E0": 1.2713322808087049,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.2053809032205607
+    },
+    {
+     "depth_m": 0.001,
+     "depth_over_radius": 0.4,
+     "force_n": 0.029072858524709512,
+     "apparent_modulus_pa": 4637.120934691166,
+     "apparent_over_E0": 1.3248916956260475,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.256161880611795
+    },
+    {
+     "depth_m": 0.0011250000000000001,
+     "depth_over_radius": 0.45000000000000007,
+     "force_n": 0.034117763757151615,
+     "apparent_modulus_pa": 4837.140728236162,
+     "apparent_over_E0": 1.3820402080674747,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.3103457683209472
+    },
+    {
+     "depth_m": 0.00125,
+     "depth_over_radius": 0.5,
+     "force_n": 0.039569013118774254,
+     "apparent_modulus_pa": 5049.006073955595,
+     "apparent_over_E0": 1.4425731639873125,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.3677385287996244
+    },
+    {
+     "depth_m": 0.001375,
+     "depth_over_radius": 0.5499999999999999,
+     "force_n": 0.04545151800859783,
+     "apparent_modulus_pa": 5272.376088997348,
+     "apparent_over_E0": 1.5063931682849565,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.4282478193958639
+    },
+    {
+     "depth_m": 0.0015,
+     "depth_over_radius": 0.6,
+     "force_n": 0.051791794317697044,
+     "apparent_modulus_pa": 5507.194129115119,
+     "apparent_over_E0": 1.5734840368900338,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.4918582956008715
+    },
+    {
+     "depth_m": 0.0016250000000000001,
+     "depth_over_radius": 0.65,
+     "force_n": 0.05861838872695794,
+     "apparent_modulus_pa": 5753.620308892178,
+     "apparent_over_E0": 1.6438915168263364,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.5586133312750377
+    },
+    {
+     "depth_m": 0.00175,
+     "depth_over_radius": 0.7,
+     "force_n": 0.0659622314717476,
+     "apparent_modulus_pa": 6011.986239853566,
+     "apparent_over_E0": 1.7177103542438759,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.62860275753616
+    },
+    {
+     "depth_m": 0.001875,
+     "depth_over_radius": 0.75,
+     "force_n": 0.07385697280717844,
+     "apparent_modulus_pa": 6282.766486797313,
+     "apparent_over_E0": 1.7950761390849461,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.7019551304899692
+    },
+    {
+     "depth_m": 0.002,
+     "depth_over_radius": 0.8,
+     "force_n": 0.08233931797813457,
+     "apparent_modulus_pa": 6566.560608756232,
+     "apparent_over_E0": 1.8761601739303517,
+     "b": 10.0,
+     "apparent_over_small_depth_same_mesh": 1.778832866259056
+    }
+   ],
+   "wall_s": 190.16896867752075
+  },
+  {
+   "b": 20.0,
+   "status": "ok",
+   "small_depth_apparent_pa": 3692.3515190747644,
+   "uniaxial_secant25_over_E0": 4.97032123002958,
+   "curve": [
+    {
+     "depth_m": 0.000125,
+     "depth_over_radius": 0.05,
+     "force_n": 0.0029241805606762955,
+     "apparent_modulus_pa": 3731.2543954229527,
+     "apparent_over_E0": 1.0660726844065578,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.0105360706171163
+    },
+    {
+     "depth_m": 0.00025,
+     "depth_over_radius": 0.1,
+     "force_n": 0.006026633216520054,
+     "apparent_modulus_pa": 3844.991992139794,
+     "apparent_over_E0": 1.0985691406113696,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.0413396374306416
+    },
+    {
+     "depth_m": 0.000375,
+     "depth_over_radius": 0.15,
+     "force_n": 0.009439333976640471,
+     "apparent_modulus_pa": 4014.8633847310803,
+     "apparent_over_E0": 1.14710382420888,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.0873459268409882
+    },
+    {
+     "depth_m": 0.0005,
+     "depth_over_radius": 0.2,
+     "force_n": 0.013248565738410068,
+     "apparent_modulus_pa": 4226.292470552811,
+     "apparent_over_E0": 1.2075121344436601,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.1446072912396603
+    },
+    {
+     "depth_m": 0.000625,
+     "depth_over_radius": 0.25,
+     "force_n": 0.017514202562324103,
+     "apparent_modulus_pa": 4469.624493905111,
+     "apparent_over_E0": 1.2770355696871745,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.2105089319949465
+    },
+    {
+     "depth_m": 0.00075,
+     "depth_over_radius": 0.3,
+     "force_n": 0.022283957618881953,
+     "apparent_modulus_pa": 4739.054986948895,
+     "apparent_over_E0": 1.354015710556827,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.2834788243933002
+    },
+    {
+     "depth_m": 0.000875,
+     "depth_over_radius": 0.35,
+     "force_n": 0.027601705272078236,
+     "apparent_modulus_pa": 5031.396561024546,
+     "apparent_over_E0": 1.4375418745784414,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.3626537275858615
+    },
+    {
+     "depth_m": 0.001,
+     "depth_over_radius": 0.4,
+     "force_n": 0.03351222403305773,
+     "apparent_modulus_pa": 5345.199733272707,
+     "apparent_over_E0": 1.5271999237922018,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.4476410779578528
+    },
+    {
+     "depth_m": 0.0011250000000000001,
+     "depth_over_radius": 0.45000000000000007,
+     "force_n": 0.04006376215788728,
+     "apparent_modulus_pa": 5680.151168162686,
+     "apparent_over_E0": 1.6229003337607673,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.5383560148103201
+    },
+    {
+     "depth_m": 0.00125,
+     "depth_over_radius": 0.5,
+     "force_n": 0.04730952339402225,
+     "apparent_modulus_pa": 6036.695185077238,
+     "apparent_over_E0": 1.7247700528792107,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.6349188732144126
+    },
+    {
+     "depth_m": 0.001375,
+     "depth_over_radius": 0.5499999999999999,
+     "force_n": 0.05530881989675348,
+     "apparent_modulus_pa": 6415.8231080234045,
+     "apparent_over_E0": 1.8330923165781154,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.7375981335685753
+    },
+    {
+     "depth_m": 0.0015,
+     "depth_over_radius": 0.6,
+     "force_n": 0.06412814172067118,
+     "apparent_modulus_pa": 6818.959069631368,
+     "apparent_over_E0": 1.9482740198946764,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.846779493882011
+    },
+    {
+     "depth_m": 0.0016250000000000001,
+     "depth_over_radius": 0.65,
+     "force_n": 0.07384214889802493,
+     "apparent_modulus_pa": 7247.890922606138,
+     "apparent_over_E0": 2.0708259778874676,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 1.9629471585149418
+    },
+    {
+     "depth_m": 0.00175,
+     "depth_over_radius": 0.7,
+     "force_n": 0.08453459117206819,
+     "apparent_modulus_pa": 7704.724166825642,
+     "apparent_over_E0": 2.201349761950183,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 2.08667136024912
+    },
+    {
+     "depth_m": 0.001875,
+     "depth_over_radius": 0.75,
+     "force_n": 0.09629919748148372,
+     "apparent_modulus_pa": 8191.851732424881,
+     "apparent_over_E0": 2.340529066407109,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 2.2186001766369223
+    },
+    {
+     "depth_m": 0.002,
+     "depth_over_radius": 0.8,
+     "force_n": 0.10924058097879724,
+     "apparent_modulus_pa": 8711.936333059079,
+     "apparent_over_E0": 2.489124666588308,
+     "b": 20.0,
+     "apparent_over_small_depth_same_mesh": 2.359454750733519
+    }
+   ],
+   "wall_s": 210.31826496124268
+  }
+ ]
+}
