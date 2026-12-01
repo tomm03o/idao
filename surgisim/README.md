@@ -108,18 +108,21 @@ Poisson ratio are negligible for this task. Measure in that order.
 
 **Controllers on identical virtual patients** (`results/benchmark_colon*`):
 
-| scenario | scripted expert | rule planner | SAC v1 |
-|---|---|---|---|
-| population / cirrhotic / coughing / slippery / fragile | 100 % | 100 % | 100 % (peak grip ~20 N vs 6 N) |
-| heavy + slippery (μ = 0.12) | 0 % (slips) | 0 %: identifies μ online from slips, then stops at the shield's tension limit and hands over | **80 %** (28 N grip, 11 slips/episode) |
-| heavy + fragile (tear 1.8 N) | 0 % (tear) | 0 % (tear) | 0 % (tear) |
-| 60 s hold | 100 %, damage 0.12 | 100 %, damage 0.12 | 100 %, damage 0.21 |
+| scenario | scripted expert | rule planner | SAC v1 | SAC v2 (intervention costs) |
+|---|---|---|---|---|
+| population / cirrhotic / coughing / slippery / fragile | 100 % | 100 % | 100 % (peak grip ~20 N vs 6 N) | 100 % (population; 3.4 slips/ep) |
+| heavy + slippery (μ = 0.12) | 0 % (slips) | 0 %: identifies μ online from slips, then stops at the shield's tension limit and hands over | **80 %** (28 N, 11 slips/ep, damage 0.08) | **80 %** (exposure 0.95, 14 slips/ep, damage 0.22) |
+| heavy + fragile (tear 1.8 N) | 0 % (tear) | 0 % (tear) | 0 % (tear) | 0 % (tear) |
+| 60 s hold | 100 %, damage 0.12 | 100 %, damage 0.12 | 100 %, damage 0.21 | 100 %, **damage 0.02** |
 
 What this means:
-1. SAC is the most robust controller, and it gets there by gripping hard and
-   leaning on the shield: about 56 grip caps per episode at 100k steps.
-   Shielded RL needs a cost on interventions; `--shield-penalty` adds it
-   (v2 run).
+1. SAC is the most robust controller, and v1 got there by gripping hard and
+   leaning on the shield: about 56 grip caps and about 150 workspace clips per
+   episode at 100k steps. With a cost on interventions (v2: grip 0.01/N,
+   0.2 per grip cap or tension override, 0.01 per workspace clip) the clips
+   fall to 9 per episode and the grasp damage over a 60 s hold falls 10× (0.21
+   → 0.02). The price is more regrasping (more slips), which a real system
+   would also have to penalise, because slips can abrade the serosa.
 2. The safety layer cannot protect tissue whose tear force lies below its
    population-derived limit (heavy + fragile: everyone tears). This is the
    same conclusion as the sensitivity study: tear force is the parameter to

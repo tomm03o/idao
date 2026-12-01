@@ -5,3 +5,4 @@ runs/*/*
 !runs/*/eval_history.json
 !runs/*/config.json
 !runs/*/best_model.zip
+!runs/*/final_model.zip

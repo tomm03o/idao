@@ -1,0 +1,369 @@
+[
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 8,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 20.32570949463134,
+  "injury_damage": 0.038950815363143154,
+  "shield": {
+   "grip_capped": 11
+  },
+  "steps": 300,
+  "controller": "sac",
+  "scenario": "population",
+  "seed": 900,
+  "wall_s": 11.160011768341064
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 2,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 20.196878533042135,
+  "injury_damage": 0.024166522395966027,
+  "shield": {
+   "grip_capped": 9
+  },
+  "steps": 300,
+  "controller": "sac",
+  "scenario": "population",
+  "seed": 901,
+  "wall_s": 10.601524829864502
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 1,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 20.27957305059478,
+  "injury_damage": 0.03883441149621097,
+  "shield": {
+   "grip_capped": 7
+  },
+  "steps": 300,
+  "controller": "sac",
+  "scenario": "population",
+  "seed": 902,
+  "wall_s": 11.983691215515137
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 4,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 20.248329910828232,
+  "injury_damage": 0.03335845549602352,
+  "shield": {
+   "grip_capped": 8
+  },
+  "steps": 300,
+  "controller": "sac",
+  "scenario": "population",
+  "seed": 903,
+  "wall_s": 11.034357786178589
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 2,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 20.243694157044374,
+  "injury_damage": 0.028420040970445322,
+  "shield": {
+   "grip_capped": 12
+  },
+  "steps": 300,
+  "controller": "sac",
+  "scenario": "population",
+  "seed": 904,
+  "wall_s": 8.965801000595093
+ },
+ {
+  "exposure_last5s": 0.0,
+  "success": false,
+  "torn": true,
+  "injured": false,
+  "slips": 0,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 20.25298554462804,
+  "injury_damage": 0.006258361561942965,
+  "shield": {
+   "grip_capped": 3
+  },
+  "steps": 23,
+  "controller": "sac",
+  "scenario": "heavy_fragile",
+  "seed": 900,
+  "wall_s": 0.7926785945892334
+ },
+ {
+  "exposure_last5s": 0.0,
+  "success": false,
+  "torn": true,
+  "injured": false,
+  "slips": 0,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 20.11765868921235,
+  "injury_damage": 0.0032276294501510584,
+  "shield": {
+   "grip_capped": 1
+  },
+  "steps": 17,
+  "controller": "sac",
+  "scenario": "heavy_fragile",
+  "seed": 901,
+  "wall_s": 0.6651287078857422
+ },
+ {
+  "exposure_last5s": 0.0,
+  "success": false,
+  "torn": true,
+  "injured": false,
+  "slips": 0,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 20.214318997720806,
+  "injury_damage": 0.00874928450280053,
+  "shield": {
+   "grip_capped": 2
+  },
+  "steps": 21,
+  "controller": "sac",
+  "scenario": "heavy_fragile",
+  "seed": 902,
+  "wall_s": 0.7647969722747803
+ },
+ {
+  "exposure_last5s": 0.0,
+  "success": false,
+  "torn": true,
+  "injured": false,
+  "slips": 0,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 20.193026982139347,
+  "injury_damage": 0.007965817163996388,
+  "shield": {
+   "grip_capped": 3
+  },
+  "steps": 21,
+  "controller": "sac",
+  "scenario": "heavy_fragile",
+  "seed": 903,
+  "wall_s": 0.783113956451416
+ },
+ {
+  "exposure_last5s": 0.0,
+  "success": false,
+  "torn": true,
+  "injured": false,
+  "slips": 0,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 20.154771876966933,
+  "injury_damage": 0.0047081559872117346,
+  "shield": {
+   "grip_capped": 2
+  },
+  "steps": 19,
+  "controller": "sac",
+  "scenario": "heavy_fragile",
+  "seed": 904,
+  "wall_s": 0.7170226573944092
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 16,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 21.54265715653321,
+  "injury_damage": 0.22146207462946385,
+  "shield": {
+   "grip_capped": 91,
+   "tension_override": 72,
+   "workspace_clipped": 1
+  },
+  "steps": 300,
+  "controller": "sac",
+  "scenario": "heavy_slippery",
+  "seed": 900,
+  "wall_s": 8.597369194030762
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 10,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 21.26812681523859,
+  "injury_damage": 0.1801946850656599,
+  "shield": {
+   "grip_capped": 73,
+   "tension_override": 61
+  },
+  "steps": 300,
+  "controller": "sac",
+  "scenario": "heavy_slippery",
+  "seed": 901,
+  "wall_s": 8.985571384429932
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 16,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 21.34067406898889,
+  "injury_damage": 0.34239284387806973,
+  "shield": {
+   "grip_capped": 84,
+   "tension_override": 69,
+   "workspace_clipped": 2
+  },
+  "steps": 300,
+  "controller": "sac",
+  "scenario": "heavy_slippery",
+  "seed": 902,
+  "wall_s": 8.530624151229858
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 20,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 21.472726743401207,
+  "injury_damage": 0.22148483479430517,
+  "shield": {
+   "grip_capped": 88,
+   "tension_override": 71
+  },
+  "steps": 300,
+  "controller": "sac",
+  "scenario": "heavy_slippery",
+  "seed": 903,
+  "wall_s": 8.844190120697021
+ },
+ {
+  "exposure_last5s": 0.7570000000000001,
+  "success": false,
+  "torn": true,
+  "injured": false,
+  "slips": 8,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 21.189606841417497,
+  "injury_damage": 0.14775908179574349,
+  "shield": {
+   "grip_capped": 72,
+   "tension_override": 58
+  },
+  "steps": 112,
+  "controller": "sac",
+  "scenario": "heavy_slippery",
+  "seed": 904,
+  "wall_s": 3.335526466369629
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 9,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 17.881396611531574,
+  "injury_damage": 0.030213230862044835,
+  "shield": {
+   "grip_capped": 16
+  },
+  "steps": 1200,
+  "controller": "sac",
+  "scenario": "long_hold",
+  "seed": 900,
+  "wall_s": 37.832303524017334
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 0,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 18.638992309570312,
+  "injury_damage": 0.013576206463674726,
+  "shield": {
+   "grip_capped": 14
+  },
+  "steps": 1200,
+  "controller": "sac",
+  "scenario": "long_hold",
+  "seed": 901,
+  "wall_s": 37.14136028289795
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 0,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 18.080533345540363,
+  "injury_damage": 0.026962324224964557,
+  "shield": {
+   "grip_capped": 13
+  },
+  "steps": 1200,
+  "controller": "sac",
+  "scenario": "long_hold",
+  "seed": 902,
+  "wall_s": 37.87731051445007
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 1,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 18.477579752604168,
+  "injury_damage": 0.026032499707853624,
+  "shield": {
+   "grip_capped": 14
+  },
+  "steps": 1200,
+  "controller": "sac",
+  "scenario": "long_hold",
+  "seed": 903,
+  "wall_s": 38.20914268493652
+ },
+ {
+  "exposure_last5s": 1.0,
+  "success": true,
+  "torn": false,
+  "injured": false,
+  "slips": 1,
+  "blood_loss_ml": 0.0,
+  "peak_grip_n": 18.760277430216473,
+  "injury_damage": 0.02196531955219577,
+  "shield": {
+   "grip_capped": 17
+  },
+  "steps": 1200,
+  "controller": "sac",
+  "scenario": "long_hold",
+  "seed": 904,
+  "wall_s": 37.12599468231201
+ }
+]
