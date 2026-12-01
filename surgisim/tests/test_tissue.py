@@ -138,3 +138,53 @@ def test_tear_fatigue():
         if torn:
             break
     assert torn  # sustained traction above endurance eventually tears
+
+
+def test_morris_ranks_known_function():
+    from surgisim.uq.morris import morris_analyse, morris_design
+
+    coeffs = np.array([5.0, 0.0, 1.0, 0.2])
+    d = morris_design(4, r=12, p=4, rng=np.random.default_rng(0))
+    y = d.X @ coeffs + 3.0 * d.X[:, 2] ** 2  # factor 2 nonlinear
+    res = morris_analyse(d, y)
+    assert np.argsort(-res.mu_star)[0] == 0
+    assert res.mu_star[1] == pytest.approx(0.0, abs=1e-12)
+    np.testing.assert_allclose(res.mu_star[[0, 3]], [5.0, 0.2], rtol=1e-9)
+    assert res.sigma[2] > 0.1 and res.sigma[0] < 1e-9
+
+
+def test_fem_uniaxial_matches_semi_analytic():
+    from surgisim.fem.hyperelastic import Material
+    from surgisim.fem.studies import uniaxial_verification
+
+    for b in (0.0, 4.0):
+        out = uniaxial_verification(Material.from_E_nu(5e3, 0.45, b=b), stretch=1.25, n=1)
+        assert out["rel_error"] < 1e-8
+        assert max(out["newton_iterations"]) <= 6
+
+
+def test_elastica_reduces_to_beam_theory():
+    from surgisim.verification.cantilever import elastica_tip_deflection, small_deflection_tip
+
+    assert elastica_tip_deflection(5e6, 0.008, 0.07) == pytest.approx(small_deflection_tip(5e6, 0.008, 0.07), rel=1e-3)
+    # large deflection: geometric stiffening, well below the linear prediction
+    assert elastica_tip_deflection(2e5, 0.004, 0.07) < 0.6 * small_deflection_tip(2e5, 0.004, 0.07)
+
+
+def test_bayesian_calibration_recovers_parameters():
+    from surgisim.uq.calibration import IndentationSurrogate, calibrate
+
+    a = 2.5e-3
+    grid = np.linspace(0, 0.8, 41)
+    bs = np.array([0.0, 2.0, 5.0, 10.0, 20.0])
+    phi = np.array([3.0 * grid * (1 + 0.15 * b * grid**2) for b in bs])  # stiffening with b
+    sur = IndentationSurrogate(bs=bs, depth_over_a=grid, phi=phi, radius=a)
+    rng = np.random.default_rng(1)
+    depth = np.linspace(0.05, 0.8, 15) * a
+    true = sur.force(depth, 4000.0, 5.0)
+    obs = true * np.exp(0.03 * rng.standard_normal(depth.size))
+    res = calibrate(sur, depth, obs, E_prior=5e3, n_samples=8000, burn=2000, rng=np.random.default_rng(2))
+    s = res.summary()
+    assert s["E0_pa"]["q05"] < 4000.0 < s["E0_pa"]["q95"]
+    assert s["b"]["q05"] < 5.0 < s["b"]["q95"]
+    assert 0.1 < res.acceptance < 0.7

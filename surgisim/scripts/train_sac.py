@@ -26,25 +26,25 @@ from pathlib import Path
 import numpy as np
 
 
-def make_env(organ: str, seed: int, shield: bool = True):
+def make_env(organ: str, seed: int, shield: bool = True, reward_kw: dict | None = None):
     def _thunk():
         from surgisim.envs.retraction import RetractionConfig, TissueRetractionEnv
 
-        env = TissueRetractionEnv(RetractionConfig(organ=organ, shield=shield))
+        env = TissueRetractionEnv(RetractionConfig(organ=organ, shield=shield, **(reward_kw or {})))
         env.reset(seed=seed)
         return env
 
     return _thunk
 
 
-def collect_demo(args: tuple[str, int]) -> dict[str, np.ndarray]:
-    organ, seed = args
+def collect_demo(args: tuple[str, int, dict]) -> dict[str, np.ndarray]:
+    organ, seed, reward_kw = args
     from surgisim.control.skills import scripted_retraction
     from surgisim.envs.retraction import RetractionConfig, TissueRetractionEnv
     from surgisim.envs.wrappers import TransitionRecorder
 
     rng = np.random.default_rng(seed)
-    env = TransitionRecorder(TissueRetractionEnv(RetractionConfig(organ=organ)))
+    env = TransitionRecorder(TissueRetractionEnv(RetractionConfig(organ=organ, **reward_kw)))
     env.reset(seed=seed)
     grip = float(rng.uniform(4.0, 9.0))  # diversity in the demonstrations
     scripted_retraction(env, grip_n=grip)
@@ -61,6 +61,9 @@ def main() -> None:
     ap.add_argument("--eval-episodes", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="runs/sac")
+    ap.add_argument("--grip-cost", type=float, default=0.0025, help="reward cost per newton of grip")
+    ap.add_argument("--shield-penalty", type=float, default=0.0, help="reward cost per grip-cap/tension override")
+    ap.add_argument("--workspace-penalty", type=float, default=0.0)
     a = ap.parse_args()
 
     import torch
@@ -69,18 +72,19 @@ def main() -> None:
     from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
 
     torch.set_num_threads(1)
+    reward_kw = {"grip_cost_per_n": a.grip_cost, "shield_penalty": a.shield_penalty, "workspace_penalty": a.workspace_penalty}
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
 
     # 1) demonstrations ---------------------------------------------------
     with mp.get_context("spawn").Pool(a.n_envs) as pool:
-        demos = pool.map(collect_demo, [(a.organ, 10_000 + i) for i in range(a.demo_episodes)])
+        demos = pool.map(collect_demo, [(a.organ, 10_000 + i, reward_kw) for i in range(a.demo_episodes)])
     n_demo = sum(len(d["reward"]) for d in demos)
     print(f"[{time.time() - t0:6.0f}s] collected {a.demo_episodes} demos, {n_demo} transitions", flush=True)
 
     # 2) SAC with demo-seeded buffer ----------------------------------------
-    venv = VecMonitor(SubprocVecEnv([make_env(a.organ, a.seed * 1000 + i) for i in range(a.n_envs)], start_method="spawn"))
+    venv = VecMonitor(SubprocVecEnv([make_env(a.organ, a.seed * 1000 + i, reward_kw=reward_kw) for i in range(a.n_envs)], start_method="spawn"))
     model = SAC(
         "MlpPolicy",
         venv,

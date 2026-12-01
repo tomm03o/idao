@@ -1,0 +1,116 @@
+{
+ "E0": 3500.0,
+ "b": 5.0,
+ "no_capsule_apparent_pa": {
+  "0.05": 3700.2159696346303,
+  "0.3": 4003.0308603535655
+ },
+ "rows": [
+  {
+   "capsule_thickness_m": 7e-05,
+   "capsule_E_pa": 1000000.0,
+   "depth_over_a": 0.05,
+   "apparent_over_E0": 1.4041023278285387,
+   "apparent_over_no_capsule_same_mesh": 1.3281273816796004,
+   "status": "ok",
+   "wall_s": 21.8
+  },
+  {
+   "capsule_thickness_m": 7e-05,
+   "capsule_E_pa": 1000000.0,
+   "depth_over_a": 0.3,
+   "apparent_over_E0": 1.5275060902071267,
+   "apparent_over_no_capsule_same_mesh": 1.3355558581061593,
+   "status": "ok",
+   "wall_s": 77.9
+  },
+  {
+   "capsule_thickness_m": 7e-05,
+   "capsule_E_pa": 10000000.0,
+   "depth_over_a": 0.05,
+   "apparent_over_E0": 2.1182522083599418,
+   "apparent_over_no_capsule_same_mesh": 2.003635136462552,
+   "status": "ok",
+   "wall_s": 24.3
+  },
+  {
+   "capsule_thickness_m": 7e-05,
+   "capsule_E_pa": 10000000.0,
+   "depth_over_a": 0.3,
+   "apparent_over_E0": 2.3709943849630974,
+   "apparent_over_no_capsule_same_mesh": 2.0730493061044957,
+   "status": "ok",
+   "wall_s": 264.9
+  },
+  {
+   "capsule_thickness_m": 7e-05,
+   "capsule_E_pa": 30000000.0,
+   "depth_over_a": 0.05,
+   "apparent_over_E0": 2.777049347977933,
+   "apparent_over_no_capsule_same_mesh": 2.626785246506169,
+   "status": "ok",
+   "wall_s": 75.6
+  },
+  {
+   "capsule_thickness_m": 7e-05,
+   "capsule_E_pa": 30000000.0,
+   "depth_over_a": 0.3,
+   "apparent_over_E0": 3.1224756600611308,
+   "apparent_over_no_capsule_same_mesh": 2.730097566434621,
+   "status": "ok",
+   "wall_s": 205.9
+  },
+  {
+   "capsule_thickness_m": 0.000232,
+   "capsule_E_pa": 1000000.0,
+   "depth_over_a": 0.05,
+   "apparent_over_E0": 1.890130437784516,
+   "apparent_over_no_capsule_same_mesh": 1.7878568674192916,
+   "status": "ok",
+   "wall_s": 23.3
+  },
+  {
+   "capsule_thickness_m": 0.000232,
+   "capsule_E_pa": 1000000.0,
+   "depth_over_a": 0.3,
+   "apparent_over_E0": 2.0067678917143783,
+   "apparent_over_no_capsule_same_mesh": 1.754592424096366,
+   "status": "ok",
+   "wall_s": 55.2
+  },
+  {
+   "capsule_thickness_m": 0.000232,
+   "capsule_E_pa": 10000000.0,
+   "depth_over_a": 0.05,
+   "apparent_over_E0": 3.3388984124210817,
+   "apparent_over_no_capsule_same_mesh": 3.158233070549044,
+   "status": "ok",
+   "wall_s": 23.3
+  },
+  {
+   "capsule_thickness_m": 0.000232,
+   "capsule_E_pa": 10000000.0,
+   "depth_over_a": 0.3,
+   "apparent_over_E0": 3.591465320874991,
+   "apparent_over_no_capsule_same_mesh": 3.1401528145981414,
+   "status": "ok",
+   "wall_s": 106.1
+  },
+  {
+   "capsule_thickness_m": 0.000232,
+   "capsule_E_pa": 30000000.0,
+   "depth_over_a": 0.05,
+   "apparent_over_E0": 4.410893166991544,
+   "apparent_over_no_capsule_same_mesh": 4.172222975945592,
+   "status": "ok",
+   "wall_s": 114.6
+  },
+  {
+   "capsule_thickness_m": 0.000232,
+   "capsule_E_pa": 30000000.0,
+   "depth_over_a": 0.3,
+   "status": "failed: Newton did not converge at load step 4 (|R|=1.749e-08)",
+   "wall_s": 144.9
+  }
+ ]
+}

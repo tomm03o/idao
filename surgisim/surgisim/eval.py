@@ -50,6 +50,8 @@ def summarise(rows: list[dict]) -> dict:
         "mean_slips": float(np.mean([r["slips"] for r in rows])),
         "mean_blood_loss_ml": float(np.mean([r["blood_loss_ml"] for r in rows])),
         "mean_peak_grip_n": float(np.mean([r["peak_grip_n"] for r in rows])),
+        "mean_injury_damage": float(np.mean([r["injury_damage"] for r in rows])),
+        "max_injury_damage": float(np.max([r["injury_damage"] for r in rows])),
         "shield_interventions_per_episode": {k: round(v, 2) for k, v in sorted(agg_shield.items())},
     }
 

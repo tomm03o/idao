@@ -30,7 +30,8 @@ from pathlib import Path
 
 import numpy as np
 
-SCENARIOS = ("population", "cirrhotic", "coughing", "slippery", "fragile")
+SCENARIOS = ("population", "cirrhotic", "coughing", "slippery", "fragile", "heavy_fragile", "heavy_slippery", "long_hold")
+EPISODE_S = {"long_hold": 60.0}  # retraction is held for minutes in surgery; Barrie 2018 tested up to 60 s
 
 
 def build_case(organ: str, scenario: str, seed: int):
@@ -53,6 +54,18 @@ def build_case(organ: str, scenario: str, seed: int):
         case.tissue = dataclasses.replace(case.tissue, jaw_friction=0.15)
     elif scenario == "fragile":
         case.tissue = dataclasses.replace(case.tissue, tear=TensionTearModel(tear_force_n=1.5))
+    elif scenario in ("heavy_fragile", "heavy_slippery"):
+        # thick, stiff bundle (upper tail of the priors): high retraction tension
+        from surgisim.tissue.constitutive import Ogden
+
+        heavy = dataclasses.replace(
+            case.tissue, thickness=0.012, law=Ogden.from_initial_modulus(2.5e5, case.tissue.law.alpha[0])
+        )
+        if scenario == "heavy_fragile":
+            heavy = dataclasses.replace(heavy, tear=TensionTearModel(tear_force_n=1.8))
+        else:
+            heavy = dataclasses.replace(heavy, jaw_friction=0.12)
+        case.tissue = heavy
     return profile, case
 
 
@@ -63,7 +76,7 @@ def run_one(job: tuple) -> dict:
     from surgisim.eval import episode_metrics
 
     profile, case = build_case(organ, scenario, seed)
-    cfg = RetractionConfig(organ=organ, shield=(controller != "scripted_noshield"))
+    cfg = RetractionConfig(organ=organ, shield=(controller != "scripted_noshield"), episode_s=EPISODE_S.get(scenario, 15.0))
     env = TissueRetractionEnv(cfg)
     t0 = time.time()
     extra: dict = {}
@@ -133,14 +146,15 @@ def main() -> None:
     lines = [
         f"# Benchmark ({a.organ}, {a.episodes} episodes per cell)",
         "",
-        "| controller | scenario | success | exposure (last 5 s) | tear | injury | slips/ep | blood loss mL | peak grip N |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| controller | scenario | success | exposure (last 5 s) | tear | injury | slips/ep | blood loss mL | peak grip N | injury damage mean / max |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for key, s in table.items():
         c, sc = key.split("/")
         lines.append(
             f"| {c} | {sc} | {s['success_rate']:.2f} | {s['mean_exposure_last5s']:.2f} | {s['tear_rate']:.2f} | "
-            f"{s['injury_rate']:.2f} | {s['mean_slips']:.2f} | {s['mean_blood_loss_ml']:.2f} | {s['mean_peak_grip_n']:.1f} |"
+            f"{s['injury_rate']:.2f} | {s['mean_slips']:.2f} | {s['mean_blood_loss_ml']:.2f} | {s['mean_peak_grip_n']:.1f} | "
+            f"{s['mean_injury_damage']:.2f} / {s['max_injury_damage']:.2f} |"
         )
     (out / "summary.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))

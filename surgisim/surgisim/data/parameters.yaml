@@ -54,6 +54,12 @@ sources:
   lu2020:
     citation: "Lu L. et al., Dosimetric assessment of patient-specific breath-hold reproducibility on liver motion for SBRT planning. J Appl Clin Med Phys 2020;21(7):77-83"
     doi: 10.1002/acm2.12887
+  llewellyn2023:
+    citation: "Llewellyn J. et al., Glisson's capsule matrix structure and function is altered in patients with cirrhosis irrespective of aetiology. JHEP Rep 2023;5(9):100760"
+    doi: 10.1016/j.jhepr.2023.100760
+  peterlik2014:
+    citation: "Peterlik I. et al., Complete Real-Time Liver Model Including Glisson's Capsule, Vascularization and Parenchyma. Stud Health Technol Inform 2014;196:312-8"
+    doi: null
   okamura2004:
     citation: "Okamura A.M., Simone C., O'Leary M.D., Force modeling for needle insertion into soft tissue. IEEE TBME 2004;51(10):1707-16"
     doi: 10.1109/TBME.2004.831542
@@ -89,6 +95,15 @@ parameters:
     source: castera2005
     dist: {dist: lognormal, median: 5.0, gsd: 1.25}
     notes: "Population prior for liver stiffness measurement (LSM, Young's modulus at ~50 Hz shear wave). Fibrosis cut-offs used in code: F>=2 7.1, F>=3 9.5, F4 12.5 kPa."
+  liver.capsule_thickness_healthy_m:
+    status: literature
+    source: llewellyn2023
+    dist: {dist: normal, mean: 70.12e-6, sd: 14.16e-6, low: 30e-6, high: 120e-6}
+    notes: "Human, controls (mean +/- SEM as reported). Cirrhosis: 231.58 +/- 21.82 um; cirrhotic capsules were LESS stiff under tensile loading. Used by scripts/capsule_study.py."
+  liver.capsule_thickness_cirrhotic_m:
+    status: literature
+    source: llewellyn2023
+    dist: {dist: normal, mean: 231.58e-6, sd: 21.82e-6, low: 150e-6, high: 320e-6}
   liver.ogden_alpha:
     status: assumption
     dist: {dist: uniform, low: 8.0, high: 18.0}

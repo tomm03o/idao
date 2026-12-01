@@ -61,6 +61,12 @@ class RetractionConfig:
     shield: bool = True
     randomize_start: bool = True
     ventilated: bool = True
+    # Reward shaping for shielded RL: without a cost on interventions the
+    # agent learns to lean on the shield (e.g. requests maximal grip and lets
+    # the injury-budget cap do the work).  Defaults reproduce the v1 reward.
+    grip_cost_per_n: float = 0.0025
+    shield_penalty: float = 0.0  # per grip-cap or tension-override intervention
+    workspace_penalty: float = 0.0  # per workspace clip
 
 
 class TissueRetractionEnv(gym.Env):
@@ -365,7 +371,9 @@ class TissueRetractionEnv(gym.Env):
         thr = self.tear.model.effective_threshold(self.tear.time_above_endurance_s)
         reward -= 2.0 * max(0.0, max_tension / thr - 0.5) ** 2
         reward -= 50.0 * (self.injury.damage - damage_before)
-        reward -= 0.01 * self.grip_force / 40.0 * 10.0
+        reward -= self.cfg.grip_cost_per_n * self.grip_force
+        reward -= self.cfg.shield_penalty * (float(dec.grip_capped) + float(dec.tension_override))
+        reward -= self.cfg.workspace_penalty * float(dec.workspace_clipped)
         reward -= 1.0 * occl
         reward -= 0.01 * float(np.sum((a - self.prev_action) ** 2))
         self.prev_action = a
