@@ -1,0 +1,320 @@
+# surgisim parameter database
+#
+# Every number the simulator uses comes from this file.  Each entry states
+# where it comes from:
+#   status: literature   - value or range read from the cited source (abstract or full text)
+#   status: clinical     - standard clinical reference value; citation given, DOI to be verified
+#   status: derived      - computed from literature entries (derivation in `notes`)
+#   status: assumption   - no adequate source yet; MUST be replaced by bench measurement
+#
+# Distributions:
+#   {dist: lognormal, median, gsd}     geometric standard deviation (>1)
+#   {dist: normal, mean, sd, low, high}  truncated normal
+#   {dist: uniform, low, high}
+#   {dist: fixed, value}
+#
+# Units are SI unless the key says otherwise.
+
+meta:
+  version: 1
+  policy: >
+    Literature values are population priors, not patient truth.  The same
+    organ shows moduli that differ by >25x across measurement methods (see
+    liver entries).  The product's value comes from replacing `assumption`
+    entries with in-house bench data and calibrating the simulator against it.
+
+sources:
+  bernal2016:
+    citation: "Bernal M. et al., In Vivo Quantification of the Nonlinear Shear Modulus in Breast Lesions: Feasibility Study. IEEE TUFFC 2016;63(1):101-9"
+    doi: 10.1109/TUFFC.2015.2503601
+  carter2001:
+    citation: "Carter F.J. et al., Measurements and modelling of the compliance of human and porcine organs. Med Image Anal 2001;5(4):231-6"
+    doi: 10.1016/s1361-8415(01)00048-2
+  chatelin2011:
+    citation: "Chatelin S. et al., In vivo liver tissue mechanical properties by Transient Elastography: comparison with Dynamic Mechanical Analysis. Biorheology 2011;48(2):75-88"
+    doi: 10.3233/BIR-2011-0584
+  lister2011:
+    citation: "Lister K., Gao Z., Desai J.P., Development of in vivo constitutive models for liver: application to surgical simulation. Ann Biomed Eng 2011;39(3):1060-73"
+    doi: 10.1007/s10439-010-0227-8
+  miller2000:
+    citation: "Miller K., Biomechanics of soft tissues. Med Sci Monit 2000;6(1):158-67"
+    doi: null
+  dewall2012:
+    citation: "DeWall R.J., Varghese T., Brace C.L., Quantifying local stiffness variations in radiofrequency ablations with dynamic indentation. IEEE TBME 2012;59(3):728-35"
+    doi: 10.1109/TBME.2011.2178848
+  barrie2018:
+    citation: "Barrie J. et al., An in vivo analysis of safe laparoscopic grasping thresholds for colorectal surgery. Surg Endosc 2018;32(10):4244-50"
+    doi: 10.1007/s00464-018-6172-6
+  davies1994:
+    citation: "Davies S.C. et al., Ultrasound quantitation of respiratory organ motion in the upper abdomen. Br J Radiol 1994;67(803):1096-102"
+    doi: 10.1259/0007-1285-67-803-1096
+  li2023:
+    citation: "Li Y. et al., Utilization of Diaphragm Motion to Predict the Displacement of Liver Tumors for Patients Treated with Carbon ion Radiotherapy. Technol Cancer Res Treat 2023;22"
+    doi: 10.1177/15330338231164195
+  lu2020:
+    citation: "Lu L. et al., Dosimetric assessment of patient-specific breath-hold reproducibility on liver motion for SBRT planning. J Appl Clin Med Phys 2020;21(7):77-83"
+    doi: 10.1002/acm2.12887
+  okamura2004:
+    citation: "Okamura A.M., Simone C., O'Leary M.D., Force modeling for needle insertion into soft tissue. IEEE TBME 2004;51(10):1707-16"
+    doi: 10.1109/TBME.2004.831542
+  castera2005:
+    citation: "Castera L. et al., Prospective comparison of transient elastography, Fibrotest, APRI, and liver biopsy for the assessment of fibrosis in chronic hepatitis C. Gastroenterology 2005;128(2):343-50"
+    doi: null  # to be verified
+  harker1972:
+    citation: "Harker L.A., Slichter S.J., The bleeding time as a screening test for evaluation of platelet function. N Engl J Med 1972;287(4):155-9"
+    doi: null  # to be verified
+  lujan1999:
+    citation: "Lujan A.E. et al., A method for incorporating organ motion due to breathing into 3D dose calculations. Med Phys 1999;26(5):715-20"
+    doi: null  # to be verified
+
+parameters:
+  # ----------------------------------------------------------------- liver
+  liver.small_strain_shear_modulus_pa:
+    status: literature
+    source: bernal2016
+    dist: {dist: lognormal, median: 3.7e3, gsd: 1.4}
+    notes: "Ex vivo porcine liver, supersonic shear imaging (micro-strain). gsd is an assumption."
+  liver.storage_modulus_pa:
+    status: literature
+    source: dewall2012
+    dist: {dist: normal, mean: 3.1e3, sd: 1.0e3, low: 1.0e3, high: 8.0e3}
+    notes: "In vivo porcine liver, dynamic indentation at the ablation outer transition zone (near-normal tissue)."
+  liver.indentation_modulus_human_pa:
+    status: literature
+    source: carter2001
+    dist: {dist: lognormal, median: 2.7e5, gsd: 1.6}
+    notes: "Human right lobe in vivo, hand-held indenter, exponential law; one diseased liver 0.74 MPa (~2.7x). Large-strain value: >25x the elastography value above, which is the nonlinearity the Ogden alpha must encode."
+  liver.transient_elastography_healthy_kpa:
+    status: clinical
+    source: castera2005
+    dist: {dist: lognormal, median: 5.0, gsd: 1.25}
+    notes: "Population prior for liver stiffness measurement (LSM, Young's modulus at ~50 Hz shear wave). Fibrosis cut-offs used in code: F>=2 7.1, F>=3 9.5, F4 12.5 kPa."
+  liver.ogden_alpha:
+    status: assumption
+    dist: {dist: uniform, low: 8.0, high: 18.0}
+    notes: "UNRESOLVED INCONSISTENCY (see surgisim.validation): anchored at a transient-elastography modulus (~3.5 kPa quasi-static), alpha 8-18 gives a 25%-strain secant modulus of ~5-23 kPa, more than an order of magnitude below the in vivo indentation value of Carter 2001 (~270 kPa); matching it would need alpha ~30, implausibly nonlinear. Likely causes: indenter-scale capsule and boundary effects, strain-level and rate differences. Resolve with bench tests (fit_ogden on uniaxial + indentation data of the same specimens)."
+  liver.prony_g:
+    status: assumption
+    source: chatelin2011
+    dist: {dist: uniform, low: 0.15, high: 0.35}
+    notes: "Chatelin 2011 report a two-mode relaxation model (0.1-4 Hz) and 'more elastic than viscous'; parameter values not taken from the paper. Applied per mode."
+  liver.prony_tau1_s:
+    status: assumption
+    dist: {dist: lognormal, median: 0.3, gsd: 1.8}
+  liver.prony_tau2_s:
+    status: assumption
+    dist: {dist: lognormal, median: 5.0, gsd: 1.8}
+
+  # ----------------------------------------------------------------- colon
+  colon.small_strain_youngs_modulus_pa:
+    status: assumption
+    dist: {dist: lognormal, median: 6.0e4, gsd: 1.8}
+    notes: "No source retrieved yet for porcine/human colon wall tensile modulus. Provisional prior with wide spread; replace with uniaxial bench test of ex vivo porcine colon strips."
+  colon.ogden_alpha:
+    status: assumption
+    dist: {dist: uniform, low: 6.0, high: 16.0}
+  colon.prony_g:
+    status: assumption
+    dist: {dist: uniform, low: 0.15, high: 0.35}
+  colon.prony_tau1_s:
+    status: assumption
+    dist: {dist: lognormal, median: 0.5, gsd: 1.8}
+  colon.prony_tau2_s:
+    status: assumption
+    dist: {dist: lognormal, median: 8.0, gsd: 1.8}
+  liver.retracted_edge_thickness_m:
+    status: assumption
+    dist: {dist: normal, mean: 0.012, sd: 0.003, low: 0.006, high: 0.02}
+    notes: "Thickness of the liver edge / lobe portion being retracted (sets mass and bending stiffness of the simulated flap). Measure on CT for patient-specific cases."
+  colon.retracted_bundle_thickness_base_m:
+    status: assumption
+    dist: {dist: normal, mean: 0.006, sd: 0.0015, low: 0.003, high: 0.012}
+    notes: "Bowel wall plus mesentery bundle grasped and retracted, at BMI 25."
+  colon.retracted_bundle_thickness_per_bmi_m:
+    status: assumption
+    dist: {dist: fixed, value: 0.0004}
+    notes: "Mesenteric fat grows with BMI; linear coupling per BMI unit above 25, an assumption to be checked against CT."
+  colon.wall_thickness_m:
+    status: assumption
+    dist: {dist: normal, mean: 2.5e-3, sd: 0.6e-3, low: 1.2e-3, high: 5.0e-3}
+
+  # ------------------------------------------------------- tissue (shared)
+  tissue.density_kg_m3:
+    status: clinical
+    dist: {dist: normal, mean: 1050.0, sd: 15.0, low: 1000.0, high: 1100.0}
+    notes: "Standard soft-tissue density."
+  tissue.poisson_ratio:
+    status: assumption
+    dist: {dist: uniform, low: 0.40, high: 0.45}
+    notes: "Soft tissue is near-incompressible (nu -> 0.5); capped at 0.45 for numerical stability of the linear flex solver. Volumetric locking error documented."
+  tissue.grasp_threshold_force_n:
+    status: derived
+    source: barrie2018
+    dist: {dist: uniform, low: 10.0, high: 14.0}
+    notes: "Accumulation threshold F_th from the admissible set of barrie_admissible_parameters() (colon, porcine, in vivo)."
+  tissue.grasp_reference_impulse_n_s:
+    status: derived
+    source: barrie2018
+    dist: {dist: uniform, low: 145.0, high: 185.0}
+    notes: "F_ref from the same admissible set; jointly checked against the outcome table at sample time."
+  tissue.grasp_instantaneous_limit_n:
+    status: literature
+    source: barrie2018
+    dist: {dist: fixed, value: 50.0}
+  tissue.tear_force_n:
+    status: assumption
+    dist: {dist: lognormal, median: 4.0, gsd: 1.5}
+    notes: "Tension at which a single grasp bite tears. No source; measure with instrumented grasper pull-out tests."
+  tissue.jaw_friction_coefficient:
+    status: assumption
+    dist: {dist: uniform, low: 0.25, high: 0.6}
+    notes: "Effective Coulomb coefficient of serrated jaw on wet serosa. Grasp holds while tension <= 2 * mu * grip force."
+
+  # ------------------------------------------------------------ motion
+  motion.liver_si_amplitude_m:
+    status: literature
+    source: davies1994
+    dist: {dist: normal, mean: 0.010, sd: 0.008, low: 0.005, high: 0.017}
+    notes: "Quiet breathing, healthy volunteers, ultrasound. Range 5-17 mm reported."
+  motion.diaphragm_to_liver_ratio:
+    status: literature
+    source: li2023
+    dist: {dist: normal, mean: 0.46, sd: 0.1, low: 0.25, high: 0.8}
+    notes: "Linear model DLT = 0.46*DM + 0.12 (4DCT). Used as attenuation from diaphragm to deep liver targets."
+  motion.ap_to_si_ratio:
+    status: assumption
+    dist: {dist: uniform, low: 0.2, high: 0.5}
+  motion.colon_attenuation:
+    status: assumption
+    dist: {dist: uniform, low: 0.15, high: 0.45}
+    notes: "Respiratory transmission to transverse/sigmoid colon relative to liver."
+  motion.lujan_n:
+    status: clinical
+    source: lujan1999
+    dist: {dist: uniform, low: 1, high: 3}
+    notes: "Integer exponent of the Lujan cos^2n model (rounded)."
+  motion.period_cv_spontaneous:
+    status: assumption
+    dist: {dist: uniform, low: 0.08, high: 0.2}
+  motion.period_cv_ventilated:
+    status: assumption
+    dist: {dist: uniform, low: 0.0, high: 0.03}
+  motion.amplitude_cv_spontaneous:
+    status: assumption
+    dist: {dist: uniform, low: 0.1, high: 0.3}
+    notes: "Lu 2020 report SI breath-hold shifts from -17 to +8.7 mm even with active breathing control, so irregularity is large."
+  motion.amplitude_cv_ventilated:
+    status: assumption
+    dist: {dist: uniform, low: 0.0, high: 0.05}
+  motion.cardiac_amplitude_m:
+    status: assumption
+    dist: {dist: uniform, low: 0.0003, high: 0.0015}
+  motion.cough_rate_per_min:
+    status: assumption
+    dist: {dist: uniform, low: 0.0, high: 0.6}
+    notes: "Rate of sudden involuntary motion events (light anaesthesia, cough, hiccup). Zero under deep neuromuscular block."
+  motion.cough_displacement_m:
+    status: assumption
+    dist: {dist: uniform, low: 0.005, high: 0.025}
+
+  # ----------------------------------------------------------- bleeding
+  bleeding.normal_bleeding_time_min:
+    status: clinical
+    source: harker1972
+    dist: {dist: uniform, low: 3.0, high: 7.0}
+  bleeding.inr_tau_gain:
+    status: assumption
+    dist: {dist: uniform, low: 0.5, high: 1.5}
+    notes: "tau_h multiplier = 1 + gain * (INR - 1)."
+  bleeding.tau_from_bt_fraction:
+    status: assumption
+    dist: {dist: uniform, low: 0.25, high: 0.45}
+    notes: "Bleeding time ~ time for flow to fall below detectability; with exponential closure tau_h = fraction * BT."
+  bleeding.injury_vessel_radius_m:
+    status: assumption
+    dist: {dist: lognormal, median: 2.5e-4, gsd: 2.0}
+  bleeding.arterial_probability:
+    status: assumption
+    dist: {dist: uniform, low: 0.1, high: 0.4}
+  bleeding.spontaneous_bleed_probability:
+    status: assumption
+    dist: {dist: uniform, low: 0.0, high: 0.15}
+    notes: "Probability per episode of an unrelated ooze in the field (adhesiolysis bed, prior dissection)."
+  bleeding.occlusion_volume_m3:
+    status: assumption
+    dist: {dist: uniform, low: 3.0e-6, high: 8.0e-6}
+
+  # ---------------------------------------------------- robot / grasper
+  robot.max_grip_force_n:
+    status: derived
+    dist: {dist: fixed, value: 40.0}
+    notes: "STS3215 servo ~2.9 N*m stall (12 V version) over ~0.07 m jaw lever; verify on the real gripper with a load cell."
+
+  # ------------------------------------------- latent patient model
+  # z = [fibrosis, steatosis, coagulopathy] ~ N(0, C).  Observations are
+  # linear-Gaussian in transformed units; see surgisim/patient/sampler.py.
+  latent.corr_fibrosis_steatosis:
+    status: assumption
+    dist: {dist: fixed, value: 0.3}
+  latent.corr_fibrosis_coagulopathy:
+    status: assumption
+    dist: {dist: fixed, value: 0.5}
+    notes: "Cirrhosis lowers platelets (hypersplenism) and raises INR (reduced synthesis)."
+  latent.log_lsm_loading_fibrosis:
+    status: assumption
+    dist: {dist: fixed, value: 0.45}
+  latent.log_lsm_loading_steatosis:
+    status: assumption
+    dist: {dist: fixed, value: 0.08}
+  latent.cap_mean_db_m:
+    status: assumption
+    dist: {dist: fixed, value: 240.0}
+  latent.cap_loading_steatosis:
+    status: assumption
+    dist: {dist: fixed, value: 50.0}
+  latent.cap_noise_db_m:
+    status: assumption
+    dist: {dist: fixed, value: 25.0}
+  latent.log_platelets_mean:
+    status: clinical
+    dist: {dist: fixed, value: 12.43}
+    notes: "log(250e3 /uL)."
+  latent.log_platelets_loading_coagulopathy:
+    status: assumption
+    dist: {dist: fixed, value: -0.35}
+  latent.log_platelets_noise:
+    status: assumption
+    dist: {dist: fixed, value: 0.2}
+  latent.log_inr_loading_coagulopathy:
+    status: assumption
+    dist: {dist: fixed, value: 0.10}
+  latent.log_inr_noise:
+    status: assumption
+    dist: {dist: fixed, value: 0.04}
+  latent.bmi_mean:
+    status: assumption
+    dist: {dist: fixed, value: 26.0}
+  latent.bmi_loading_steatosis:
+    status: assumption
+    dist: {dist: fixed, value: 4.0}
+  latent.bmi_noise:
+    status: assumption
+    dist: {dist: fixed, value: 3.5}
+  latent.lsm_quasistatic_factor:
+    status: assumption
+    dist: {dist: uniform, low: 0.5, high: 0.9}
+    notes: "Transient elastography measures at ~50 Hz; viscoelastic dispersion makes the quasi-static modulus lower."
+
+  # ---------------------------------------------- anaesthesia defaults
+  vitals.map_mmhg_anaesthesia:
+    status: assumption
+    dist: {dist: normal, mean: 80.0, sd: 10.0, low: 55.0, high: 115.0}
+  vitals.heart_rate_bpm:
+    status: assumption
+    dist: {dist: normal, mean: 70.0, sd: 10.0, low: 45.0, high: 120.0}
+  vitals.ventilator_rate_per_min:
+    status: assumption
+    dist: {dist: uniform, low: 10.0, high: 16.0}
+  vitals.spontaneous_rate_per_min:
+    status: assumption
+    dist: {dist: uniform, low: 12.0, high: 20.0}
