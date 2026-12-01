@@ -84,3 +84,22 @@ def test_disabled_shield_still_enforces_workspace():
     sh = SafetySupervisor(lim, 10.0, enabled=False)
     d = sh.filter(np.zeros(3), np.array([0.005, 0, 0]), True, 45.0, True, np.array([0, 0, 5.0]), np.zeros(3), 0.9, 0.05)
     assert not d.grip_capped and not d.halted and d.grip_force_n == 40.0
+
+
+def test_slip_identifies_friction_and_executor_reopens_jaws():
+    import dataclasses
+
+    from surgisim.patient.sampler import DiagnosticProfile, PatientSampler
+
+    case = PatientSampler().sample(DiagnosticProfile(), "colon", np.random.default_rng(4))
+    case.tissue = dataclasses.replace(case.tissue, jaw_friction=0.02)  # nothing holds at 2 N
+    env = TissueRetractionEnv(RetractionConfig(randomize_start=False))
+    env.reset(seed=4, options={"case": case})
+    ex = SkillExecutor(env)
+    assert ex.approach().status == "success"
+    assert ex.grasp(2.0).status == "success"
+    r = ex.retract()
+    assert r.status == "interrupted" and r.reason == "slip"
+    assert ex.grip_force_n == 0.0
+    ub = env._info()["friction_upper_bound"]
+    assert ub is not None and 0.02 <= ub < 0.05  # slip implies mu < T / (2F), and the bound is tight

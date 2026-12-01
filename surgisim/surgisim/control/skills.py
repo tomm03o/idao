@@ -40,6 +40,17 @@ class SkillResult:
     telemetry: dict[str, Any] = field(default_factory=dict)
 
 
+def friction_estimate(info: dict) -> float:
+    """Friction to plan with: the conservative population bound, tightened by
+    the upper bound identified online from observed slips (with margin)."""
+    ub = info.get("friction_upper_bound")
+    return MU_LOWER_BOUND if ub is None else min(MU_LOWER_BOUND, 0.8 * ub)
+
+
+def grip_needed(tension_n: float, info: dict, safety_factor: float = 1.5) -> float:
+    return safety_factor * tension_n / (2.0 * friction_estimate(info))
+
+
 class SkillExecutor:
     def __init__(self, env: TissueRetractionEnv, on_step: Callable[[dict], None] | None = None) -> None:
         self.env = env
@@ -81,12 +92,18 @@ class SkillExecutor:
             interrupt = "occlusion"
         elif trunc:
             interrupt = "time_limit"
+        if interrupt in ("slip", "tear"):
+            # the bite is gone: open the jaws in our own state, otherwise the
+            # next motion would re-close them on whatever tissue is nearby
+            self.grip_force_n = 0.0
         return info, interrupt
 
     def _jaw(self) -> float:
         return force_to_action(self.grip_force_n) if self.grip_force_n > 0 else -1.0
 
-    def _move_to(self, goal_fn: Callable[[], np.ndarray], tol: float, max_steps: int, name: str) -> SkillResult:
+    def _move_to(self, goal_fn: Callable[[], np.ndarray], tol: float, max_steps: int, name: str,
+                 tension_block_steps: int = 20) -> SkillResult:
+        blocked = 0
         for k in range(max_steps):
             if self.done:
                 return SkillResult(name, "interrupted", "episode_over", k)
@@ -96,13 +113,19 @@ class SkillExecutor:
             _, intr = self._step(d, self._jaw())
             if intr:
                 return SkillResult(name, "interrupted", intr, k + 1, self._telemetry())
+            # the shield keeps replacing our motion with compliance: the move
+            # needs more tension than the safety envelope allows
+            blocked = blocked + 1 if self.env.last_decision_flags.get("tension_override") else 0
+            if blocked >= tension_block_steps:
+                return SkillResult(name, "failed", "tension_limit", k + 1, self._telemetry())
         return SkillResult(name, "failed", "did_not_converge", max_steps, self._telemetry())
 
     def _telemetry(self) -> dict[str, Any]:
         i = self.last_info
         return {
             k: i.get(k)
-            for k in ("exposure", "grasped", "tension_n", "grip_force_n", "occlusion", "blood_loss_ml", "slips", "events")
+            for k in ("exposure", "grasped", "tension_n", "grip_force_n", "occlusion", "blood_loss_ml", "slips", "events",
+                      "last_slip", "friction_upper_bound")
         }
 
     # ------------------------------------------------------------- skills
@@ -158,8 +181,7 @@ class SkillExecutor:
             if self.done:
                 return SkillResult("hold", "interrupted", "episode_over", k, self._telemetry())
             if adapt_grip and self.grip_force_n > 0:
-                t = self.last_info.get("tension_n", 0.0)
-                needed = 1.5 * t / (2.0 * MU_LOWER_BOUND)
+                needed = grip_needed(self.last_info.get("tension_n", 0.0), self.last_info)
                 if needed > self.grip_force_n:
                     self.grip_force_n = float(min(max_force_n, needed))
             _, intr = self._step(np.zeros(3), self._jaw())

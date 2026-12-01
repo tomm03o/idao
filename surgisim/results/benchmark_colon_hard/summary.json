@@ -1,0 +1,183 @@
+{
+ "scripted/heavy_fragile": {
+  "episodes": 5,
+  "success_rate": 0.0,
+  "mean_exposure_last5s": 0.0,
+  "tear_rate": 1.0,
+  "injury_rate": 0.0,
+  "mean_slips": 0.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 5.99999984105428,
+  "mean_injury_damage": 0.0008171879084098615,
+  "max_injury_damage": 0.00267999978701273,
+  "shield_interventions_per_episode": {
+   "motion_event": 1.6,
+   "workspace_clipped": 23.4
+  }
+ },
+ "scripted/heavy_slippery": {
+  "episodes": 5,
+  "success_rate": 0.0,
+  "mean_exposure_last5s": 0.0,
+  "tear_rate": 0.0,
+  "injury_rate": 0.0,
+  "mean_slips": 1.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 5.99999984105428,
+  "mean_injury_damage": 0.0007548449773329457,
+  "max_injury_damage": 0.0024799998029073045,
+  "shield_interventions_per_episode": {
+   "motion_event": 1.6,
+   "workspace_clipped": 23.4
+  }
+ },
+ "scripted/long_hold": {
+  "episodes": 5,
+  "success_rate": 1.0,
+  "mean_exposure_last5s": 1.0,
+  "tear_rate": 0.0,
+  "injury_rate": 0.0,
+  "mean_slips": 0.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 5.99999984105428,
+  "mean_injury_damage": 0.12114549687149123,
+  "max_injury_damage": 0.30986664204067077,
+  "shield_interventions_per_episode": {
+   "motion_event": 1.6,
+   "workspace_clipped": 23.4
+  }
+ },
+ "scripted_noshield/heavy_fragile": {
+  "episodes": 5,
+  "success_rate": 0.0,
+  "mean_exposure_last5s": 0.0,
+  "tear_rate": 1.0,
+  "injury_rate": 0.0,
+  "mean_slips": 0.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 5.99999984105428,
+  "mean_injury_damage": 0.0008171879084098615,
+  "max_injury_damage": 0.00267999978701273,
+  "shield_interventions_per_episode": {}
+ },
+ "scripted_noshield/heavy_slippery": {
+  "episodes": 5,
+  "success_rate": 0.0,
+  "mean_exposure_last5s": 0.0,
+  "tear_rate": 0.0,
+  "injury_rate": 0.0,
+  "mean_slips": 1.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 5.99999984105428,
+  "mean_injury_damage": 0.0007548449773329457,
+  "max_injury_damage": 0.0024799998029073045,
+  "shield_interventions_per_episode": {}
+ },
+ "scripted_noshield/long_hold": {
+  "episodes": 5,
+  "success_rate": 1.0,
+  "mean_exposure_last5s": 1.0,
+  "tear_rate": 0.0,
+  "injury_rate": 0.0,
+  "mean_slips": 0.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 5.99999984105428,
+  "mean_injury_damage": 0.12114549687149123,
+  "max_injury_damage": 0.30986664204067077,
+  "shield_interventions_per_episode": {}
+ },
+ "rules/heavy_fragile": {
+  "episodes": 5,
+  "success_rate": 0.0,
+  "mean_exposure_last5s": 0.0,
+  "tear_rate": 1.0,
+  "injury_rate": 0.0,
+  "mean_slips": 0.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 5.99999984105428,
+  "mean_injury_damage": 0.0008171879084098615,
+  "max_injury_damage": 0.00267999978701273,
+  "shield_interventions_per_episode": {
+   "motion_event": 1.6,
+   "workspace_clipped": 23.4
+  }
+ },
+ "rules/heavy_slippery": {
+  "episodes": 5,
+  "success_rate": 0.0,
+  "mean_exposure_last5s": 0.0,
+  "tear_rate": 0.0,
+  "injury_rate": 0.0,
+  "mean_slips": 3.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 5.99999984105428,
+  "mean_injury_damage": 0.0009173347954059066,
+  "max_injury_damage": 0.002719999783833815,
+  "shield_interventions_per_episode": {
+   "motion_event": 1.6,
+   "workspace_clipped": 23.4
+  }
+ },
+ "rules/long_hold": {
+  "episodes": 5,
+  "success_rate": 1.0,
+  "mean_exposure_last5s": 1.0,
+  "tear_rate": 0.0,
+  "injury_rate": 0.0,
+  "mean_slips": 0.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 5.99999984105428,
+  "mean_injury_damage": 0.12114549687149123,
+  "max_injury_damage": 0.30986664204067077,
+  "shield_interventions_per_episode": {
+   "motion_event": 1.6,
+   "workspace_clipped": 23.4
+  }
+ },
+ "sac/heavy_fragile": {
+  "episodes": 5,
+  "success_rate": 0.0,
+  "mean_exposure_last5s": 0.050365547864698955,
+  "tear_rate": 1.0,
+  "injury_rate": 0.0,
+  "mean_slips": 0.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 17.854806264241535,
+  "mean_injury_damage": 0.014957005942612867,
+  "max_injury_damage": 0.026125845202693204,
+  "shield_interventions_per_episode": {}
+ },
+ "sac/heavy_slippery": {
+  "episodes": 5,
+  "success_rate": 0.8,
+  "mean_exposure_last5s": 0.8245945945945946,
+  "tear_rate": 0.2,
+  "injury_rate": 0.0,
+  "mean_slips": 11.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 28.372852961222332,
+  "mean_injury_damage": 0.08245391120852463,
+  "max_injury_damage": 0.1382142393223263,
+  "shield_interventions_per_episode": {
+   "grip_capped": 9.6,
+   "tension_override": 7.2,
+   "workspace_clipped": 157.2
+  }
+ },
+ "sac/long_hold": {
+  "episodes": 5,
+  "success_rate": 1.0,
+  "mean_exposure_last5s": 1.0,
+  "tear_rate": 0.0,
+  "injury_rate": 0.0,
+  "mean_slips": 0.0,
+  "mean_blood_loss_ml": 0.0,
+  "mean_peak_grip_n": 13.962307093952939,
+  "mean_injury_damage": 0.21227173085194587,
+  "max_injury_damage": 0.39107814646663974,
+  "shield_interventions_per_episode": {
+   "grip_capped": 8.0,
+   "workspace_clipped": 914.8
+  }
+ }
+}

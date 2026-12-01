@@ -68,8 +68,8 @@ phantoms and ex vivo tissue**.
 
 | | status |
 |---|---|
-| Simulator, injury, bleeding and motion models, patient sampler, shield, skills, planner, training and benchmark pipelines | implemented, tested (`pytest`: 36 tests) |
-| Parameters | 64 total: 6 literature, 5 clinical reference, 4 derived, **49 assumptions** (`data/parameters.yaml`, each with a note on how to measure it) |
+| Simulator, injury, bleeding and motion models, patient sampler, shield, skills, planner, training and benchmark pipelines, FEM, UQ | implemented, tested (`pytest`: 41 tests) |
+| Parameters | 66 total: 8 literature, 5 clinical reference, 3 derived, **50 assumptions** (`data/parameters.yaml`, each with a note on how to measure it) |
 | Known contradictions in the literature priors | liver modulus spans **87×** across methods; the large-strain liver nonlinearity cannot be reconciled with elastography with a plausible Ogden α (`surgisim.validation`) |
 | Claude planner | unit-tested against a fake client; **not run live here** (no API credentials in this environment) |
 | Hardware | none yet: the SO-ARM100 exists only in simulation; no servo driver, no camera pipeline |
@@ -77,11 +77,62 @@ phantoms and ex vivo tissue**.
 | Grasp | constraint-based bite with friction-limited slip, not jaw-contact mechanics |
 | Not modelled | adhesions, cutting/dissection, suturing, insufflation, tissue heating |
 
+## Results so far
+
+Full methods and numbers: [`docs/scientific_computing.md`](docs/scientific_computing.md).
+
+**Simulator verification.** MuJoCo flex bending checked against the exact
+elastica: at the RL grid it is 15–18 % too compliant in the tissue regime and
+55 % in the stiff regime, with a residual bias of about 17 % that remains under
+refinement. This is a quantified sim-to-real term.
+
+**Reference FEM.** Nonlinear hyperelastic hexahedral FEM with autodiff
+tangents; uniaxial verification to 1e-13, flat punch within 2–9 % of Sneddon.
+
+**Liver stiffness contradiction (87×).** Two physical explanations were
+tested with the FEM and both rejected: strain stiffening plus indentation
+depth gives at most 2.4×, and Glisson's capsule (thickness from Llewellyn
+2023) at most about 4× (upper bound). The literature values measure
+different quantities, so the stiffness has to be measured with your own
+instruments.
+
+**Bench design (Bayesian calibration).** Indentation alone pins down the
+small-strain modulus (±6–11 %) but not the nonlinearity (90 % width 5–18 on
+a 0–20 range, corr(E0, b) down to −0.85). Combine indentation with uniaxial
+tests on the same specimens.
+
+**Global sensitivity (Morris, 136 episodes).** Task failures are fatigue
+tears on low-tear-force tissue. Outcomes are driven by tear force, bundle
+modulus and thickness, and jaw friction. Ogden α, Prony parameters and the
+Poisson ratio are negligible for this task. Measure in that order.
+
+**Controllers on identical virtual patients** (`results/benchmark_colon*`):
+
+| scenario | scripted expert | rule planner | SAC v1 |
+|---|---|---|---|
+| population / cirrhotic / coughing / slippery / fragile | 100 % | 100 % | 100 % (peak grip ~20 N vs 6 N) |
+| heavy + slippery (μ = 0.12) | 0 % (slips) | 0 %: identifies μ online from slips, then stops at the shield's tension limit and hands over | **80 %** (28 N grip, 11 slips/episode) |
+| heavy + fragile (tear 1.8 N) | 0 % (tear) | 0 % (tear) | 0 % (tear) |
+| 60 s hold | 100 %, damage 0.12 | 100 %, damage 0.12 | 100 %, damage 0.21 |
+
+What this means:
+1. SAC is the most robust controller, and it gets there by gripping hard and
+   leaning on the shield: about 56 grip caps per episode at 100k steps.
+   Shielded RL needs a cost on interventions; `--shield-penalty` adds it
+   (v2 run).
+2. The safety layer cannot protect tissue whose tear force lies below its
+   population-derived limit (heavy + fragile: everyone tears). This is the
+   same conclusion as the sensitivity study: tear force is the parameter to
+   measure first.
+3. Learning the jaw friction from slips works (estimated 0.122 against a true
+   0.120). Tear force cannot be learned the same way, because the first
+   observation is the tear itself.
+
 ## Quickstart
 
 ```bash
 pip install -e ".[rl,llm,dev]"
-pytest                                   # 36 tests, ~15 s
+pytest                                   # 41 tests, ~25 s
 python -m surgisim.validation            # literature consistency report
 
 # RL: SAC seeded with scripted demonstrations, held-out evaluation every 25k steps

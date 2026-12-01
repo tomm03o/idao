@@ -123,7 +123,10 @@ def run_planned_episode(
                 trigger = res.reason
                 break
             if res.status == "failed":
-                trigger = "grasp_failed" if res.name.startswith("grasp") else "skill_failed"
+                if res.reason == "tension_limit":
+                    trigger = "tension_limit"
+                else:
+                    trigger = "grasp_failed" if res.name.startswith("grasp") else "skill_failed"
                 break
         if log.stop_reason:
             break

@@ -54,6 +54,13 @@ class RuleBasedPlanner:
                     PlanStep(skill="request_human", rationale=f"{trigger} requires surgeon assessment"),
                 ],
             )
+        if trigger == "tension_limit":
+            return Plan(
+                assessment="the retraction needs more tension than the safety envelope allows (tear force unknown)",
+                risks=["tear"],
+                steps=[PlanStep(skill="request_human",
+                                rationale="hold the partial retraction; surgeon decides whether to accept more tension or change technique")],
+            )
         if trigger == "occlusion":
             return Plan(
                 assessment="field occluded by blood",
@@ -67,7 +74,14 @@ class RuleBasedPlanner:
             self._regrasps += 1
             if self._regrasps > self.max_regrasps:
                 return Plan(assessment="repeated grasp failures", risks=["slip"], steps=[PlanStep(skill="request_human", rationale="cannot hold tissue")])
-            grip = min(envelope.max_grip_n, self.base_grip_n * (1.0 + 0.5 * self._regrasps))
+            grip = self.base_grip_n * (1.0 + 0.5 * self._regrasps)
+            slip = state.get("last_slip")
+            ub = state.get("jaw_friction_upper_bound_from_slips")
+            if slip and ub:
+                # online identification: grip that would have held the observed tension
+                mu = min(0.25, 0.8 * ub)
+                grip = max(grip, 1.5 * slip["tension_n"] / (2.0 * mu))
+            grip = min(envelope.max_grip_n, grip)
             full[1] = PlanStep(skill="grasp", params=SkillParams(force_n=grip), rationale="regrasp with more force")
             if state.get("grasped"):
                 full = full[2:]
@@ -96,7 +110,11 @@ Rules:
 - Stay inside the safety envelope you are given; anything outside it is clamped and reported back to you.
 - Prefer the lowest grip force that holds: slip occurs when tension exceeds 2 * friction * grip, friction is \
 uncertain (0.25-0.6), injury risk grows with force above ~12 N and with time.
+- After a slip, scene_state gives last_slip (tension and grip at the slip) and jaw_friction_upper_bound_from_slips: \
+the true friction is at most that value, so a grip of about 1.5 * tension / (2 * 0.8 * bound) is needed to hold.
 - After a tear or injury: release, retreat and request_human. Never continue manipulating injured tissue.
+- trigger "tension_limit" means the move needs more tension than the envelope allows: do not try to force it; \
+hold what you have (smaller fold) or request_human.
 - If the field is occluded by blood, use suction before anything else; with impaired haemostasis \
 (long flow-decay time constant) expect bleeding to persist.
 - If the robot is already grasping and exposure is good, prefer hold over re-doing earlier steps.

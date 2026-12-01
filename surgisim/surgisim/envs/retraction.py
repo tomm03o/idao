@@ -210,6 +210,8 @@ class TissueRetractionEnv(gym.Env):
         self._edge_prev: np.ndarray | None = None
         self.exposure_hist: list[float] = []
         self.suction = 0.0  # assistant suction-irrigation (planner-controlled, not part of the RL action)
+        self.last_slip: dict | None = None
+        self.friction_upper_bound = float("inf")
         return self._observe(), self._info()
 
     # ------------------------------------------------------------------ #
@@ -337,6 +339,13 @@ class TissueRetractionEnv(gym.Env):
             raise FloatingPointError("simulation diverged")
 
         if slip_event:
+            # What a real system knows at the moment of slip: the tension it
+            # measured and the grip it commanded.  Slip means T > 2 mu F, so
+            # mu < T / (2F): an upper bound that tightens with every slip.
+            t_slip = float(np.linalg.norm(self.tension))
+            self.last_slip = {"tension_n": t_slip, "grip_n": float(self.grip_force)}
+            if self.grip_force > 0:
+                self.friction_upper_bound = min(self.friction_upper_bound, t_slip / (2.0 * self.grip_force))
             self.slips += 1
             self.events.append(f"slip@{self.step_count}")
             self._release()
@@ -469,6 +478,8 @@ class TissueRetractionEnv(gym.Env):
             "shield_interventions": dict(self.shield.interventions),
             "events": list(self.events),
             "needs_replan": bool(self.last_decision_flags.get("needs_replan", False)),
+            "last_slip": self.last_slip,
+            "friction_upper_bound": self.friction_upper_bound if np.isfinite(self.friction_upper_bound) else None,
         }
 
     def render(self):
