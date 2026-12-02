@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 *.partial
+results/grpo_smoke/step*/
+results/runs/*/lora_step*/

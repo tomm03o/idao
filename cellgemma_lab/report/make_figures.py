@@ -118,3 +118,57 @@ if __name__ == "__main__":
             print("ok", f.__name__)
         except Exception as e:  # one missing input must not block the others
             print("skip", f.__name__, repr(e))
+
+
+def fig_raw_depth():
+    f = RESULTS / "raw_params_deep.json"
+    if not f.exists():
+        return
+    r = json.loads(f.read_text())["layer_scalar"]
+    L = np.arange(42)
+    fig, ax = plt.subplots(1, 2, figsize=(10, 3))
+    ax[0].plot(L, r["cell"], color=C1, marker="o", ms=3, label="CellGemma")
+    if "base" in r:
+        ax[0].plot(L, r["base"], color="grey", ls="--", label="Gemma-4-E4B-it")
+    ax[0].set_yscale("log")
+    ax[0].set(xlabel="layer", ylabel="layer_scalar", title="Learned residual gain per block")
+    ax[0].legend(frameon=False, fontsize=7)
+    ax[1].semilogy(L, r["cell_weight_of_layer_output_at_final"], color=C2, marker="o", ms=3)
+    ax[1].axvline(23.5, color="grey", lw=0.8)
+    ax[1].set(xlabel="layer", ylabel="weight in final residual", title="Who writes the vector the gene head reads")
+    fig.tight_layout()
+    fig.savefig(RESULTS / "fig_raw_depth.png")
+
+
+def fig_cross_model():
+    f = RESULTS / "cross_model.json"
+    if not f.exists():
+        return
+    r = json.loads(f.read_text())
+    names = list(r["models"])
+    metrics = [("kg_auroc", "KG AUROC"), ("probe_r2_mean_generic_response", "generic-response R²")]
+    fig, ax = plt.subplots(1, 3, figsize=(11, 3))
+    for a, (k, lab) in zip(ax[:2], metrics):
+        a.bar(names, [r["models"][n][k] for n in names], color=[C1, "grey", C2])
+        a.set(title=lab)
+        a.tick_params(axis="x", labelsize=7)
+    kc = r.get("knn_name_controlled", {})
+    if kc:
+        x = np.arange(len(names))
+        ax[2].bar(x - 0.2, [kc[n]["all"] for n in names], 0.4, label="all neighbours", color="lightgrey")
+        ax[2].bar(x + 0.2, [kc[n]["name_controlled"] for n in names], 0.4, label="excluding same-name-prefix", color=C1)
+        ax[2].set_xticks(x, names, fontsize=7)
+        ax[2].set(title="kNN functional enrichment (×)")
+        ax[2].legend(frameon=False, fontsize=6)
+    fig.suptitle("Static gene representations: CellGemma vs Gemma-4 base vs C2S-Scale-2B", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(RESULTS / "fig_cross_model.png")
+
+
+if __name__ == "__main__":
+    for f in (fig_raw_depth, fig_cross_model):
+        try:
+            f()
+            print("ok", f.__name__)
+        except Exception as e:
+            print("skip", f.__name__, repr(e))
