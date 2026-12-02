@@ -55,7 +55,7 @@ def load_cache():
     lo, _ = gene_id_range()
     gt = gene_tokens()
     gidx = np.array([gt[g] - lo for g in d.genes])
-    files = sorted(RD.glob("*.npz"))
+    files = sorted(f for f in RD.glob("*.npz") if f.stem in set(d.perts))
     perts, R = [], []
     for f in files:
         z = np.load(f)

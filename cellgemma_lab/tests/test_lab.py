@@ -181,3 +181,25 @@ def test_toolbox_hides_ground_truth_of_question():
     assert "error" in tb.call("measured_response", {"gene": "MYC"})
     assert "error" in tb.call("score_prediction", {"gene": "MYC", "up": ["HBZ"]})
     assert "neighbors" in tb.call("kg_neighbors", {"gene": "MYC"})
+
+
+# ------------------------------------------------------------------ phase 2: data and leakage guards
+def test_hgnc_harmonisation_maps_previous_symbols():
+    from cg.genes import to_approved
+
+    assert to_approved("HIST2H2BE") == "H2BC21"
+    assert to_approved("SEPT7") == "SEPTIN7"
+    assert to_approved("MYC") == "MYC"
+
+
+@pytest.mark.skipif(not (Path("/home/user/data/clean/K562Essential.npz")).exists(), reason="cleaned data missing")
+def test_evidence_pool_never_contains_heldout_measurements():
+    from cg import datasets as DS
+    from cg.splits import gene_split
+    from srl.attn_graph import EvidencePool
+
+    t = DS.load("K562Essential")
+    train = {g for g in t.perts if gene_split(g) == "train"}
+    pool = EvidencePool(t, train)
+    leaked = [g for g, src, _, _ in pool.entries if gene_split(g) != "train" and src != "cellgemma"]
+    assert not leaked, leaked[:5]

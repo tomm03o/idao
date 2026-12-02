@@ -57,7 +57,11 @@ class CachedReadoutSystem:
         self.dir = RESULTS / f"readouts_{dataset}"
 
     def perts(self) -> list[str]:
-        return sorted(f.stem for f in self.dir.glob("*.npz"))
+        """Cached read-outs of MEASURED perturbations (the cache also holds never-measured genes)."""
+        from cg import replogle as RP
+
+        measured = set(RP.load("k562").perts)
+        return sorted(f.stem for f in self.dir.glob("*.npz") if f.stem in measured)
 
     def scores(self, pert):
         z = np.load(self.dir / f"{pert}.npz")

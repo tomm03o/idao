@@ -44,7 +44,10 @@ class StateCache:
 
 def load_state_cache(dataset: str = "k562", readout_dir: Path | None = None) -> StateCache:
     rd = readout_dir or RESULTS / f"readouts_{dataset}"
-    perts = sorted(f.stem for f in rd.glob("*.npz"))
+    d = RP.load(dataset)
+    measured = set(d.perts)
+    # the read-out cache also holds never-measured genes (co-training); RL here needs ground truth
+    perts = sorted(f.stem for f in rd.glob("*.npz") if f.stem in measured)
     ck = MappedCheckpoint(MODEL_DIR)
     lo, hi = gene_id_range()
     W = ck.get("model.embed_tokens.weight")[lo:hi].float().clone()
@@ -55,7 +58,6 @@ def load_state_cache(dataset: str = "k562", readout_dir: Path | None = None) -> 
         z = np.load(rd / f"{p}.npz")
         hu.append(z["h_up"][41].astype(np.float32))
         hd.append(z["h_down"][41].astype(np.float32))
-    d = RP.load(dataset)
     gt = gene_tokens()
     gidx = torch.tensor([gt[g] - lo for g in d.genes])
     rows = [d.perts.index(p) for p in perts]
