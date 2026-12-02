@@ -1,0 +1,221 @@
+{
+ "n_U_with_readout": 304,
+ "rounds": [
+  {
+   "round": 0,
+   "n_pseudo_A": 0,
+   "n_pseudo_B": 0,
+   "B_n_fit": 155,
+   "B_lambda": 3.0,
+   "val_A": 0.6181184255079459,
+   "val_combined": 0.6331372664402244,
+   "mix_weight_B": 0.3,
+   "test_A": {
+    "pearson_delta": 0.4237136750397357,
+    "pearson_delta_de20": 0.6375851167365909,
+    "specific_all": 0.36941335187716917,
+    "specific_de200": 0.6162700372943867,
+    "direction_de20": 0.9177272727272727,
+    "wr2": 0.258289221200076,
+    "retrieval_rank": 0.12760633861551293,
+    "n": 110
+   },
+   "test_combined": {
+    "pearson_delta": 0.4282542646767923,
+    "pearson_delta_de20": 0.6420169792725829,
+    "specific_all": 0.3743865831243853,
+    "specific_de200": 0.6237170511365501,
+    "direction_de20": 0.924090909090909,
+    "wr2": 0.25203699880163327,
+    "retrieval_rank": 0.1261884904086739,
+    "n": 110
+   },
+   "val_coverage_B": 1.0,
+   "test_coverage_B": 0.45454545454545453,
+   "test_B_only_on_covered": {
+    "pearson_delta": 0.37388844059895915,
+    "pearson_delta_de20": 0.5506644584971506,
+    "specific_all": 0.287150594236668,
+    "specific_de200": 0.45570313171308396,
+    "direction_de20": 0.8759999999999999,
+    "wr2": 0.17359479486583404,
+    "retrieval_rank": 0.15306122448979592,
+    "n": 50
+   },
+   "test_A_only_on_covered": {
+    "pearson_delta": 0.45838294565677645,
+    "pearson_delta_de20": 0.6674560096859932,
+    "specific_all": 0.3974494705721736,
+    "specific_de200": 0.6327218528708909,
+    "direction_de20": 0.931,
+    "wr2": 0.27407143712043763,
+    "retrieval_rank": 0.13591836734693877,
+    "n": 50
+   },
+   "accepted": true,
+   "sec": 93
+  },
+  {
+   "round": 1,
+   "n_pseudo_A": 134,
+   "n_pseudo_B": 134,
+   "B_n_fit": 290,
+   "B_lambda": 1.0,
+   "val_A": 0.6185650683022158,
+   "val_combined": 0.6335562469741983,
+   "mix_weight_B": 0.3,
+   "test_A": {
+    "pearson_delta": 0.4256496326235885,
+    "pearson_delta_de20": 0.6376739243892107,
+    "specific_all": 0.37238342835652555,
+    "specific_de200": 0.6233481285839596,
+    "direction_de20": 0.9218181818181818,
+    "wr2": 0.2614224352619865,
+    "retrieval_rank": 0.12785654712260217,
+    "n": 110
+   },
+   "test_combined": {
+    "pearson_delta": 0.42998557243876456,
+    "pearson_delta_de20": 0.6433964020300165,
+    "specific_all": 0.38066733128067687,
+    "specific_de200": 0.6317570051047627,
+    "direction_de20": 0.9240909090909092,
+    "wr2": 0.2586815983766922,
+    "retrieval_rank": 0.12810675562969143,
+    "n": 110
+   },
+   "val_coverage_B": 1.0,
+   "test_coverage_B": 0.45454545454545453,
+   "test_B_only_on_covered": {
+    "pearson_delta": 0.40226483410839053,
+    "pearson_delta_de20": 0.5954349113581341,
+    "specific_all": 0.33749366849490053,
+    "specific_de200": 0.5539630006920088,
+    "direction_de20": 0.894,
+    "wr2": 0.21448307500454475,
+    "retrieval_rank": 0.17346938775510207,
+    "n": 50
+   },
+   "test_A_only_on_covered": {
+    "pearson_delta": 0.4626595590263605,
+    "pearson_delta_de20": 0.6677277087420225,
+    "specific_all": 0.4043766198121011,
+    "specific_de200": 0.6490803101472556,
+    "direction_de20": 0.9410000000000001,
+    "wr2": 0.2808318793773651,
+    "retrieval_rank": 0.13591836734693877,
+    "n": 50
+   },
+   "accepted": true,
+   "sec": 89
+  },
+  {
+   "round": 2,
+   "n_pseudo_A": 161,
+   "n_pseudo_B": 161,
+   "B_n_fit": 318,
+   "B_lambda": 1.0,
+   "val_A": 0.6185576126347859,
+   "val_combined": 0.6328108647660532,
+   "mix_weight_B": 0.3,
+   "test_A": {
+    "pearson_delta": 0.4257061573930762,
+    "pearson_delta_de20": 0.6373377822678198,
+    "specific_all": 0.37267850701781835,
+    "specific_de200": 0.6233270753937011,
+    "direction_de20": 0.9227272727272727,
+    "wr2": 0.2608864475380291,
+    "retrieval_rank": 0.12977481234361968,
+    "n": 110
+   },
+   "test_combined": {
+    "pearson_delta": 0.42995188165865356,
+    "pearson_delta_de20": 0.6418912312449919,
+    "specific_all": 0.38144879509337265,
+    "specific_de200": 0.633749213431641,
+    "direction_de20": 0.9240909090909092,
+    "wr2": 0.25884408148151417,
+    "retrieval_rank": 0.13194328607172645,
+    "n": 110
+   },
+   "val_coverage_B": 1.0,
+   "test_coverage_B": 0.45454545454545453,
+   "test_B_only_on_covered": {
+    "pearson_delta": 0.408687709303353,
+    "pearson_delta_de20": 0.5950669480703943,
+    "specific_all": 0.3470324290480234,
+    "specific_de200": 0.5726392004975704,
+    "direction_de20": 0.8909999999999999,
+    "wr2": 0.21851947933933075,
+    "retrieval_rank": 0.18040816326530615,
+    "n": 50
+   },
+   "test_A_only_on_covered": {
+    "pearson_delta": 0.462960377112031,
+    "pearson_delta_de20": 0.6680473542958498,
+    "specific_all": 0.4050620138272643,
+    "specific_de200": 0.6491075113601983,
+    "direction_de20": 0.943,
+    "wr2": 0.28030008673667905,
+    "retrieval_rank": 0.13591836734693877,
+    "n": 50
+   },
+   "accepted": false,
+   "sec": 92
+  }
+ ],
+ "final": {
+  "round": 1,
+  "n_pseudo_A": 134,
+  "n_pseudo_B": 134,
+  "B_n_fit": 290,
+  "B_lambda": 1.0,
+  "val_A": 0.6185650683022158,
+  "val_combined": 0.6335562469741983,
+  "mix_weight_B": 0.3,
+  "test_A": {
+   "pearson_delta": 0.4256496326235885,
+   "pearson_delta_de20": 0.6376739243892107,
+   "specific_all": 0.37238342835652555,
+   "specific_de200": 0.6233481285839596,
+   "direction_de20": 0.9218181818181818,
+   "wr2": 0.2614224352619865,
+   "retrieval_rank": 0.12785654712260217,
+   "n": 110
+  },
+  "test_combined": {
+   "pearson_delta": 0.42998557243876456,
+   "pearson_delta_de20": 0.6433964020300165,
+   "specific_all": 0.38066733128067687,
+   "specific_de200": 0.6317570051047627,
+   "direction_de20": 0.9240909090909092,
+   "wr2": 0.2586815983766922,
+   "retrieval_rank": 0.12810675562969143,
+   "n": 110
+  },
+  "val_coverage_B": 1.0,
+  "test_coverage_B": 0.45454545454545453,
+  "test_B_only_on_covered": {
+   "pearson_delta": 0.40226483410839053,
+   "pearson_delta_de20": 0.5954349113581341,
+   "specific_all": 0.33749366849490053,
+   "specific_de200": 0.5539630006920088,
+   "direction_de20": 0.894,
+   "wr2": 0.21448307500454475,
+   "retrieval_rank": 0.17346938775510207,
+   "n": 50
+  },
+  "test_A_only_on_covered": {
+   "pearson_delta": 0.4626595590263605,
+   "pearson_delta_de20": 0.6677277087420225,
+   "specific_all": 0.4043766198121011,
+   "specific_de200": 0.6490803101472556,
+   "direction_de20": 0.9410000000000001,
+   "wr2": 0.2808318793773651,
+   "retrieval_rank": 0.13591836734693877,
+   "n": 50
+  },
+  "accepted": true,
+  "sec": 89
+ }
+}

@@ -1,0 +1,422 @@
+{
+ "T1": {
+  "task": "K562Essential_gene",
+  "n": {
+   "train": 1577,
+   "val": 91,
+   "test": 110
+  },
+  "methods": {
+   "kg_neighbours": {
+    "val": {
+     "pearson_delta": 0.3643921531051152,
+     "pearson_delta_de20": 0.6144611872732639,
+     "specific_all": 0.3167854870284478,
+     "specific_de200": 0.5690443339338015,
+     "direction_de20": 0.8950549450549451,
+     "wr2": 0.16561435081146575,
+     "retrieval_rank": 0.20757020757020758,
+     "n": 91
+    },
+    "test": {
+     "pearson_delta": 0.384029826619239,
+     "pearson_delta_de20": 0.596455065567385,
+     "specific_all": 0.3253742370664523,
+     "specific_de200": 0.5753813078880987,
+     "direction_de20": 0.8904545454545455,
+     "wr2": 0.18432861512357537,
+     "retrieval_rank": 0.17356130108423687,
+     "n": 110
+    }
+   },
+   "string_knn[700]": {
+    "val": {
+     "pearson_delta": 0.351238195165214,
+     "pearson_delta_de20": 0.595032448148621,
+     "specific_all": 0.3012258145071638,
+     "specific_de200": 0.557484771135253,
+     "direction_de20": 0.8774725274725275,
+     "wr2": 0.10415713996677609,
+     "retrieval_rank": 0.23577533577533577,
+     "n": 91
+    },
+    "test": {
+     "pearson_delta": 0.3728050498122519,
+     "pearson_delta_de20": 0.580901152505116,
+     "specific_all": 0.31832402605902066,
+     "specific_de200": 0.5792728312271224,
+     "direction_de20": 0.8777272727272727,
+     "wr2": 0.16430651599710638,
+     "retrieval_rank": 0.1884070058381985,
+     "n": 110
+    }
+   },
+   "string_knn[400]": {
+    "val": {
+     "pearson_delta": 0.33545917508980405,
+     "pearson_delta_de20": 0.5798987378826835,
+     "specific_all": 0.2849302113767468,
+     "specific_de200": 0.5473927976256543,
+     "direction_de20": 0.8494505494505492,
+     "wr2": 0.09071597293183044,
+     "retrieval_rank": 0.2938949938949939,
+     "n": 91
+    },
+    "test": {
+     "pearson_delta": 0.3499726002273912,
+     "pearson_delta_de20": 0.5354459766425531,
+     "specific_all": 0.29682220986155283,
+     "specific_de200": 0.5489318000999364,
+     "direction_de20": 0.8400000000000001,
+     "wr2": 0.13142035115848888,
+     "retrieval_rank": 0.23686405337781485,
+     "n": 110
+    }
+   },
+   "string_knn[database]": {
+    "val": {
+     "pearson_delta": 0.31160275613029415,
+     "pearson_delta_de20": 0.499330243402785,
+     "specific_all": 0.2315205921326856,
+     "specific_de200": 0.4413024148606992,
+     "direction_de20": 0.8543956043956044,
+     "wr2": 0.1048111529140682,
+     "retrieval_rank": 0.28656898656898655,
+     "n": 91
+    },
+    "test": {
+     "pearson_delta": 0.3373334852809256,
+     "pearson_delta_de20": 0.5314604644917629,
+     "specific_all": 0.25921813677996397,
+     "specific_de200": 0.4635790205296044,
+     "direction_de20": 0.8418181818181819,
+     "wr2": 0.1410990368236195,
+     "retrieval_rank": 0.21576313594662222,
+     "n": 110
+    }
+   },
+   "evidence_attention": {
+    "val": {
+     "pearson_delta": 0.3955501960795168,
+     "pearson_delta_de20": 0.6159700969500201,
+     "specific_all": 0.34618913515337874,
+     "specific_de200": 0.5898297481535637,
+     "direction_de20": 0.9219780219780219,
+     "wr2": 0.22443277953745244,
+     "retrieval_rank": 0.18034188034188034,
+     "n": 91
+    },
+    "test": {
+     "pearson_delta": 0.4217640213753012,
+     "pearson_delta_de20": 0.6343841523270716,
+     "specific_all": 0.36823195208880033,
+     "specific_de200": 0.6146873721344904,
+     "direction_de20": 0.9190909090909092,
+     "wr2": 0.2566745037382299,
+     "retrieval_rank": 0.1383653044203503,
+     "n": 110
+    },
+    "source_maps": {
+     "K562GenomeWide": {
+      "n_shared": 1438,
+      "fit_r2": 0.6138149594534079
+     },
+     "RPE1Essential": {
+      "n_shared": 1513,
+      "fit_r2": 0.5375050816036056
+     },
+     "HepG2Essential": {
+      "n_shared": 1487,
+      "fit_r2": 0.5680610971182394
+     },
+     "JurkatEssential": {
+      "n_shared": 1455,
+      "fit_r2": 0.4805211527594989
+     }
+    },
+    "mean_prior_weight_test": 0.007564551196992397
+   }
+  },
+  "seconds": 231.3
+ },
+ "T1m": {
+  "task": "K562Essential_module",
+  "n": {
+   "train": 1597,
+   "val": 89,
+   "test": 99
+  },
+  "methods": {
+   "kg_neighbours": {
+    "val": {
+     "pearson_delta": 0.3893978164185969,
+     "pearson_delta_de20": 0.6557297869951705,
+     "specific_all": 0.3381011372489666,
+     "specific_de200": 0.5847637304680401,
+     "direction_de20": 0.9162921348314607,
+     "wr2": 0.19922638341282192,
+     "retrieval_rank": 0.13981103166496425,
+     "n": 89
+    },
+    "test": {
+     "pearson_delta": 0.38817056080072443,
+     "pearson_delta_de20": 0.6188597951949847,
+     "specific_all": 0.34027127919699807,
+     "specific_de200": 0.5983972202591372,
+     "direction_de20": 0.8762626262626263,
+     "wr2": 0.17887882090578175,
+     "retrieval_rank": 0.15945165945165943,
+     "n": 99
+    }
+   },
+   "string_knn[700]": {
+    "val": {
+     "pearson_delta": 0.3794408530582873,
+     "pearson_delta_de20": 0.628386409440486,
+     "specific_all": 0.32297665291476285,
+     "specific_de200": 0.5663044179235114,
+     "direction_de20": 0.8876404494382022,
+     "wr2": 0.16964524649502186,
+     "retrieval_rank": 0.16598569969356486,
+     "n": 89
+    },
+    "test": {
+     "pearson_delta": 0.3796070167639603,
+     "pearson_delta_de20": 0.6131402673858284,
+     "specific_all": 0.3316585629745716,
+     "specific_de200": 0.5878898696315409,
+     "direction_de20": 0.8707070707070708,
+     "wr2": 0.16068869166904026,
+     "retrieval_rank": 0.17645846217274788,
+     "n": 99
+    }
+   },
+   "string_knn[400]": {
+    "val": {
+     "pearson_delta": 0.36663532432880297,
+     "pearson_delta_de20": 0.5974263358819351,
+     "specific_all": 0.31900392786672943,
+     "specific_de200": 0.5795568973885514,
+     "direction_de20": 0.8870786516853932,
+     "wr2": 0.1351172857070237,
+     "retrieval_rank": 0.21144024514811033,
+     "n": 89
+    },
+    "test": {
+     "pearson_delta": 0.35901761860375037,
+     "pearson_delta_de20": 0.5883955648827432,
+     "specific_all": 0.3112859367463512,
+     "specific_de200": 0.5774078489365903,
+     "direction_de20": 0.856060606060606,
+     "wr2": 0.13090649638513122,
+     "retrieval_rank": 0.22665429808286952,
+     "n": 99
+    }
+   },
+   "string_knn[database]": {
+    "val": {
+     "pearson_delta": 0.35101403328956343,
+     "pearson_delta_de20": 0.5948986172887989,
+     "specific_all": 0.28413718460609066,
+     "specific_de200": 0.4953345177967227,
+     "direction_de20": 0.8550561797752808,
+     "wr2": 0.13804945651065098,
+     "retrieval_rank": 0.19994892747701734,
+     "n": 89
+    },
+    "test": {
+     "pearson_delta": 0.33756278366828807,
+     "pearson_delta_de20": 0.5480141946763704,
+     "specific_all": 0.26122960205556767,
+     "specific_de200": 0.4794308849600981,
+     "direction_de20": 0.8479797979797981,
+     "wr2": 0.1429425748911771,
+     "retrieval_rank": 0.21871779014636156,
+     "n": 99
+    }
+   },
+   "evidence_attention": {
+    "val": {
+     "pearson_delta": 0.4160805415320262,
+     "pearson_delta_de20": 0.6368731894436177,
+     "specific_all": 0.35892582932497596,
+     "specific_de200": 0.5852328030539028,
+     "direction_de20": 0.9292134831460674,
+     "wr2": 0.25004300776492344,
+     "retrieval_rank": 0.13023493360572014,
+     "n": 89
+    },
+    "test": {
+     "pearson_delta": 0.41705421969821355,
+     "pearson_delta_de20": 0.6582812885048263,
+     "specific_all": 0.3702162383594597,
+     "specific_de200": 0.629387058280032,
+     "direction_de20": 0.9232323232323233,
+     "wr2": 0.24746191983271126,
+     "retrieval_rank": 0.12760255617398475,
+     "n": 99
+    },
+    "source_maps": {
+     "K562GenomeWide": {
+      "n_shared": 1451,
+      "fit_r2": 0.6059019947669344
+     },
+     "RPE1Essential": {
+      "n_shared": 1529,
+      "fit_r2": 0.5319627845893655
+     },
+     "HepG2Essential": {
+      "n_shared": 1499,
+      "fit_r2": 0.5655145691645653
+     },
+     "JurkatEssential": {
+      "n_shared": 1465,
+      "fit_r2": 0.4696718957973406
+     }
+    },
+    "mean_prior_weight_test": 0.018679754808545113
+   }
+  },
+  "seconds": 187.6
+ },
+ "T2": {
+  "task": "K562Essential_gene_T2",
+  "n": {
+   "train": 1577,
+   "val": 91,
+   "test": 110
+  },
+  "methods": {
+   "kg_neighbours": {
+    "val": {
+     "pearson_delta": 0.3643921531051152,
+     "pearson_delta_de20": 0.6144611872732639,
+     "specific_all": 0.3167854870284478,
+     "specific_de200": 0.5690443339338015,
+     "direction_de20": 0.8950549450549451,
+     "wr2": 0.16561435081146575,
+     "retrieval_rank": 0.20757020757020758,
+     "n": 91
+    },
+    "test": {
+     "pearson_delta": 0.384029826619239,
+     "pearson_delta_de20": 0.596455065567385,
+     "specific_all": 0.3253742370664523,
+     "specific_de200": 0.5753813078880987,
+     "direction_de20": 0.8904545454545455,
+     "wr2": 0.18432861512357537,
+     "retrieval_rank": 0.17356130108423687,
+     "n": 110
+    }
+   },
+   "string_knn[700]": {
+    "val": {
+     "pearson_delta": 0.351238195165214,
+     "pearson_delta_de20": 0.595032448148621,
+     "specific_all": 0.3012258145071638,
+     "specific_de200": 0.557484771135253,
+     "direction_de20": 0.8774725274725275,
+     "wr2": 0.10415713996677609,
+     "retrieval_rank": 0.23577533577533577,
+     "n": 91
+    },
+    "test": {
+     "pearson_delta": 0.3728050498122519,
+     "pearson_delta_de20": 0.580901152505116,
+     "specific_all": 0.31832402605902066,
+     "specific_de200": 0.5792728312271224,
+     "direction_de20": 0.8777272727272727,
+     "wr2": 0.16430651599710638,
+     "retrieval_rank": 0.1884070058381985,
+     "n": 110
+    }
+   },
+   "string_knn[400]": {
+    "val": {
+     "pearson_delta": 0.33545917508980405,
+     "pearson_delta_de20": 0.5798987378826835,
+     "specific_all": 0.2849302113767468,
+     "specific_de200": 0.5473927976256543,
+     "direction_de20": 0.8494505494505492,
+     "wr2": 0.09071597293183044,
+     "retrieval_rank": 0.2938949938949939,
+     "n": 91
+    },
+    "test": {
+     "pearson_delta": 0.3499726002273912,
+     "pearson_delta_de20": 0.5354459766425531,
+     "specific_all": 0.29682220986155283,
+     "specific_de200": 0.5489318000999364,
+     "direction_de20": 0.8400000000000001,
+     "wr2": 0.13142035115848888,
+     "retrieval_rank": 0.23686405337781485,
+     "n": 110
+    }
+   },
+   "string_knn[database]": {
+    "val": {
+     "pearson_delta": 0.31160275613029415,
+     "pearson_delta_de20": 0.499330243402785,
+     "specific_all": 0.2315205921326856,
+     "specific_de200": 0.4413024148606992,
+     "direction_de20": 0.8543956043956044,
+     "wr2": 0.1048111529140682,
+     "retrieval_rank": 0.28656898656898655,
+     "n": 91
+    },
+    "test": {
+     "pearson_delta": 0.3373334852809256,
+     "pearson_delta_de20": 0.5314604644917629,
+     "specific_all": 0.25921813677996397,
+     "specific_de200": 0.4635790205296044,
+     "direction_de20": 0.8418181818181819,
+     "wr2": 0.1410990368236195,
+     "retrieval_rank": 0.21576313594662222,
+     "n": 110
+    }
+   },
+   "evidence_attention": {
+    "val": {
+     "pearson_delta": 0.40136485268453975,
+     "pearson_delta_de20": 0.6577845385277664,
+     "specific_all": 0.35795138688798955,
+     "specific_de200": 0.5982388959235543,
+     "direction_de20": 0.9412087912087911,
+     "wr2": 0.2629390489924085,
+     "retrieval_rank": 0.11318681318681317,
+     "n": 91
+    },
+    "test": {
+     "pearson_delta": 0.4287533505396409,
+     "pearson_delta_de20": 0.6607773745432496,
+     "specific_all": 0.3795094148171219,
+     "specific_de200": 0.6424433953128755,
+     "direction_de20": 0.9386363636363635,
+     "wr2": 0.2736382668668574,
+     "retrieval_rank": 0.09858215179316095,
+     "n": 110
+    },
+    "source_maps": {
+     "K562GenomeWide": {
+      "n_shared": 1438,
+      "fit_r2": 0.6138149594534079
+     },
+     "RPE1Essential": {
+      "n_shared": 1513,
+      "fit_r2": 0.5375050816036056
+     },
+     "HepG2Essential": {
+      "n_shared": 1487,
+      "fit_r2": 0.5680610971182394
+     },
+     "JurkatEssential": {
+      "n_shared": 1455,
+      "fit_r2": 0.4805211527594989
+     }
+    },
+    "mean_prior_weight_test": 0.0001170447503682226
+   }
+  },
+  "seconds": 201.4
+ }
+}

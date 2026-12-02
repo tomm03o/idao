@@ -1,0 +1,513 @@
+{
+ "n_perturbations": 100,
+ "n_genes": 6910,
+ "interaction_spearman_mean": 0.19497783605166352,
+ "interaction_null_mean": 0.008002893267493965,
+ "interaction_wilcoxon_p": 1.1002970803981985e-08,
+ "frac_perts_interaction_positive": 0.81,
+ "raw_context_diff_spearman_mean": 0.3073093197185065,
+ "true_response_conservation_K562_vs_RPE1": 0.2659623506927855,
+ "model_prediction_conservation_K562_vs_RPE1": 0.5054706286095254,
+ "per_perturbation": {
+  "ABCE1": {
+   "interaction": 0.5363535150390559,
+   "true_conservation": 0.7140874898609985,
+   "model_conservation": 0.7093356904044871
+  },
+  "ABHD11": {
+   "interaction": -0.08906187846531628,
+   "true_conservation": -0.03698752208357871,
+   "model_conservation": 0.48552322246777646
+  },
+  "ATF5": {
+   "interaction": 0.3198884432049245,
+   "true_conservation": 0.4438000422226913,
+   "model_conservation": 0.6417488965677516
+  },
+  "BANP": {
+   "interaction": 0.28732319247991644,
+   "true_conservation": -0.11329370326336959,
+   "model_conservation": 0.3368500515788337
+  },
+  "BGLAP": {
+   "interaction": 0.08552228358092866,
+   "true_conservation": 0.17682996477738638,
+   "model_conservation": 0.44316971694740315
+  },
+  "BPTF": {
+   "interaction": 0.17403482260914008,
+   "true_conservation": 0.24931388126534737,
+   "model_conservation": 0.4016508007055678
+  },
+  "CCT5": {
+   "interaction": 0.1693854376159735,
+   "true_conservation": 0.19191857687307634,
+   "model_conservation": 0.363689182587101
+  },
+  "CDK9": {
+   "interaction": 0.009161435127056965,
+   "true_conservation": 0.3080967566306292,
+   "model_conservation": 0.44674032043015627
+  },
+  "CEP192": {
+   "interaction": 0.149069211880132,
+   "true_conservation": 0.09538017089078767,
+   "model_conservation": 0.3965710750420227
+  },
+  "CHCHD4": {
+   "interaction": 0.31791864354048377,
+   "true_conservation": 0.5440864898498872,
+   "model_conservation": 0.7579201430598649
+  },
+  "CHTF8": {
+   "interaction": -0.28229202546694965,
+   "true_conservation": 0.05396371070789676,
+   "model_conservation": 0.5233033469609953
+  },
+  "COG6": {
+   "interaction": 0.1766099623329148,
+   "true_conservation": 0.09451882798697764,
+   "model_conservation": 0.20320179665920618
+  },
+  "CTR9": {
+   "interaction": 0.321629795886621,
+   "true_conservation": 0.4129281436460405,
+   "model_conservation": 0.6047344276240986
+  },
+  "DDX49": {
+   "interaction": 0.10407760086223179,
+   "true_conservation": 0.14631140346003843,
+   "model_conservation": 0.30512987267681113
+  },
+  "DIMT1": {
+   "interaction": 0.5840224891387682,
+   "true_conservation": 0.2687612084578717,
+   "model_conservation": 0.2145375671583047
+  },
+  "EIF1AX": {
+   "interaction": 0.19523372481916468,
+   "true_conservation": 0.7131785908732318,
+   "model_conservation": 0.6426319014087065
+  },
+  "EIF2S2": {
+   "interaction": 0.5211986799853331,
+   "true_conservation": 0.45251258347314965,
+   "model_conservation": 0.57591917048724
+  },
+  "EXOC4": {
+   "interaction": 0.045587617640196,
+   "true_conservation": 0.19154835053722818,
+   "model_conservation": 0.6431909655474485
+  },
+  "F8A1": {
+   "interaction": -0.10357670640784898,
+   "true_conservation": -0.09484772053022811,
+   "model_conservation": 0.3610173101754707
+  },
+  "FAM133B": {
+   "interaction": -0.0042716030178113085,
+   "true_conservation": 0.1192693252147246,
+   "model_conservation": 0.3009470913529043
+  },
+  "FARSB": {
+   "interaction": 0.22366381848687206,
+   "true_conservation": 0.41169968555206166,
+   "model_conservation": 0.6705100904179598
+  },
+  "GEMIN4": {
+   "interaction": 0.19926576961966244,
+   "true_conservation": 0.46877454193935486,
+   "model_conservation": 0.7313998731980175
+  },
+  "GEMIN5": {
+   "interaction": 0.23715241280458668,
+   "true_conservation": 0.4407791197679974,
+   "model_conservation": 0.6288373282754851
+  },
+  "GLE1": {
+   "interaction": 0.281105790064334,
+   "true_conservation": 0.43644707163412927,
+   "model_conservation": 0.5518222163403592
+  },
+  "GNL2": {
+   "interaction": 0.6346212735697063,
+   "true_conservation": 0.349860776230847,
+   "model_conservation": 0.4538800107379753
+  },
+  "GPR61": {
+   "interaction": 0.11247724974721941,
+   "true_conservation": -0.03806886743186035,
+   "model_conservation": 0.3265016071426122
+  },
+  "GRPEL1": {
+   "interaction": 0.6681366090886173,
+   "true_conservation": 0.5878136423738041,
+   "model_conservation": 0.6461880125035778
+  },
+  "GTF3C3": {
+   "interaction": 0.03338170424115824,
+   "true_conservation": 0.31896932188135424,
+   "model_conservation": 0.5239600244590409
+  },
+  "HAMP": {
+   "interaction": 0.14221358015089056,
+   "true_conservation": 0.025650951677240855,
+   "model_conservation": 0.3643648186029444
+  },
+  "HBS1L": {
+   "interaction": 0.4521352459471772,
+   "true_conservation": 0.48175468616317957,
+   "model_conservation": 0.7423632533481352
+  },
+  "ISCU": {
+   "interaction": 0.19122523583595372,
+   "true_conservation": 0.41295481060900674,
+   "model_conservation": 0.5234453690692339
+  },
+  "ISY1": {
+   "interaction": 0.16004311159012877,
+   "true_conservation": 0.3309187879865332,
+   "model_conservation": 0.49669389117960633
+  },
+  "KAT5": {
+   "interaction": 0.016844631607017855,
+   "true_conservation": 0.2420964677385304,
+   "model_conservation": 0.35808837957738465
+  },
+  "KIF18A": {
+   "interaction": 0.06643362704030045,
+   "true_conservation": -0.057703307814531264,
+   "model_conservation": 0.4141233577382273
+  },
+  "LSM12": {
+   "interaction": 0.15226080289780994,
+   "true_conservation": 0.09525661396237736,
+   "model_conservation": 0.4490844441244842
+  },
+  "LSM3": {
+   "interaction": 0.13250280558672875,
+   "true_conservation": 0.35729685885398726,
+   "model_conservation": 0.43793740929032693
+  },
+  "LUC7L3": {
+   "interaction": -0.12318670207446748,
+   "true_conservation": 0.24293647707196744,
+   "model_conservation": 0.36936558653311463
+  },
+  "MAGOH": {
+   "interaction": 0.3718459093989933,
+   "true_conservation": 0.2754897276636407,
+   "model_conservation": 0.7744059527947563
+  },
+  "MCM5": {
+   "interaction": 0.22499449993888823,
+   "true_conservation": 0.0837458193979933,
+   "model_conservation": 0.6199004538412453
+  },
+  "MCMBP": {
+   "interaction": 0.24144934943721597,
+   "true_conservation": 0.12905076723074702,
+   "model_conservation": 0.5317246593178566
+  },
+  "MED17": {
+   "interaction": 0.3145719396882187,
+   "true_conservation": 0.32491383237591526,
+   "model_conservation": 0.6246898150673943
+  },
+  "MED8": {
+   "interaction": 0.6036418182424249,
+   "true_conservation": 0.23513016811297902,
+   "model_conservation": 0.5188719266798915
+  },
+  "METTL17": {
+   "interaction": 0.23720219113545707,
+   "true_conservation": 0.20075111945688284,
+   "model_conservation": 0.8739853618097091
+  },
+  "MFAP1": {
+   "interaction": 0.2934388159868443,
+   "true_conservation": 0.4403306703407815,
+   "model_conservation": 0.6183248261819543
+  },
+  "MMS19": {
+   "interaction": -0.1637120412449027,
+   "true_conservation": 0.10981410904565607,
+   "model_conservation": 0.3511945199088039
+  },
+  "MOG": {
+   "interaction": 0.03683552039467105,
+   "true_conservation": -0.0871800797786642,
+   "model_conservation": 0.3377528514367131
+  },
+  "MRGBP": {
+   "interaction": 0.02238069311881243,
+   "true_conservation": 0.20483249813886817,
+   "model_conservation": 0.4991173754537547
+  },
+  "MRPL2": {
+   "interaction": -0.10768252980588672,
+   "true_conservation": -0.0038742652696141066,
+   "model_conservation": 0.33803328336462346
+  },
+  "MRPL41": {
+   "interaction": -0.24656140623784709,
+   "true_conservation": 0.13758863987377637,
+   "model_conservation": 0.259340330642801
+  },
+  "MRPS23": {
+   "interaction": -0.07010877898643318,
+   "true_conservation": 0.21273303036700406,
+   "model_conservation": 0.37468113272945053
+  },
+  "MRPS31": {
+   "interaction": -0.045817397971088566,
+   "true_conservation": 0.05850598339981555,
+   "model_conservation": 0.4882702380472793
+  },
+  "MYC": {
+   "interaction": 0.45883665374059707,
+   "true_conservation": 0.45337837087078736,
+   "model_conservation": 0.674592816431317
+  },
+  "NEMF": {
+   "interaction": 0.10368381870909676,
+   "true_conservation": 0.15105456727296968,
+   "model_conservation": 0.4018896545571151
+  },
+  "NOP2": {
+   "interaction": 0.2805022278025311,
+   "true_conservation": 0.40897209968999654,
+   "model_conservation": 0.42973349375058284
+  },
+  "OPA1": {
+   "interaction": 0.12086356515072388,
+   "true_conservation": 0.3971408571206347,
+   "model_conservation": 0.4263545417362498
+  },
+  "PHF5A": {
+   "interaction": 0.46555050611673465,
+   "true_conservation": 0.6771733019255769,
+   "model_conservation": 0.6841079515432203
+  },
+  "PPP2R3C": {
+   "interaction": -0.07887420971344125,
+   "true_conservation": 0.05386859853998378,
+   "model_conservation": 0.3245475085260594
+  },
+  "PRELID1": {
+   "interaction": 0.2968557428415871,
+   "true_conservation": 0.3471731908132312,
+   "model_conservation": 0.5897765618067629
+  },
+  "PRELID3B": {
+   "interaction": 0.04605695618840209,
+   "true_conservation": 0.5898438871543017,
+   "model_conservation": 0.5065424380123916
+  },
+  "PRIM2": {
+   "interaction": 0.12053422815809063,
+   "true_conservation": 0.36535605951177236,
+   "model_conservation": 0.49843486037212364
+  },
+  "PRPF3": {
+   "interaction": 0.34171801908910093,
+   "true_conservation": 0.4307936754852831,
+   "model_conservation": 0.5919463351250851
+  },
+  "PRPF8": {
+   "interaction": 0.12338403760041779,
+   "true_conservation": 0.39948221646907184,
+   "model_conservation": 0.5755769766699975
+  },
+  "PSMA4": {
+   "interaction": 0.3013282369804109,
+   "true_conservation": 0.6482729808108978,
+   "model_conservation": 0.7450030378227924
+  },
+  "RAD51C": {
+   "interaction": -0.046904965610729,
+   "true_conservation": 0.12705963399593329,
+   "model_conservation": 0.5633966935081429
+  },
+  "RBM19": {
+   "interaction": 0.3089892109912332,
+   "true_conservation": 0.33757619529105876,
+   "model_conservation": 0.3750711818166226
+  },
+  "RCOR1": {
+   "interaction": 0.04876765297392193,
+   "true_conservation": 0.03173190813231258,
+   "model_conservation": 0.23793908675636052
+  },
+  "RPL10": {
+   "interaction": 0.45885487616529075,
+   "true_conservation": 0.5728961432904809,
+   "model_conservation": 0.5760882439808771
+  },
+  "RPL11": {
+   "interaction": 0.35340748230535896,
+   "true_conservation": 0.6015289058767319,
+   "model_conservation": 0.750701981972199
+  },
+  "RPL13": {
+   "interaction": 0.6429249213880154,
+   "true_conservation": 0.45961221791353235,
+   "model_conservation": 0.5314978832426043
+  },
+  "RPL27": {
+   "interaction": 0.5289503216702408,
+   "true_conservation": 0.40200002222246917,
+   "model_conservation": 0.5490045575118249
+  },
+  "RPL27A": {
+   "interaction": 0.6245042722696919,
+   "true_conservation": 0.4897636640407115,
+   "model_conservation": 0.5874764010559143
+  },
+  "RPLP1": {
+   "interaction": 0.3402837809308992,
+   "true_conservation": 0.35992933254813947,
+   "model_conservation": 0.3448152335452701
+  },
+  "RPS15": {
+   "interaction": 0.44441071567461854,
+   "true_conservation": 0.4069200768897432,
+   "model_conservation": 0.6526885295157021
+  },
+  "RPS23": {
+   "interaction": 0.4478383093145479,
+   "true_conservation": 0.3290547672751919,
+   "model_conservation": 0.4099039028001248
+  },
+  "SEC63": {
+   "interaction": -0.051089456549517215,
+   "true_conservation": 0.3295698841098234,
+   "model_conservation": 0.4550506846830866
+  },
+  "SF3A3": {
+   "interaction": 0.19970088556539517,
+   "true_conservation": 0.34144334937054854,
+   "model_conservation": 0.5532737954697949
+  },
+  "SHQ1": {
+   "interaction": 0.008676540850453895,
+   "true_conservation": -0.06581717574639717,
+   "model_conservation": 0.5189232703461373
+  },
+  "SLC39A9": {
+   "interaction": 0.34233402593362144,
+   "true_conservation": 0.607585862065134,
+   "model_conservation": 0.6711884467383608
+  },
+  "SMC6": {
+   "interaction": -0.020875343059367325,
+   "true_conservation": 0.11791686574295271,
+   "model_conservation": 0.469714411049643
+  },
+  "SNAPC3": {
+   "interaction": 0.0817071300792231,
+   "true_conservation": 0.28055022833587034,
+   "model_conservation": 0.6521485165160137
+  },
+  "SNRNP48": {
+   "interaction": 0.44257025078056417,
+   "true_conservation": 0.4151788353203924,
+   "model_conservation": 0.6113860717813295
+  },
+  "SPDL1": {
+   "interaction": 0.2350750563895154,
+   "true_conservation": -0.03257458416204624,
+   "model_conservation": 0.5305825596553718
+  },
+  "TARDBP": {
+   "interaction": 0.5584648718319092,
+   "true_conservation": 0.3586977633084812,
+   "model_conservation": 0.588085264311703
+  },
+  "TERF2": {
+   "interaction": 0.5235520394671052,
+   "true_conservation": 0.2584242047133857,
+   "model_conservation": 0.5535919566732173
+  },
+  "TIMM22": {
+   "interaction": -0.12937654862831807,
+   "true_conservation": -0.1429526994744386,
+   "model_conservation": 0.4613016288476079
+  },
+  "TIMM44": {
+   "interaction": 0.31118345759397326,
+   "true_conservation": 0.5768548539428215,
+   "model_conservation": 0.6081173530018321
+  },
+  "TOP2A": {
+   "interaction": 0.012051245013833487,
+   "true_conservation": 0.17802864476271957,
+   "model_conservation": 0.5669205965435088
+  },
+  "TOPBP1": {
+   "interaction": 0.07238258202868922,
+   "true_conservation": 0.18669940777119742,
+   "model_conservation": 0.6036015194893252
+  },
+  "TREML2": {
+   "interaction": -0.04208713430149223,
+   "true_conservation": -0.003946710519005766,
+   "model_conservation": 0.34533402015993464
+  },
+  "TSR1": {
+   "interaction": 0.46303447816086846,
+   "true_conservation": 0.3756019511327904,
+   "model_conservation": 0.2965358924829799
+  },
+  "TXNL4A": {
+   "interaction": 0.15842753808375645,
+   "true_conservation": 0.24109778997544415,
+   "model_conservation": 0.5919198628609881
+  },
+  "U2AF1": {
+   "interaction": 0.41586950966121844,
+   "true_conservation": 0.5064922943588261,
+   "model_conservation": 0.6440305568928667
+  },
+  "UQCRC1": {
+   "interaction": -0.12166001844464938,
+   "true_conservation": -0.1158181757575084,
+   "model_conservation": 0.39834065515224326
+  },
+  "UQCRH": {
+   "interaction": 0.08826275847509417,
+   "true_conservation": -0.10797897754419494,
+   "model_conservation": 0.47386519585834896
+  },
+  "USP10": {
+   "interaction": 0.013234369270769673,
+   "true_conservation": 0.191927021411349,
+   "model_conservation": 0.41024419355443614
+  },
+  "WDHD1": {
+   "interaction": 0.08274758608428982,
+   "true_conservation": 0.27211324570273004,
+   "model_conservation": 0.6345917603162874
+  },
+  "WDR46": {
+   "interaction": 0.33041522683585367,
+   "true_conservation": 0.3066865187390971,
+   "model_conservation": 0.4713769198888545
+  },
+  "WNK1": {
+   "interaction": -0.031410126779186434,
+   "true_conservation": 0.20676451960577338,
+   "model_conservation": 0.38987989912346993
+  },
+  "YJEFN3": {
+   "interaction": -0.14987410971233012,
+   "true_conservation": -0.04222535805953399,
+   "model_conservation": 0.4164765062378445
+  },
+  "ZNF676": {
+   "interaction": 0.16143023811375679,
+   "true_conservation": -0.04531339237102634,
+   "model_conservation": 0.3468205016011423
+  }
+ }
+}

@@ -1,0 +1,3 @@
+{"round": 0, "val_combined": 0.6331372664402244, "accepted": true, "n_pseudo_A": 0, "test_de20": 0.6420169792725829, "test_spec": 0.6237170511365501, "t": 93.11}
+{"round": 1, "val_combined": 0.6335562469741983, "accepted": true, "n_pseudo_A": 134, "test_de20": 0.6433964020300165, "test_spec": 0.6317570051047627, "t": 240.23}
+{"round": 2, "val_combined": 0.6328108647660532, "accepted": false, "n_pseudo_A": 161, "test_de20": 0.6418912312449919, "test_spec": 0.633749213431641, "t": 388.89}

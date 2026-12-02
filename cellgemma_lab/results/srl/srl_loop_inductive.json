@@ -1,0 +1,59 @@
+{
+ "mode": "inductive",
+ "n_unlabeled_universe": 2500,
+ "rounds": [
+  {
+   "round": 0,
+   "n_pseudo": 0,
+   "val_objective": 0.6185244806318577,
+   "test": {
+    "pearson_delta": 0.4237512928010388,
+    "pearson_delta_de20": 0.6378724124790592,
+    "specific_all": 0.36940956510264766,
+    "specific_de200": 0.6162498081187633,
+    "direction_de20": 0.9177272727272727,
+    "wr2": 0.25835390957919036,
+    "retrieval_rank": 0.12743953294412008,
+    "n": 110
+   },
+   "accepted": true,
+   "sec": 91
+  },
+  {
+   "round": 1,
+   "n_proposed": 2500,
+   "n_verified": 2479,
+   "mean_reliability": 0.9203240354994431,
+   "val_objective": 0.5913132611228518,
+   "test": {
+    "pearson_delta": 0.40933800197460435,
+    "pearson_delta_de20": 0.6072367063808171,
+    "specific_all": 0.34700943954839286,
+    "specific_de200": 0.5726045433262532,
+    "direction_de20": 0.8986363636363636,
+    "wr2": 0.2430626332759857,
+    "retrieval_rank": 0.15504587155963304,
+    "n": 110
+   },
+   "accepted": false,
+   "sec": 103
+  }
+ ],
+ "final": {
+  "round": 0,
+  "n_pseudo": 0,
+  "val_objective": 0.6185244806318577,
+  "test": {
+   "pearson_delta": 0.4237512928010388,
+   "pearson_delta_de20": 0.6378724124790592,
+   "specific_all": 0.36940956510264766,
+   "specific_de200": 0.6162498081187633,
+   "direction_de20": 0.9177272727272727,
+   "wr2": 0.25835390957919036,
+   "retrieval_rank": 0.12743953294412008,
+   "n": 110
+  },
+  "accepted": true,
+  "sec": 91
+ }
+}

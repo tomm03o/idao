@@ -1,0 +1,22 @@
+{
+ "added_params_logical": 9909550206,
+ "total_params_logical": 17640550206,
+ "moe_layers": [
+  24,
+  41
+ ],
+ "num_experts": 7,
+ "top_k": 2,
+ "max_abs_diff_lp_up": 0.4464530944824219,
+ "max_abs_diff_lp_down": 0.5799942016601562,
+ "max_abs_diff_h_up_L41": 0.0003415300452616066,
+ "lower_stack_identical": true,
+ "top20_up_identical": false,
+ "corr_lp_up": 0.9998927761504623,
+ "corr_lp_down": 0.999895518001774,
+ "top50_overlap_up": 0.96,
+ "top50_overlap_down": 0.98,
+ "note": "difference = bf16 rounding of the extra RMSNorm on the dense branch (x/rms(x) cast to bf16)",
+ "readout_seconds_original": 95.9,
+ "readout_seconds_grown": 341.4
+}
