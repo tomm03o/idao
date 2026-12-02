@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# CellGemma lab command line (see harness/cli.py)
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="${CG_PYTHON:-/home/user/venv/bin/python}"
+exec "$PY" "$DIR/harness/cli.py" "$@"
