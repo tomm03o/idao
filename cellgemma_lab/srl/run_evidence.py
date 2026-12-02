@@ -19,7 +19,7 @@ from cg import datasets as DS  # noqa: E402
 from cg import string_db as SD  # noqa: E402
 from cg.paths import RESULTS  # noqa: E402
 from srl import views as V  # noqa: E402
-from srl.attn_graph import SOURCES, EvidenceRegressor  # noqa: E402
+from srl.attn_graph import SOURCES, EvidenceRegressor, apply_calibration, gene_calibration  # noqa: E402
 from srl.benchmark import Task, objective  # noqa: E402
 
 OUT = RESULTS / "srl"
@@ -49,7 +49,7 @@ def graph_knn(task: Task, g: dict, split: str) -> np.ndarray:
     return np.stack(out)
 
 
-def run(task: Task, t2: bool, epochs: int, seeds: int) -> dict:
+def run(task: Task, t2: bool, epochs: int, seeds: int, use_cellgemma: bool = False) -> dict:
     t0 = time.time()
     genes = union_genes()
     views = build_views(task, genes)
@@ -63,17 +63,33 @@ def run(task: Task, t2: bool, epochs: int, seeds: int) -> dict:
         res["methods"][name] = {"val": task.score(graph_knn(task, g, "val"), "val", m),
                                 "test": task.score(graph_knn(task, g, "test"), "test", m)}
     eval_genes = {task.ps.perts[i] for s in ("val", "test") for i in task.idx[s]}
-    preds_va, preds_te, maps = [], [], None
+    preds_va, preds_te, maps, cal = [], [], None, []
+    shared: dict = {}
     for sd in range(seeds):  # small ensemble over seeds (variance reduction, also an uncertainty estimate)
-        er = EvidenceRegressor(task.ps.name, t2=t2, seed=sd).fit(tr_genes, views, genes, epochs=epochs, eval_genes=eval_genes)
+        er = EvidenceRegressor(task.ps.name, t2=t2, seed=sd, use_cellgemma=use_cellgemma).fit(tr_genes, views, genes, epochs=epochs, eval_genes=eval_genes,
+                                                                   shared=shared)
         maps = er.pool.maps
         pv, _ = er.predict([task.ps.perts[i] for i in task.idx["val"]])
         pt, prior_w = er.predict([task.ps.perts[i] for i in task.idx["test"]])
         preds_va.append(pv)
         preds_te.append(pt)
+        cal.append(gene_calibration(er, tr_genes))
     pv, pt = np.mean(preds_va, 0), np.mean(preds_te, 0)
     res["methods"]["evidence_attention"] = {"val": task.score(pv, "val", m), "test": task.score(pt, "test", m),
-                                            "source_maps": maps, "mean_prior_weight_test": float(np.mean(prior_w))}
+                                            "source_maps": maps, "mean_prior_weight_test": float(np.mean(prior_w)),
+                                            "cellgemma_source": er.pool.cg_info}
+    # per-read-out-gene calibration, shrinkage k chosen on validation
+    num, den, mc = np.mean([c[0] for c in cal], 0), np.mean([c[1] for c in cal], 0), cal[0][2]
+    best = None
+    for k in (0.0, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 1e9):
+        o = objective(task.score(apply_calibration(pv, num, den, mc, k), "val", m))
+        if best is None or o > best[0]:
+            best = (o, k)
+    k = best[1]
+    res["methods"]["evidence_attention+genecal"] = {"k": k, "val": task.score(apply_calibration(pv, num, den, mc, k), "val", m),
+                                                    "test": task.score(apply_calibration(pt, num, den, mc, k), "test", m)}
+    pt = apply_calibration(pt, num, den, mc, k)
+    pv = apply_calibration(pv, num, den, mc, k)
     res["seconds"] = round(time.time() - t0, 1)
     np.savez_compressed(OUT / f"evidence_pred_{res['task']}.npz", test=pt.astype(np.float16), val=pv.astype(np.float16))
     return res
@@ -93,18 +109,23 @@ def main():
     ap.add_argument("--tasks", default="T1")
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--cellgemma", action="store_true", help="add CellGemma read-outs as an evidence source")
+    ap.add_argument("--tag", default="")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     specs = {"T1": ("gene", False), "T1m": ("module", False), "T2": ("gene", True)}
     allres = {}
     for t in a.tasks.split(","):
         split, t2 = specs[t]
-        r = run(Task("K562Essential", split=split), t2, a.epochs, a.seeds)
+        r = run(Task("K562Essential", split=split), t2, a.epochs, a.seeds, use_cellgemma=a.cellgemma)
+        if a.cellgemma:
+            print("cellgemma source:", r["methods"]["evidence_attention"]["cellgemma_source"], flush=True)
         allres[t] = r
         print(table(r), flush=True)
         print("source maps:", json.dumps(r["methods"]["evidence_attention"]["source_maps"]), flush=True)
-    (OUT / "evidence_results.json").write_text(json.dumps(allres, indent=1, default=float))
-    (OUT / "evidence_results.md").write_text("\n\n".join(table(r) for r in allres.values()) + "\n")
+    tag = a.tag or ("cellgemma" if a.cellgemma else "base")
+    (OUT / f"evidence_results_{tag}.json").write_text(json.dumps(allres, indent=1, default=float))
+    (OUT / f"evidence_results_{tag}.md").write_text("\n\n".join(table(r) for r in allres.values()) + "\n")
 
 
 if __name__ == "__main__":

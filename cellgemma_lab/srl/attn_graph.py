@@ -25,7 +25,10 @@ from cg import kg
 from cg import string_db as SD
 
 SOURCES = ["K562Essential", "K562GenomeWide", "RPE1Essential", "HepG2Essential", "JurkatEssential"]
-SOURCE_SLOTS = SOURCES + ["pseudo"]   # 'pseudo' = verified self-generated labels (self-recursive learning)
+SOURCE_SLOTS = SOURCES + ["pseudo", "cellgemma"]
+# 'pseudo'    = verified self-generated labels (self-recursive learning)
+# 'cellgemma' = CellGemma's own dense read-out for the gene, mapped into K562 response space (a model output, not a
+#               measurement, so it is allowed for every gene; leak caveat: CellGemma was fine-tuned on Replogle K562)
 CH = ["neighborhood", "fusion", "cooccurence", "coexpression", "experimental", "database", "textmining", "combined_score"]
 
 
@@ -33,7 +36,7 @@ class EvidencePool:
     """All labelled responses usable as evidence, mapped into the target's PCA space."""
 
     def __init__(self, target: DS.PerturbSet, allowed_genes: set[str], k_pca: int = 256, ridge: float = 10.0,
-                 other_context_genes: set[str] | None = None, pseudo: list | None = None):
+                 other_context_genes: set[str] | None = None, pseudo: list | None = None, use_cellgemma: bool = False):
         """allowed_genes: genes whose responses may be used anywhere (training genes).
         other_context_genes: evaluation genes whose responses in OTHER cell lines may be used (task T2); their
         K562 measurements (K562Essential and K562GenomeWide) are never used."""
@@ -76,12 +79,58 @@ class EvidencePool:
                 self.entries.append((g, src, Z[i].astype(np.float32), rel))
         for g, z, rel in (pseudo or []):      # (gene, vector in this PCA space, reliability in [0,1])
             self.entries.append((g, "pseudo", np.asarray(z, np.float32), float(rel)))
+        self.cg_info = None
+        if use_cellgemma:
+            self._add_cellgemma(target, allowed_genes, ridge)
         self.by_gene: dict[str, list[int]] = {}
         for j, (g, *_rest) in enumerate(self.entries):
             self.by_gene.setdefault(g, []).append(j)
         self.Z = torch.from_numpy(np.stack([e[2] for e in self.entries]))
         self.src_id = torch.tensor([SOURCE_SLOTS.index(e[1]) for e in self.entries])
         self.rel = torch.tensor([e[3] for e in self.entries], dtype=torch.float32)
+
+
+def _cg_features(genes: list[str], readout_genes: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    from srl.views import cg_readout_views
+
+    S, Z, have = cg_readout_views(genes, readout_genes)
+    return np.concatenate([S, Z], 1), have
+
+
+def _add_cellgemma_impl(self, target, allowed_genes, ridge):
+    genes = target.perts
+    X, have = _cg_features(genes, target.genes)
+    tr = [i for i, g in enumerate(genes) if have[i] and g in allowed_genes]
+    if len(tr) < 50:
+        self.cg_info = {"n_train_with_readout": len(tr), "used": False}
+        return
+    Y = (np.nan_to_num(target.shrunk[tr]) - self.mean) @ self.V.T
+    A = X[tr]
+    # ridge in the dual (n << d), lambda by 5-fold CV on training genes
+    best = None
+    rng = np.random.default_rng(0)
+    perm = rng.permutation(len(tr))
+    for lam in (0.1, 0.3, 1.0, 3.0, 10.0):
+        err = 0.0
+        for f in range(5):
+            te = perm[f::5]
+            trn = np.setdiff1d(perm, te)
+            K = A[trn] @ A[trn].T
+            W = A[trn].T @ np.linalg.solve(K + lam * np.eye(len(trn)), Y[trn])
+            err += ((A[te] @ W - Y[te]) ** 2).sum()
+        if best is None or err < best[0]:
+            best = (err, lam)
+    lam = best[1]
+    W = A.T @ np.linalg.solve(A @ A.T + lam * np.eye(len(tr)), Y)
+    r2 = 1 - best[0] / ((Y - Y.mean(0)) ** 2).sum()
+    for i, g in enumerate(genes):
+        if have[i]:
+            self.entries.append((g, "cellgemma", (X[i] @ W).astype(np.float32), float(max(r2, 0.0))))
+    self.cg_info = {"n_train_with_readout": len(tr), "n_genes_with_readout": int(have.sum()), "cv_r2": float(r2),
+                    "lambda": lam, "used": True}
+
+
+EvidencePool._add_cellgemma = _add_cellgemma_impl
 
 
 class EvidenceAttention(nn.Module):
@@ -99,7 +148,8 @@ class EvidenceAttention(nn.Module):
 
 class EvidenceRegressor:
     def __init__(self, target_name: str = "K562Essential", t2: bool = False, max_cand: int = 160, seed: int = 0,
-                 pseudo: list | None = None, pca_basis: tuple | None = None):
+                 pseudo: list | None = None, pca_basis: tuple | None = None, use_cellgemma: bool = False):
+        self.use_cellgemma = use_cellgemma
         self.pseudo = pseudo
         self.pca_basis = pca_basis
         self.target = DS.load(target_name)
@@ -111,7 +161,7 @@ class EvidenceRegressor:
     def _setup(self, train_genes: set[str], views: dict[str, np.ndarray], view_genes: list[str],
                eval_genes: set[str] | None = None, pool: "EvidencePool | None" = None):
         self.pool = pool or EvidencePool(self.target, train_genes, other_context_genes=(eval_genes or set()) if self.t2 else set(),
-                                         pseudo=self.pseudo)
+                                         pseudo=self.pseudo, use_cellgemma=self.use_cellgemma)
         self.view_genes_all = view_genes
         views = dict(views)
         views["cg_token_all"] = views["cg_token"]
@@ -138,7 +188,9 @@ class EvidenceRegressor:
                 continue
             cand += self.pool.by_gene.get(q, [])
         if self.t2:
-            cand += [j for j in self.pool.by_gene.get(p, []) if self.pool.entries[j][1] != self.target.name]
+            cand += [j for j in self.pool.by_gene.get(p, []) if self.pool.entries[j][1] not in (self.target.name, "cellgemma")]
+        # CellGemma's own read-out of p (a model prediction, never a measurement)
+        cand += [j for j in self.pool.by_gene.get(p, []) if self.pool.entries[j][1] == "cellgemma"]
         feats = []
         for j in cand:
             q, src, _, rel = self.pool.entries[j]
@@ -148,11 +200,16 @@ class EvidenceRegressor:
                 a, b = self._view_vec(v, p), self._view_vec(v, q)
                 f.append(float(a @ b) if a is not None and b is not None else 0.0)
             f += [1.0 if src == s else 0.0 for s in SOURCE_SLOTS]
-            f += [rel, 1.0 if q == p else 0.0, np.log1p(len(cand)) / 6]
+            f += [rel, 1.0 if q == p and src != "cellgemma" else 0.0, np.log1p(len(cand)) / 6]
             feats.append(f)
-        feats = np.array(feats, np.float32).reshape(len(cand), -1)
+        nf = 8 + 1 + 3 + len(SOURCE_SLOTS) + 3
+        if not cand:
+            return [], np.zeros((0, nf), np.float32)
+        feats = np.array(feats, np.float32).reshape(len(cand), nf)
         if len(cand) > self.max_cand:  # keep the strongest prior-knowledge links
-            keep = np.argsort(-(feats[:, CH.index("combined_score")] + feats[:, 8] + feats[:, 9] + 2 * feats[:, -2]))[: self.max_cand]
+            cg_col = 12 + SOURCE_SLOTS.index("cellgemma")
+            keep = np.argsort(-(feats[:, CH.index("combined_score")] + feats[:, 8] + feats[:, 9] + 2 * feats[:, -2]
+                                + 10 * feats[:, cg_col]))[: self.max_cand]
             cand = [cand[k] for k in keep]
             feats = feats[keep]
         return cand, feats
@@ -238,3 +295,20 @@ class EvidenceRegressor:
             A0.append(a[:, 0].numpy())
         full = np.concatenate(Zs) @ self.pool.V + self.pool.mean
         return full, np.concatenate(A0)          # predictions and the weight on the prior slot (uncertainty proxy)
+
+
+def gene_calibration(model: "EvidenceRegressor", train_genes: list[str]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Per read-out gene slope of truth on prediction over TRAINING genes (their own entries are never among their
+    candidates, so these are leave-one-out predictions). Returns (numerator, denominator, mean) so that the caller
+    can apply ridge shrinkage toward 1:  s_g = (num_g + k) / (den_g + k)."""
+    tg = [g for g in train_genes if g in model.target._pi]
+    pred, _ = model.predict(tg)
+    Y = np.nan_to_num(model.target.shrunk[[model.target.index(g) for g in tg]])
+    m = model.pool.mean
+    d = pred - m
+    return (d * (Y - m)).sum(0), (d * d).sum(0), m
+
+
+def apply_calibration(pred: np.ndarray, num: np.ndarray, den: np.ndarray, m: np.ndarray, k: float) -> np.ndarray:
+    s = (num + k) / (den + k)
+    return m + (pred - m) * s

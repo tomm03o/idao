@@ -1,0 +1,20 @@
+{
+ "id": "20261202-053251_srl_inductive",
+ "name": "srl_inductive",
+ "config": {
+  "rounds": 3,
+  "seeds": 3,
+  "epochs": 40,
+  "tau_agree": 0.85,
+  "tau_prior": 0.5,
+  "mode": "inductive",
+  "max_pseudo": 3000,
+  "max_universe": 2500
+ },
+ "git_commit": "2ab4f7b5173d5a501ee201d9e24eec2966523886",
+ "git_dirty": true,
+ "model_index_sha": "7b527e79e83963cb",
+ "python": "3.13.18",
+ "host": "vm",
+ "started": "2026-12-02T05:32:51"
+}

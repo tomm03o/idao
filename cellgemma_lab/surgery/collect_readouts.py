@@ -46,6 +46,8 @@ def main():
     ap.add_argument("--dataset", default="k562", choices=["k562", "rpe1"])
     ap.add_argument("--perts-from", default="", help="manifest.json of another run: reuse its perturbations "
                                                      "(those measured with a phenotype in this dataset too)")
+    ap.add_argument("--genes-file", default="", help="json {'order': [...]}: arbitrary gene symbols with a KG sentence "
+                                                     "(measured or not); read-outs only need the prompt")
     args = ap.parse_args()
     torch.set_num_threads(args.threads)
     global OUT
@@ -61,11 +63,16 @@ def main():
         sel = RP.select_perturbations(d, args.n, seed=args.seed)
     if args.extra:
         sel = [d.perts.index(s) for s in args.extra.split(",") if s in d.perts] + sel
+    names = [d.perts[i] for i in sel]
+    if args.genes_file:
+        from cg.kg import sentences
+
+        ks = sentences()
+        names = [g for g in json.loads(Path(args.genes_file).read_text())["order"] if g in ks][: args.n]
     model = R.load_model()
-    manifest = {"genes": d.genes, "order": [d.perts[i] for i in sel]}
+    manifest = {"genes": d.genes, "order": names}
     (OUT / "manifest.json").write_text(json.dumps(manifest))
-    for k, i in enumerate(sel):
-        p = d.perts[i]
+    for k, p in enumerate(names):
         f = OUT / f"{p}.npz"
         if f.exists():
             continue
@@ -77,7 +84,7 @@ def main():
                             p_first_up=ro.p_first_up, h_prompt=ro.h_prompt.astype(np.float16),
                             h_up=ro.h_up.astype(np.float16), h_down=ro.h_down.astype(np.float16),
                             n_tokens=ro.n_prompt_tokens, seconds=dt)
-        print(f"[{k + 1}/{len(sel)}] {p}: {ro.n_prompt_tokens} tok, {dt:.1f}s, P(+first)={ro.p_first_up:.3f}", flush=True)
+        print(f"[{k + 1}/{len(names)}] {p}: {ro.n_prompt_tokens} tok, {dt:.1f}s, P(+first)={ro.p_first_up:.3f}", flush=True)
 
 
 if __name__ == "__main__":
