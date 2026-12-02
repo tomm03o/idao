@@ -31,16 +31,40 @@ CACHE = Path("/home/user/models/cross_model")
 RNG = np.random.default_rng(0)
 
 
+class _SPWrap:
+    """sentencepiece model behind the `tokenizers` encode(...).ids interface (Gemma-2 repos ship tokenizer.model)."""
+
+    def __init__(self, path: Path):
+        import sentencepiece as spm
+
+        self.sp = spm.SentencePieceProcessor(model_file=str(path))
+
+    def encode(self, text: str, add_special_tokens: bool = False):
+        class _E:
+            pass
+
+        e = _E()
+        e.ids = self.sp.encode(text)
+        return e
+
+
 def tokenizer_for(repo: str, local: Path):
     from tokenizers import Tokenizer
 
     local.mkdir(parents=True, exist_ok=True)
     f = local / "tokenizer.json"
-    if not f.exists():
-        r = SESSION.get(resolve(repo, "tokenizer.json"), timeout=300)
-        r.raise_for_status()
+    if f.exists():
+        return Tokenizer.from_file(str(f))
+    r = SESSION.get(resolve(repo, "tokenizer.json"), timeout=300)
+    if r.status_code == 200:
         f.write_bytes(r.content)
-    return Tokenizer.from_file(str(f))
+        return Tokenizer.from_file(str(f))
+    m = local / "tokenizer.model"
+    if not m.exists():
+        r = SESSION.get(resolve(repo, "tokenizer.model"), timeout=300)
+        r.raise_for_status()
+        m.write_bytes(r.content)
+    return _SPWrap(m)
 
 
 def subword_gene_vectors(E: torch.Tensor, tok, genes: list[str], prefix: str = " ") -> tuple[np.ndarray, list[int]]:
