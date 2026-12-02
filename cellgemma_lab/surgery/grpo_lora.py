@@ -46,20 +46,29 @@ def pearson(a, b):
 
 
 def auto_targets(top_layers: int = 12) -> tuple[list[str], list[int], int]:
-    """Choose LoRA modules/layers/rank from the measured fine-tuning update ΔW = W_cell - W_base."""
+    """Choose LoRA modules/layers/rank from the measured fine-tuning update dW = W_cell - W_base.
+
+    Layers/modules are ranked by how GENE-SPECIFIC their update is (overlap of the top singular subspace of
+    dW with the gene-token embedding subspace, relative to random: gene_read for input-side, gene_write for
+    output-side matrices). Relative Frobenius change is NOT used: it is dominated by matrices whose base norm
+    is tiny (per_layer_input_gate grows 10-100x) and would point at the wrong layers.
+    Rank = median number of singular directions holding 50% of the update energy, clipped to [8, 64]."""
     f = RESULTS / "weight_diff.json"
     if not f.exists():
-        return ["q_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"], list(range(42)), 16
-    rows = [r for r in json.loads(f.read_text())["tensors"] if "r90" in r]
-    by_layer: dict[int, float] = {}
-    for r in rows:
-        by_layer[r["layer"]] = by_layer.get(r["layer"], 0.0) + r["rel_frob"]
-    layers = sorted(sorted(by_layer, key=by_layer.get, reverse=True)[:top_layers])
+        return ["q_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"], list(range(24, 42)), 16
+    rows = [r for r in json.loads(f.read_text())["tensors"] if "r90" in r and r["module"] in
+            ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")]
+
+    def align(r):
+        return r.get("gene_read", r.get("gene_write", 1.0))
+
+    by_layer: dict[int, list[float]] = {}
     by_mod: dict[str, list[float]] = {}
     for r in rows:
-        by_mod.setdefault(r["module"], []).append(r["rel_frob"])
+        by_layer.setdefault(r["layer"], []).append(align(r))
+        by_mod.setdefault(r["module"], []).append(align(r))
+    layers = sorted(sorted(by_layer, key=lambda l: np.mean(by_layer[l]), reverse=True)[:top_layers])
     mods = sorted(by_mod, key=lambda m: np.mean(by_mod[m]), reverse=True)[:5]
-    # rank: median #directions holding 50% of the update energy in the chosen tensors, clipped to [8, 64]
     r50 = [r["r50"] for r in rows if r["layer"] in layers and r["module"] in mods]
     rank = int(np.clip(np.median(r50) if r50 else 16, 8, 64))
     return mods, layers, rank

@@ -15,6 +15,7 @@ quadre ai file di `results/`.
 | Il modello sotto-usa il grafo dato in testo | top-100: 1.4% vicini KG vs 2.5% reali | [bench/leaderboard.md, B7] |
 | Il decoder ufficiale inverte segni | coerenza di segno 68% media, K562 la peggiore | [B8] |
 | Il mean-shift distribuito ha scala sbagliata | std 2× dei dati, r=0.94 | gene_head |
+| Sa che la cellula conta, ma lo sottostima | interazione perturbazione×contesto K562/RPE1 ρ=0.195 (p=1e-8); predizioni conservate tra cellule 0.51 vs 0.27 reali | [context_dependence.json] |
 | La lettura densa batte il campionamento | Pearson residuo 0.144 zero-shot; testa 0.256 vs 0.104 senza modello | [gene_head_L41.json] |
 | Il segnale per-perturbazione è vero | controllo mescolato → caso su B1–B6 | [B1–B7] |
 | Più contesto grafo = meglio | RL con canale KG: ricompensa test +43% vs +28% senza | [rl/r16*/log.jsonl] |
@@ -80,4 +81,5 @@ misurano la generalizzazione dei moduli aggiunti, non del modello di linguaggio)
 - B4 bersaglio nel top 1% ≥ 0.8 (v1: 0.536)
 - B7 rapporto di uso del KG ∈ [0.8, 1.2] (v1: 0.56)
 - B8 coerenza di segno del decoder = 1.0 (v1: 0.68)
-- B10 interazione di contesto > 0 con p < 0.01
+- B10 interazione di contesto ≥ 0.30 (v1: 0.195) e conservazione predetta tra cellule entro ±0.05 di quella
+  misurata (v1: 0.51 vs 0.27)

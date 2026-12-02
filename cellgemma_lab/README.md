@@ -58,6 +58,9 @@ Dati: Replogle et al. 2022, pseudobulk K562 e RPE1 (figshare, scaricati da `cg/r
 | baseline senza modello (cellula + grafo) | 0.272 | 0.104 | 75% |
 
 - Il gene silenziato è nel top 1% dei "giù" nel 54% dei casi.
+- Contesto cellulare (stessi 100 knockdown in K562 e RPE1): il modello predice l'interazione
+  perturbazione×cellula (Spearman 0.195 vs 0.008 del controllo, p = 1.1·10⁻⁸), ma le sue predizioni sono
+  quasi il doppio più simili tra le due cellule (0.51) di quanto lo siano le risposte reali (0.27).
 - Il controllo con perturbazioni mescolate scende al livello del caso su tutti i benchmark per-perturbazione.
 - Il decoder ufficiale è coerente nel segno solo nel 68% della griglia d'ingresso (K562 il peggiore).
 - Il `mean_delta_global` distribuito ha scala circa 2× rispetto ai dati normalizzati come da model card.
