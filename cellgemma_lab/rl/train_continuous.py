@@ -59,8 +59,9 @@ def pl_logprob(logp: torch.Tensor, idx: torch.Tensor) -> torch.Tensor:
 
 
 class Env:
-    def __init__(self, dataset: str, k: int):
+    def __init__(self, dataset: str, k: int, target_bonus: float = 0.0):
         self.dataset, self.k = dataset, k
+        self.target_bonus = target_bonus
         self.w = torch.tensor([1.0 / math.log2(i + 2) for i in range(k)])
         self.reload()
 
@@ -78,7 +79,15 @@ class Env:
     def reward(self, p: int, up: torch.Tensor, dn: torch.Tensor) -> torch.Tensor:
         s = self.spec_vocab[p]
         r = (s[up] * self.w).sum(-1) - (s[dn] * self.w).sum(-1)
-        return r / (self.w.sum() * self.scale[p] + 1e-9)
+        r = r / (self.w.sum() * self.scale[p] + 1e-9)
+        t = self.sc.target_row[p]
+        if self.target_bonus and t >= 0:
+            # CRISPRi must lower its own target: reward placing it early in the DOWN list (DCG weight of its
+            # rank), penalise putting it in the UP list. Fixes the B4 regression seen with reward = residual only.
+            hit_dn = ((dn == t).float() * self.w).sum(-1)
+            hit_up = ((up == t).float() * self.w).sum(-1)
+            r = r + self.target_bonus * (hit_dn - hit_up)
+        return r
 
 
 def policy_logp(adapter, env: Env, p_idx: torch.Tensor, which: str) -> torch.Tensor:
@@ -128,15 +137,17 @@ def main():
     ap.add_argument("--eval-every", type=int, default=100)
     ap.add_argument("--reload", type=int, default=500)
     ap.add_argument("--curriculum", type=float, default=0.5, help="share of batch drawn by difficulty")
+    ap.add_argument("--target-bonus", type=float, default=0.0, help="reward for ranking the knocked-down gene as down")
     ap.add_argument("--tag", default="")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--threads", type=int, default=4)
     args = ap.parse_args()
     torch.manual_seed(args.seed)
-    torch.set_num_threads(4)
+    torch.set_num_threads(args.threads)
     tag = args.tag or f"r{args.rank}{'_kg' if args.kg else ''}"
     out = OUT / tag
     out.mkdir(parents=True, exist_ok=True)
-    env = Env(args.dataset, args.k)
+    env = Env(args.dataset, args.k, args.target_bonus)
     adapter = ResidualAdapter(rank=args.rank, use_kg=args.kg)
     opt = torch.optim.AdamW(adapter.parameters(), lr=args.lr, weight_decay=1e-4)
     log = open(out / "log.jsonl", "a")

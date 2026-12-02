@@ -62,8 +62,26 @@ Dati: Replogle et al. 2022, pseudobulk K562 e RPE1 (figshare, scaricati da `cg/r
 - Il decoder ufficiale è coerente nel segno solo nel 68% della griglia d'ingresso (K562 il peggiore).
 - Il `mean_delta_global` distribuito ha scala circa 2× rispetto ai dati normalizzati come da model card.
 
-**RL continuo (perturbazioni di test mai viste):** ricompensa 2.37 → 3.39 (+43%) con il canale KG,
-2.37 → 3.04 (+28%) senza; direzione corretta 60→69% (su) e 58→67% (giù).
+**RL continuo (2000 passi, 21 perturbazioni di test mai viste, `results/bench/leaderboard_rl_test.md`):**
+
+| benchmark | CellGemma | RL | RL + canale KG | controllo |
+|---|---|---|---|---|
+| B1 Spearman residuo top-200 | 0.072 | 0.288 | 0.316 | 0.005 |
+| B2 direzione bilanciata | 58.7% | 70.1% | 72.0% | 48.3% |
+| B3 arricchimento effetto | 1.96 | 3.01 | 3.13 | 0.56 |
+| B6 RSA tra perturbazioni | 0.180 | 0.352 | 0.318 | −0.005 |
+| B7 uso del grafo (ideale 1.0) | 0.47 | 0.86 | 0.84 | 0.33 |
+| B4 bersaglio nel top 1% | 52.6% | 52.6% | 36.8% | 15.8% |
+
+Il canale KG peggiora B4 e B5 (calibrazione): la ricompensa non premia esplicitamente il gene bersaglio.
+
+**GRPO sul modello intero:** un passo completo su CPU (33.7M parametri LoRA, gradiente non nullo) in ~10 min
+con 12 token generati: il codice è pronto, l'addestramento vero richiede GPU.
+
+**Agente LLM che usa CellGemma (`harness/agent_env.py`, 120 episodi di test):** precisione@20 sui geni in
+aumento 0.34 con CellGemma vs 0.008 a caso; direzione di un gene 83% combinando CellGemma con knockdown
+misurati simili, 74% con CellGemma da solo, 39% a caso. Per "quale knockdown ha l'effetto maggiore" la
+confidenza della lettura non aiuta (14% vs 22% a caso): è un'informazione che il modello non codifica.
 
 **Crescita:** +9.91B parametri (17.64B logici) nei layer 24–41; verificata sul modello reale
 (correlazione dei log-prob 0.99989, overlap top-50 96–98%, stack inferiore identico al bit).
