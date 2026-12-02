@@ -1,0 +1,1 @@
+{"id": "20261202-015019_agent_grpo", "name": "agent_grpo", "final": {"step": 2, "task": "strongest", "reward_mean": -0.20000000298023224, "score_mean": 0.0, "format_errors": 4, "kl": 0.0, "sec": 467.7}, "status": "ok", "seconds": 913.5}
