@@ -101,6 +101,21 @@ confidenza della lettura non aiuta (14% vs 22% a caso): è un'informazione che i
 **Crescita:** +9.91B parametri (17.64B logici) nei layer 24–41; verificata sul modello reale
 (correlazione dei log-prob 0.99989, overlap top-50 96–98%, stack inferiore identico al bit).
 
+## Fase 2: dati puliti, stato dell'arte, self-recursive learning (`docs/SRL.md`)
+
+- **Dati:** 5 screen Perturb-seq di Nadig et al. 2025 con errore standard per ogni voce. Pulizia in
+  `cg/datasets.py`: simboli HGNC, knockdown falliti, soglia di fenotipo calibrata, shrinkage empirical-Bayes.
+- **Grafo:** il grafo di CellGemma è al 98.7% STRING (`cg/string_db.py`), quindi nessuna fuga dai dati di perturbazione.
+- **Modello:** `srl/attn_graph.py`, attenzione appresa sull'evidenza di 5 screen con fonti mappate in K562.
+  Batte media, lineare di Ahlmann-Eltze e vicini STRING/KG su geni mai visti, con significatività
+  (R² pesato +39%, p = 2·10⁻⁹; top-20 DE p = 0.003).
+- **SRL:** l'auto-training puro è rifiutato dal giudice (camera dell'eco). Il co-training con CellGemma come vista
+  indipendente, con RL sull'adapter di CellGemma guidato dalle etichette verificate, è in `srl/cotrain.py`.
+- **Palestre:** `gyms/registry.py` (predizione, contesto, laboratorio, agente). Nel laboratorio a pochi dati, 25
+  esperimenti scelti per copertura superano 400 esperimenti casuali.
+- **Riproduzione:** `python srl/run_evidence.py --tasks T1,T1m,T2`, `python srl/stats.py ...`,
+  `python gyms/lab_gym.py --start-n 150`, `python srl/cotrain.py --rounds 3 --rl-steps 400`.
+
 ## Limiti onesti
 
 - CellGemma ha visto Replogle K562 in addestramento: le metriche misurano i moduli aggiunti (teste,

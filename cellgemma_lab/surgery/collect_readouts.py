@@ -70,6 +70,10 @@ def main():
         ks = sentences()
         names = [g for g in json.loads(Path(args.genes_file).read_text())["order"] if g in ks][: args.n]
     model = R.load_model()
+    import ctypes
+    import gc
+
+    libc = ctypes.CDLL("libc.so.6")  # return freed heap pages to the OS (RSS grew ~0.5 GB per 50 read-outs otherwise)
     manifest = {"genes": d.genes, "order": names}
     (OUT / "manifest.json").write_text(json.dumps(manifest))
     for k, p in enumerate(names):
@@ -84,6 +88,9 @@ def main():
                             p_first_up=ro.p_first_up, h_prompt=ro.h_prompt.astype(np.float16),
                             h_up=ro.h_up.astype(np.float16), h_down=ro.h_down.astype(np.float16),
                             n_tokens=ro.n_prompt_tokens, seconds=dt)
+        if (k + 1) % 10 == 0:
+            gc.collect()
+            libc.malloc_trim(0)
         print(f"[{k + 1}/{len(names)}] {p}: {ro.n_prompt_tokens} tok, {dt:.1f}s, P(+first)={ro.p_first_up:.3f}", flush=True)
 
 

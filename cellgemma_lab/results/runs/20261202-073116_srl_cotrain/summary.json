@@ -1,0 +1,16 @@
+{
+ "final_round": 1,
+ "final_val": 0.6335562469741983,
+ "final_test": {
+  "pearson_delta": 0.42998557243876456,
+  "pearson_delta_de20": 0.6433964020300165,
+  "specific_all": 0.38066733128067687,
+  "specific_de200": 0.6317570051047627,
+  "direction_de20": 0.9240909090909092,
+  "wr2": 0.2586815983766922,
+  "retrieval_rank": 0.12810675562969143,
+  "n": 110
+ },
+ "status": "ok",
+ "seconds": 388.9
+}
