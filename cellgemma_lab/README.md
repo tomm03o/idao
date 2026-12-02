@@ -65,6 +65,16 @@ Dati: Replogle et al. 2022, pseudobulk K562 e RPE1 (figshare, scaricati da `cg/r
 - Il decoder ufficiale è coerente nel segno solo nel 68% della griglia d'ingresso (K562 il peggiore).
 - Il `mean_delta_global` distribuito ha scala circa 2× rispetto ai dati normalizzati come da model card.
 
+**Interpretabilità dinamica:**
+- RSA per layer (197 knockdown): la risposta misurata è rappresentata all'ultimo token del prompt con un
+  picco a L27 (RSA 0.237; R² 0.35 per le prime 16 componenti della risposta reale), poi passa alla posizione
+  di decisione `+` nei layer 30–41. Controllo "solo grafo": 0.034.
+- Attribuzione a gradiente (MYC, HBS1L): il peso sta soprattutto sullo stato della cellula (Source 24–28) e
+  sul mean-shift (14–16), pochissimo sulla descrizione della perturbazione (2–3). Per MYC il modello guarda
+  MYC stesso nella cellula. Occlusione dei 20 geni più attribuiti: effetto 5–30× quello di 20 geni a caso.
+- Confronto completo con Gemma base: l'update ad alto rango e allineato ai geni sta nei layer 24–41
+  (r50 250 vs ~40; lettura dei geni 4.6× vs ~1.3×).
+
 **RL continuo (2000 passi, 21 perturbazioni di test mai viste, `results/bench/leaderboard_rl_test.md`):**
 
 | benchmark | CellGemma | RL | RL + canale KG | controllo |
@@ -76,7 +86,9 @@ Dati: Replogle et al. 2022, pseudobulk K562 e RPE1 (figshare, scaricati da `cg/r
 | B7 uso del grafo (ideale 1.0) | 0.47 | 0.86 | 0.84 | 0.33 |
 | B4 bersaglio nel top 1% | 52.6% | 52.6% | 36.8% | 15.8% |
 
-Il canale KG peggiora B4 e B5 (calibrazione): la ricompensa non premia esplicitamente il gene bersaglio.
+Il canale KG peggiora B4 e B5 (calibrazione) perché la ricompensa non premiava il gene bersaglio. Con il
+termine `--target-bonus` si ottiene una frontiera di Pareto: peso 2.0 → bersaglio nel top 1% 63% ma B2 61%;
+peso 0.5 → B2 70.5%, B6 0.367 (il migliore), bersaglio 42%. Tutte le varianti sono nel leaderboard.
 
 **GRPO sul modello intero:** un passo completo su CPU (33.7M parametri LoRA, gradiente non nullo) in ~10 min
 con 12 token generati: il codice è pronto, l'addestramento vero richiede GPU.
@@ -96,4 +108,3 @@ confidenza della lettura non aiuta (14% vs 22% a caso): è un'informazione che i
 - GRPO sul modello intero e GRPO per agenti sono completi e verificati nel flusso, ma un addestramento vero
   richiede GPU (la generazione su CPU è ~0.33 s/token).
 - TxGemma è gated su Hugging Face: serve un token con licenza accettata.
-- Il confronto con Gemma base copre per ora i layer 0–12.

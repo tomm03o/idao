@@ -40,11 +40,12 @@ def sections(ids: list[int]) -> dict[str, tuple[int, int]]:
         starts.append(len(joined))
         joined += p.replace("▁", " ")
 
-    def pos(s):
-        c = joined.find(s)
+    def pos(s, last=True):
+        # the preamble itself quotes 'Source:' and 'Mean Global prediction:', so section headers are the LAST hits
+        c = joined.rfind(s) if last else joined.find(s)
         return next(i for i, st in enumerate(starts) if st >= c)
 
-    a, b, c, d = pos("Gene knockdown"), pos("Source:"), pos("Mean Global prediction:"), pos("Target:")
+    a, b, c, d = pos("Gene knockdown", last=False), pos("Source:"), pos("Mean Global prediction:"), pos("Target:")
     return {"preamble": (0, a), "perturbation": (a, b), "source": (b, c), "mean_global": (c, d), "tail": (d, len(ids))}
 
 
