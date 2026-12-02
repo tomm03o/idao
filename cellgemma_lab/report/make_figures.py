@@ -172,3 +172,68 @@ if __name__ == "__main__":
             print("ok", f.__name__)
         except Exception as e:
             print("skip", f.__name__, repr(e))
+
+
+def fig_srl():
+    import glob
+
+    f = RESULTS / "srl" / "evidence_results_base.json"
+    if not f.exists():
+        return
+    r = json.loads(f.read_text())
+    tasks = [t for t in ("T1", "T1m", "T2") if t in r]
+    methods = ["kg_neighbours", "string_knn[700]", "evidence_attention"]
+    extra = {"mean": None, "linear_ahlmann_eltze": None}
+    b = RESULTS / "srl" / "benchmark_no_cg_readout.json"
+    if b.exists():
+        bb = json.loads(b.read_text())["T1"]["methods"]
+        extra = {"mean": bb["mean"]["test"], "linear_ahlmann_eltze": bb["linear_ahlmann_eltze"]["test"]}
+    metrics = [("pearson_delta_de20", "Pearson Δ top-20 DE"), ("specific_de200", "perturbation-specific Pearson"),
+               ("wr2", "noise-weighted R²")]
+    fig, ax = plt.subplots(1, 3, figsize=(12, 3.4))
+    cols = {"mean": "lightgrey", "linear_ahlmann_eltze": "grey", "kg_neighbours": C2, "string_knn[700]": "#c9a227",
+            "evidence_attention": C1}
+    for a, (k, lab) in zip(ax, metrics):
+        x = np.arange(len(tasks))
+        allm = ["mean", "linear_ahlmann_eltze"] + methods
+        wdt = 0.8 / len(allm)
+        for j, mname in enumerate(allm):
+            vals = []
+            for t in tasks:
+                if mname in r[t]["methods"]:
+                    vals.append(r[t]["methods"][mname]["test"][k])
+                elif t == "T1" and extra.get(mname):
+                    vals.append(extra[mname][k])
+                else:
+                    vals.append(np.nan)
+            a.bar(x + (j - len(allm) / 2) * wdt + wdt / 2, vals, wdt, color=cols[mname], label=mname)
+        a.set_xticks(x, tasks)
+        a.set(title=lab)
+    ax[0].legend(frameon=False, fontsize=6)
+    fig.suptitle("Unseen-gene knockdown response in K562 (test genes never perturbed in any training screen)", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(RESULTS / "fig_srl_benchmark.png")
+
+
+def fig_lab():
+    f = RESULTS / "gyms" / "lab_gym_curves_start150.json"
+    if not f.exists():
+        return
+    c = json.loads(f.read_text())
+    fig, ax = plt.subplots(figsize=(5.5, 3.2))
+    for name, col in (("random", "grey"), ("uncertainty", C2), ("cg_diversity", C3), ("coverage", C1)):
+        arr = np.array(c[name])
+        ax.plot(arr[:, 0], arr[:, 1], color=col, label=name)
+    ax.set(xlabel="experiments bought", ylabel="objective on target genes", title="Lab gym: which knockdowns to screen first")
+    ax.legend(frameon=False, fontsize=7)
+    fig.tight_layout()
+    fig.savefig(RESULTS / "fig_lab_gym.png")
+
+
+if __name__ == "__main__":
+    for f in (fig_srl, fig_lab):
+        try:
+            f()
+            print("ok", f.__name__)
+        except Exception as e:
+            print("skip", f.__name__, repr(e))

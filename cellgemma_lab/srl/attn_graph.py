@@ -123,9 +123,19 @@ def _add_cellgemma_impl(self, target, allowed_genes, ridge):
     lam = best[1]
     W = A.T @ np.linalg.solve(A @ A.T + lam * np.eye(len(tr)), Y)
     r2 = 1 - best[0] / ((Y - Y.mean(0)) ** 2).sum()
+    # cross-fitting: a training gene's CellGemma entry must be an OUT-OF-FOLD prediction, otherwise the attention
+    # sees near-perfect in-sample fits during training and over-trusts this source at test time
+    oof = np.zeros_like(Y)
+    for f in range(5):
+        te = perm[f::5]
+        trn = np.setdiff1d(perm, te)
+        Wf = A[trn].T @ np.linalg.solve(A[trn] @ A[trn].T + lam * np.eye(len(trn)), Y[trn])
+        oof[te] = A[te] @ Wf
+    oof_of = {genes[tr[k]]: oof[k] for k in range(len(tr))}
     for i, g in enumerate(genes):
         if have[i]:
-            self.entries.append((g, "cellgemma", (X[i] @ W).astype(np.float32), float(max(r2, 0.0))))
+            z = oof_of[g] if g in oof_of else X[i] @ W
+            self.entries.append((g, "cellgemma", z.astype(np.float32), float(max(r2, 0.0))))
     self.cg_info = {"n_train_with_readout": len(tr), "n_genes_with_readout": int(have.sum()), "cv_r2": float(r2),
                     "lambda": lam, "used": True}
 

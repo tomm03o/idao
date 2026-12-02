@@ -91,7 +91,7 @@ def run(task: Task, t2: bool, epochs: int, seeds: int, use_cellgemma: bool = Fal
     pt = apply_calibration(pt, num, den, mc, k)
     pv = apply_calibration(pv, num, den, mc, k)
     res["seconds"] = round(time.time() - t0, 1)
-    np.savez_compressed(OUT / f"evidence_pred_{res['task']}.npz", test=pt.astype(np.float16), val=pv.astype(np.float16))
+    np.savez_compressed(OUT / f"evidence_pred_{res['task']}_{'cg' if use_cellgemma else 'base'}.npz", test=pt.astype(np.float16), val=pv.astype(np.float16))
     return res
 
 

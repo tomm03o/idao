@@ -1,0 +1,17 @@
+{
+ "id": "20261202-060254_srl_cotrain",
+ "name": "srl_cotrain",
+ "config": {
+  "rounds": 0,
+  "seeds": 3,
+  "epochs": 40,
+  "tau": 0.5,
+  "rl_steps": 0
+ },
+ "git_commit": "87f621db1e16bf9336e067c65eb0244855116a94",
+ "git_dirty": true,
+ "model_index_sha": "7b527e79e83963cb",
+ "python": "3.13.18",
+ "host": "vm",
+ "started": "2026-12-02T06:02:54"
+}

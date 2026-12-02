@@ -39,14 +39,22 @@ from srl.views import cg_readout_views  # noqa: E402
 class CellGemmaHead:
     """Ridge (dual form) from CellGemma features to the K562 response PCA coordinates."""
 
-    def __init__(self, V: np.ndarray, mean: np.ndarray, readout_genes: list[str]):
+    def __init__(self, V: np.ndarray, mean: np.ndarray, readout_genes: list[str], zfn=None):
+        """zfn: optional callable genes -> dense read-out scores [n, G] (e.g. CellGemma with an RL adapter)."""
         self.V, self.mean, self.readout_genes = V, mean, readout_genes
+        self.zfn = zfn
         self._feat: dict[str, np.ndarray] = {}
 
     def features(self, genes: list[str]) -> tuple[np.ndarray, np.ndarray]:
         need = [g for g in genes if g not in self._feat]
         if need:
             S, Z, have = cg_readout_views(need, self.readout_genes)
+            if self.zfn is not None and have.any():
+                from srl.views import _unit
+
+                idx = np.where(have)[0]
+                Z = Z.copy()
+                Z[idx] = _unit(self.zfn([need[i] for i in idx]), center=False)
             for g, s, z, h in zip(need, S, Z, have):
                 self._feat[g] = np.concatenate([s, z]) if h else None
         have = np.array([self._feat[g] is not None for g in genes])
@@ -96,6 +104,8 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--tau", type=float, default=0.5)
+    ap.add_argument("--rl-steps", type=int, default=0, help="RL steps of CellGemma's policy adapter per round "
+                                                           "(rewards: real labels + verified pseudo-labels)")
     a = ap.parse_args()
     task = Task("K562Essential", split="gene")
     P = task.ps.perts
@@ -112,6 +122,7 @@ def main():
 
     with Run("srl_cotrain", config=vars(a)) as run:
         P_A, P_B = None, None
+        zfn, adapter = None, None
         best_val = -1e9
         for r in range(a.rounds + 1):
             t0 = time.time()
@@ -119,7 +130,7 @@ def main():
             pool = A[0].pool
             Ztr = (np.nan_to_num(task.ps.shrunk[[task.ps.index(g) for g in tr]]) - pool.mean) @ pool.V.T
             wtr = np.ones(len(tr))
-            B = CellGemmaHead(pool.V, pool.mean, task.genes_readout)
+            B = CellGemmaHead(pool.V, pool.mean, task.genes_readout, zfn=zfn)
             if P_B:
                 gB = tr + [g for g, _, _ in P_B]
                 ZB = np.concatenate([Ztr, np.stack([z for _, z, _ in P_B])])
@@ -174,6 +185,19 @@ def main():
             ok = hu & (agree >= a.tau) & (prior <= 0.5)
             P_A = [(U[i], zb[i], float(agree[i])) for i in np.where(ok)[0]]
             P_B = [(U[i], za[i], float(agree[i])) for i in np.where(ok)[0]]
+            if a.rl_steps and (P_B or True):
+                # teach CellGemma's own policy: rewards from real training labels + A's verified pseudo-labels
+                from rl.pseudo_rl import TargetEnv, adapted_readout, train_adapter
+
+                tr_ro = [g for g in tr if g in have_ro]
+                gl = tr_ro + [g for g, _, _ in P_B]
+                T = np.concatenate([np.nan_to_num(task.ps.shrunk[[task.ps.index(g) for g in tr_ro]]),
+                                    np.stack([z @ pool.V + pool.mean for _, z, _ in P_B]) if P_B else np.zeros((0, len(m)))])
+                Wt = np.concatenate([np.ones(len(tr_ro)), np.array([rel for _, _, rel in P_B]) if P_B else np.zeros(0)])
+                env = TargetEnv(gl, T, Wt, task.genes_readout)
+                adapter = train_adapter(env, steps=a.rl_steps, init=adapter, seed=r)
+                zfn = (lambda ad, e: (lambda genes: adapted_readout(ad, genes, task.genes_readout, e)))(adapter, env)
+                print(f"RL on CellGemma: {len(tr_ro)} real + {len(P_B)} pseudo targets, {a.rl_steps} steps", flush=True)
             print(f"verification: {int(ok.sum())}/{len(U)} unlabeled genes accepted (median agreement "
                   f"{float(np.median(agree[hu])) if hu.any() else 0:.3f})", flush=True)
         final = [x for x in log["rounds"] if x["accepted"]][-1]
