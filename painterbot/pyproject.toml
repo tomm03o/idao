@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "painterbot"
+version = "0.1.0"
+description = "Physically simulated modified Ender 3 painting gym and training pipeline for a VLM painter"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "scipy>=1.11", "numba>=0.60", "pillow>=10", "gymnasium>=1.0"]
+
+[project.optional-dependencies]
+train = ["torch>=2.4"]
+vlm = ["torch>=2.4", "transformers>=5.0", "peft>=0.15", "trl>=1.0", "accelerate>=1.0", "datasets>=3.0"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["painterbot*"]
