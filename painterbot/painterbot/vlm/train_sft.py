@@ -44,6 +44,7 @@ def main(argv=None):
     ap.add_argument("--max-steps", type=int, default=-1)
     ap.add_argument("--batch", type=int, default=1)
     ap.add_argument("--grad-accum", type=int, default=16)
+    ap.add_argument("--save-steps", type=int, default=50)
     a = ap.parse_args(argv)
     pre = PRESETS[a.model]
     model_id = a.model_path or pre.hub_id
@@ -53,7 +54,7 @@ def main(argv=None):
         output_dir=a.out, num_train_epochs=a.epochs, max_steps=a.max_steps,
         per_device_train_batch_size=a.batch, gradient_accumulation_steps=a.grad_accum,
         learning_rate=pre.lr_sft, lr_scheduler_type="cosine", warmup_steps=0.03,
-        bf16=pre.bf16, activation_checkpointing=pre.grad_ckpt, logging_steps=1, save_steps=200,
+        bf16=pre.bf16, activation_checkpointing=pre.grad_ckpt, logging_steps=1, save_steps=a.save_steps,
         save_total_limit=3, report_to=[], completion_only_loss=True, max_length=None,
         model_init_kwargs={"dtype": dtype}, dataloader_num_workers=0, remove_unused_columns=False,
     )

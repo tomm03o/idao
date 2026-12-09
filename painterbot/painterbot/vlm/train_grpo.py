@@ -57,6 +57,7 @@ def main(argv=None):
     ap.add_argument("--workers", type=int, default=0, help="simulator processes for reward evaluation")
     ap.add_argument("--vllm", action="store_true", help="use vLLM for generation (colocate mode)")
     ap.add_argument("--full-size", action="store_true")
+    ap.add_argument("--save-steps", type=int, default=50)
     a = ap.parse_args(argv)
     pre = PRESETS[a.model]
     model_id = a.model_path or pre.hub_id
@@ -76,7 +77,7 @@ def main(argv=None):
         warmup_steps=10, per_device_train_batch_size=a.batch, gradient_accumulation_steps=a.grad_accum,
         num_generations=a.generations, max_completion_length=a.max_completion, temperature=1.0,
         beta=0.0, loss_type="dapo", epsilon=0.2, epsilon_high=0.28, mask_truncated_completions=True,
-        bf16=pre.bf16, activation_checkpointing=pre.grad_ckpt, logging_steps=1, save_steps=50,
+        bf16=pre.bf16, activation_checkpointing=pre.grad_ckpt, logging_steps=1, save_steps=a.save_steps,
         save_total_limit=5, report_to=[], use_vllm=a.vllm, vllm_mode="colocate",
         remove_unused_columns=False, num_completions_to_print=1,
     )
