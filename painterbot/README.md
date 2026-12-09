@@ -93,7 +93,14 @@ python -m painterbot.calibration fit --photo scan.jpg --out calibrated.pkl
   l'asciugatura costa 0.3-1 s su un core. Per le reward GRPO servono circa 32 core CPU accanto
   alle GPU.
 * Verificato in questa sessione **su CPU** con Qwen3.5-0.8B, della stessa famiglia: dati → SFT
-  → GRPO → rollout girano end-to-end, con picco di 9.2 GB di RAM.
+  → GRPO → rollout girano end-to-end, con picco di 9.2 GB di RAM. Numeri misurati:
+  - SFT su 116 dimostrazioni del teacher: loss da 0.96 a 0.44, accuratezza sui token da 0.66
+    a 0.82 (3 epoche);
+  - azioni valide (JSON eseguibile dalla macchina): **0%** prima dell'SFT, **100%** in 4 passi
+    GRPO su 6 dopo 20 passi di SFT; 0 crash;
+  - reward fisica ancora **negativa** (da −1 a −4): i tratti sono eseguibili ma peggiorano il
+    foglio. Per dipingere bene servono la scala (migliaia di episodi, modello grande, migliaia
+    di passi GRPO): è lì che entra in gioco la GPU.
 
 ## Limiti attuali (prossimi passi)
 
