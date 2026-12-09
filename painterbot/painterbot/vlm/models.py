@@ -36,5 +36,5 @@ class ModelPreset:
 PRESETS = {
     "qwen4-35b-a3b": ModelPreset("Qwen/Qwen4-35B-A3B", 64, 128, 1e-4, 2e-6, 448, True, True),
     "qwen3.8-27b": ModelPreset("Qwen/Qwen3.8-27B", 64, 128, 1e-4, 2e-6, 448, True, True),
-    "smoke": ModelPreset("Qwen/Qwen3.5-0.8B", 8, 16, 2e-4, 1e-5, 128, False, False),
+    "smoke": ModelPreset("Qwen/Qwen3.5-0.8B", 8, 16, 2e-4, 1e-5, 128, True, False),
 }
