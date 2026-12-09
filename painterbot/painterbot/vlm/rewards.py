@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import multiprocessing as mp
 import os
 import pickle
 from collections import OrderedDict
@@ -81,7 +82,9 @@ class PhysicsReward:
         self.root = data_root
         self.invalid = invalid_reward
         self.scale = scale  # chunk improvements are ~0.01-0.1 of the initial loss
-        self.pool = ProcessPoolExecutor(workers) if workers > 0 else None
+        # spawn, not fork: forking a process that holds the policy weights duplicates its pages
+        # and is unsafe with CUDA/torch threads. Workers only import the simulator.
+        self.pool = ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) if workers > 0 else None
 
     def __call__(self, prompts, completions, state_path: List[str], **kw) -> List[float]:
         jobs = [(os.path.join(self.root, sp), _completion_text(c), self.invalid) for sp, c in zip(state_path, completions)]
