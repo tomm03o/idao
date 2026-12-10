@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plastic-lm"
+version = "0.1.0"
+description = "A small pretrained LM that keeps learning while it runs inference: test-time neural memory + online slow adapters, trained in RL gyms and by conversation."
+requires-python = ">=3.10"
+dependencies = ["torch>=2.3", "transformers>=4.56", "gymnasium>=1.0", "numpy"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["plastic_lm*"]
