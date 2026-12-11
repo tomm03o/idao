@@ -216,6 +216,22 @@ class PlasticLM(nn.Module):
         with self.adapters_off(), self.memory_off():
             yield
 
+    @contextmanager
+    def original(self):
+        """The untouched pretrained model: consolidated deltas subtracted, no adapters, no memory."""
+        with torch.no_grad():
+            for record in reversed(self.consolidated):
+                for name, d in record.items():
+                    m = self.lora[name]
+                    m.base.weight -= (d["B"].to(m.base.weight) @ d["A"].to(m.base.weight)) * d["scaling"]
+        try:
+            with self.reference():
+                yield
+        finally:
+            with torch.no_grad():
+                for record in self.consolidated:
+                    self._apply_consolidated(record)
+
     def memory_parameters(self):
         return list(self.memories.parameters())
 

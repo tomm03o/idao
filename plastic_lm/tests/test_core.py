@@ -239,3 +239,18 @@ def test_empty_memory_reads_zero():
         lg, st, _ = m(x)
     assert st["1"].tokens_written.item() == 0
     assert torch.allclose(lg, ref, atol=1e-5)
+
+
+def test_original_context_recovers_pretrained_weights():
+    m = tiny_model(randomize_memory=False)
+    x = torch.randint(2, 128, (1, 10))
+    with torch.no_grad():
+        ref = m.base(input_ids=x).logits.clone()
+        for l in m.lora_modules:
+            l.lora_B.normal_(std=0.1)
+        m.consolidate()
+        with m.original():
+            orig = m.base(input_ids=x).logits.clone()
+        after = m.base(input_ids=x).logits
+    assert torch.allclose(orig, ref, atol=1e-4)
+    assert not torch.allclose(after, ref, atol=1e-3)

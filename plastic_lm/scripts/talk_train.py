@@ -86,7 +86,7 @@ def ask_all(chat: PlasticChat, tag: str, log: list, fresh_each: bool = True, kee
 
 @torch.no_grad()
 def general_kl(model: PlasticLM, bank: list[dict], n: int = 24, mem=None) -> float:
-    """Mean KL(reference || model) on reference answers to general prompts."""
+    """Mean KL(original pretrained || current model) on the original model's answers to general prompts."""
     tok = model.tokenizer
     stop = model.stop_token_ids()
     kls = []
@@ -99,7 +99,7 @@ def general_kl(model: PlasticLM, bank: list[dict], n: int = 24, mem=None) -> flo
         _, _, h = model(b["input_ids"], mem_state=mem, write_mask=torch.zeros_like(b["input_ids"]),
                         logits_to_keep=1, return_hidden=True)
         lp = F.log_softmax(model.base.lm_head(h[:, :-1][sel]).float(), -1)
-        with model.reference():
+        with model.original():
             _, _, rh = model(b["input_ids"], logits_to_keep=1, return_hidden=True)
         lr = F.log_softmax(model.base.lm_head(rh[:, :-1][sel]).float(), -1)
         kls.append(float((lr.exp() * (lr - lp)).sum(-1).mean()))
@@ -111,8 +111,9 @@ def main():
     ap.add_argument("--ckpt", default="runs/meta")
     ap.add_argument("--out", default="runs/talk")
     ap.add_argument("--bank", default="data/general_bank.json")
-    ap.add_argument("--lr", type=float, default=1e-4)
-    ap.add_argument("--correction_steps", type=int, default=3)
+    ap.add_argument("--lr", type=float, default=3e-5)
+    ap.add_argument("--kl_coef", type=float, default=0.5)
+    ap.add_argument("--correction_steps", type=int, default=2)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
@@ -126,9 +127,25 @@ def main():
 
     model = PlasticLM.load(args.ckpt)
     model.consolidate()  # meta-learned adapters -> backbone; online learning gets fresh adapters
-    learner = OnlineLearner(model, OnlineConfig(lr=args.lr, steps_per_update=args.correction_steps))
+    learner = OnlineLearner(model, OnlineConfig(lr=args.lr, kl_coef=args.kl_coef, steps_per_update=args.correction_steps))
     chat = PlasticChat(model, learner, system_prompt=SYSTEM, max_new_tokens=60)
 
+    general_prompts = ["Qual è la capitale della Francia?", "Spiegami in due frasi cos'è la fotosintesi.",
+                       "Dammi tre consigli per dormire meglio."]
+
+    def general_samples(tag):
+        out = []
+        for p in general_prompts:
+            chat.new_session()
+            saved = chat.mem
+            out.append({"prompt": p, "answer": chat.reply(p, temperature=0.0)})
+            chat.mem = saved
+            print(f"  [{tag}] {p} -> {out[-1]['answer'][:160]!r}", flush=True)
+        return out
+
+    with model.original():
+        report["general_original_model"] = general_samples("modello originale")
+    report["general_meta_model_before"] = general_samples("prima")
     print("== floor: same questions, empty memory", flush=True)
     report["empty_memory"] = ask_all(chat, "empty-memory", log)
     if bank:
@@ -184,6 +201,7 @@ def main():
         report["general_kl_after_sleep"] = general_kl(model, bank)
     chat.mem = saved_mem
     report["E_after_sleep_with_memory"] = ask_all(chat, "E-sleep+memory", log)
+    report["general_after_sleep"] = general_samples("dopo il sonno")
 
     with open(os.path.join(args.out, "report.json"), "w") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)

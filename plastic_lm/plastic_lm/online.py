@@ -35,8 +35,8 @@ from .model import PlasticLM
 
 @dataclass
 class OnlineConfig:
-    lr: float = 1e-4
-    kl_coef: float = 0.1
+    lr: float = 3e-5
+    kl_coef: float = 0.5
     replay_size: int = 1024
     replay_per_update: int = 2
     steps_per_update: int = 2
