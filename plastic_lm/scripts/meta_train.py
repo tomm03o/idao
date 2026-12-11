@@ -45,6 +45,7 @@ def parse():
     ap.add_argument("--eval_episodes", type=int, default=24)
     ap.add_argument("--save_every", type=int, default=50)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--p_open", type=float, default=0.5, help="share of training values that are nonce words")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--max_time_h", type=float, default=100.0)
     return ap.parse_args()
@@ -102,7 +103,7 @@ def main():
     ema = None
     for step in range(start, args.steps):
         ts = time.time()
-        batch = sample_batch(model, rng, args.batch, "train", bank)
+        batch = sample_batch(model, rng, args.batch, "train", bank, p_open=args.p_open)
         state = write_experience(model, batch)
         out = query_losses(model, batch, state, kl_other_weight=args.kl_other)
         loss = out["ce"] + args.kl_general * out["kl_general"] + args.kl_other * out["kl_other"]

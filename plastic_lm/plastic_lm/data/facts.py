@@ -239,6 +239,7 @@ SLOTS: list[Slot] = [
                  a=["You drive a {v}."])),
 ]
 SLOT_BY_KEY = {s.key: s for s in SLOTS}
+NUMERIC_SLOTS = {"age", "code"}
 
 # third-person facts: (statement, question, answer) with {p} person and {v} value
 THIRD = [
@@ -322,8 +323,22 @@ def _fill(t: str, **kw) -> str:
 def make_episode(rng: random.Random, split: str = "train", n_sessions: int | None = None,
                  n_facts: tuple[int, int] = (2, 5), n_questions: tuple[int, int] = (1, 3),
                  p_third: float = 0.3, p_update: float = 0.25, p_unknown: float = 0.15,
-                 p_chitchat: float = 0.4, lang: str | None = None) -> Episode:
+                 p_chitchat: float = 0.4, lang: str | None = None, p_open: float = 0.0) -> Episode:
+    """``p_open``: probability that a fact's value (or a person's name) is replaced by a fresh nonce
+    word. Closed value pools can be memorised by the slow weights, which then only need the memory
+    to pick among known candidates; open values force the memory to really copy what it read."""
     lang = lang or ("it" if rng.random() < 0.7 else "en")
+
+    def value_for(slot: Slot) -> str:
+        if p_open > 0 and slot.key not in NUMERIC_SLOTS and rng.random() < p_open:
+            return pseudo_word(rng, split, (2, 4))
+        return slot.value(rng, split, lang)
+
+    def person() -> str:
+        if p_open > 0 and rng.random() < p_open:
+            return pseudo_word(rng, split, (2, 3))
+        return rng.choice(_split(NAMES, split))
+
     n_sessions = n_sessions or rng.choice([1, 1, 2])
     system = {"role": "system", "content": rng.choice(SYSTEM_PROMPTS[lang])}
 
@@ -331,14 +346,18 @@ def make_episode(rng: random.Random, split: str = "train", n_sessions: int | Non
     slots = rng.sample(SLOTS, k=min(nf, len(SLOTS)))
     facts = []  # (slot, value)
     for s in slots:
-        facts.append((s, s.value(rng, split, lang)))
+        facts.append((s, value_for(s)))
     third = []
     if rng.random() < p_third:
-        people = rng.sample(_split(NAMES, split), k=2)
+        people = []
+        while len(people) < 2:
+            p_ = person()
+            if p_ not in people:
+                people.append(p_)
         for p in people[: rng.randint(1, 2)]:
             key, it, en = rng.choice(THIRD)
             tpl = it if lang == "it" else en
-            v = SLOT_BY_KEY[key].value(rng, split, lang)
+            v = value_for(SLOT_BY_KEY[key])
             third.append((tpl, p, v))
 
     # distribute statements over sessions
@@ -357,10 +376,10 @@ def make_episode(rng: random.Random, split: str = "train", n_sessions: int | Non
         cands = [(s, v) for s, v in cands if id(s) in before]
         if cands:
             s, old = rng.choice(cands)
-            new = s.value(rng, split, lang)
+            new = value_for(s)
             tries = 0
             while new == old and tries < 10:
-                new = s.value(rng, split, lang)
+                new = value_for(s)
                 tries += 1
             if new != old:
                 updates[s.key] = new

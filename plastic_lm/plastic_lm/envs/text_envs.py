@@ -244,13 +244,20 @@ class TextBandit(TextEnv):
     the episode (terminated=True) ends after the last round, and a new task
     with a new good lever starts on reset. A policy without memory cannot beat
     the average payout; a policy that learns *at inference time* can.
+
+    The agent answers "The lever that pays out is the ___". After a win it
+    experiences the sentence "The lever that pays out is the <color> one."; after
+    a loss "The <color> lever did not pay out.". The decision context and the
+    win experience share the same words, which is exactly the kind of
+    association (context -> next token) the fast memory stores; whether and how
+    the policy uses it is learned.
     """
 
     COLORS = ["red", "green", "blue", "yellow"]
-    system_prompt = ("You are in a room with slot machines that have a red, a green, a blue and a yellow lever. "
-                     "One of the levers pays out much more often than the others. Each round you pull one lever. "
-                     "Remember what happened in previous rounds and win as often as possible.")
-    action_prefix = "I pull the"
+    system_prompt = ("You are in a room with a red, a green, a blue and a yellow lever. One of the levers pays out "
+                     "much more often than the others, the rest almost never. Each round you pull one lever. "
+                     "Try different levers until one pays out, then keep pulling the one that pays out.")
+    action_prefix = "The lever that pays out is the"
 
     def __init__(self, n_arms: int = 4, rounds: int = 10, p_good: float = 0.9, p_bad: float = 0.1, seed: int = 0):
         self.actions = self.COLORS[:n_arms]
@@ -261,8 +268,7 @@ class TextBandit(TextEnv):
         self.name = f"TextBandit{n_arms}x{rounds}"
 
     def _obs(self):
-        return (f"Round {self.t + 1} of {self.rounds}. Which lever pays out? "
-                f"Choose one: {', '.join(self.actions)}.")
+        return f"Round {self.t + 1} of {self.rounds}. Which lever pays out? Options: {', '.join(self.actions)}."
 
     def reset(self, seed=None):
         if seed is not None:
@@ -276,13 +282,13 @@ class TextBandit(TextEnv):
         win = self.rng.random() < self.probs[int(a)]
         self.t += 1
         done = self.t >= self.rounds
-        info = {"success": win, "good": self.good}
+        info = {"success": win, "good": self.good, "optimal": int(a) == self.good}
         return self._obs(), float(win), done, False, info
 
     def transition_text(self, obs, a, reward, next_obs, done, info):
         if reward > 0:
-            return f"In round {self.t} I pulled the {self.actions[a]} lever and it paid out. The {self.actions[a]} lever wins."
-        return f"In round {self.t} I pulled the {self.actions[a]} lever and got nothing. The {self.actions[a]} lever lost."
+            return f"Round {self.t}: the lever that pays out is the {self.actions[a]} one."
+        return f"Round {self.t}: the {self.actions[a]} lever did not pay out."
 
 
 ENVS = {
