@@ -259,7 +259,13 @@ class TextBandit(TextEnv):
                      "Try different levers until one pays out, then keep pulling the one that pays out.")
     action_prefix = "The lever that pays out is the"
 
-    def __init__(self, n_arms: int = 4, rounds: int = 10, p_good: float = 0.9, p_bad: float = 0.1, seed: int = 0):
+    def __init__(self, n_arms: int = 4, rounds: int = 10, p_good: float = 0.9, p_bad: float = 0.1, seed: int = 0,
+                 report_losses: bool = True):
+        # report_losses=False: losses are experienced as "Round t: no payout." without naming the lever.
+        # Measured limitation of the meta-trained memory: it stores "context -> next token" and copies the
+        # colour named after "the" whatever the outcome, so naming the losing lever makes it *repeat*
+        # that lever (p=0.99 after "the red lever did not pay out").
+        self.report_losses = report_losses
         self.actions = self.COLORS[:n_arms]
         self.n = n_arms
         self.rounds = rounds
@@ -288,6 +294,8 @@ class TextBandit(TextEnv):
     def transition_text(self, obs, a, reward, next_obs, done, info):
         if reward > 0:
             return f"Round {self.t}: the lever that pays out is the {self.actions[a]} one."
+        if not self.report_losses:
+            return f"Round {self.t}: no payout."
         return f"Round {self.t}: the {self.actions[a]} lever did not pay out."
 
 

@@ -74,14 +74,15 @@ Comandi: `/bene` `/male` `/correggi …` `/dormi` `/ricorda …` `/dimentica` `/
 ```bash
 cd plastic_lm
 pip install -e .                       # torch, transformers, gymnasium
-pytest -q tests/                       # 14 test
+pytest -q tests/                       # 24 test
 
 python scripts/build_general_bank.py   # risposte di riferimento del modello base (già in data/)
 python scripts/meta_train.py --out runs/meta --steps 600
 python scripts/eval_memory.py --ckpt runs/meta --out runs/eval_memory.json
 python scripts/talk_train.py --ckpt runs/meta --out runs/talk          # addestramento parlandogli
+python scripts/eval_bandit.py --ckpt runs/meta                       # bandito, pesi congelati, memoria on/off
+python scripts/train_rl.py --env blackjack --ckpt runs/meta --out runs/rl_blackjack --no_memory
 python scripts/train_rl.py --env bandit --ckpt runs/meta --out runs/rl_bandit
-python scripts/train_rl.py --env frozenlake --ckpt runs/meta --out runs/rl_frozenlake
 python scripts/chat.py --ckpt runs/meta --state runs/io               # parlaci tu
 ```
 
@@ -107,4 +108,7 @@ Questi fallimenti sono la parte più istruttiva; ognuno è stato diagnosticato c
 
 ## Risultati
 
-Vedi la sezione aggiornata in fondo (`RESULTS.md`), con i numeri misurati in questo ambiente.
+Tutti i numeri misurati (meta-training, valutazione estesa, addestramento parlandogli, palestre RL, limiti
+scoperti) sono in [`RESULTS.md`](RESULTS.md). In breve: con i pesi congelati, la sola memoria veloce porta il
+richiamo di fatti mai visti tra conversazioni separate da 0% a **65%**, e nel bandito testuale il ritorno da
+3,00 (caso) a **5,66/10** con una curva di apprendimento visibile dentro il task.
