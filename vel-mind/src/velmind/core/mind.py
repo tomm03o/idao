@@ -405,7 +405,7 @@ class CoreMind:
     def _snapshot(self, aid: int, tick: int, h: np.ndarray) -> None:
         gt = self.world.ground_truth().per_agent.get(aid, {})
         labels = {k: v for k, v in gt.items() if isinstance(v, (int, float, str, bool))}
-        ref = self.sink.add_array("activations", h.reshape(1, -1))
+        ref = self.sink.add_array("act", h.reshape(1, -1))
         self.sink.emit("activation_snapshot", tick, self.generation_of(aid), agent=int(aid), kind="mind", vec=ref, labels=labels)
 
     @torch.no_grad()
