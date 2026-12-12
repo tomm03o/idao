@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "veldash"
+version = "0.1.0"
+description = "Dashboard web locale (sola lettura) per esperimenti, run, macchina e Kaggle della specie Vel"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+machine = ["psutil>=5.9"]
+dev = ["pytest>=8", "numpy>=1.26"]
+
+[project.scripts]
+veldash = "veldash.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+veldash = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
