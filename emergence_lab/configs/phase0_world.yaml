@@ -1,0 +1,27 @@
+# FASE 0: il mondo regge 10 anni con agenti scriptati e le baseline sono distinguibili.
+# Adapter: vel.cli:run (PR #10, vel-world/). Installare vel-world nello stesso ambiente.
+experiment: phase0_world
+phase: 0
+description: >
+  Collaudo del mondo e calibrazione dell'harness su log reali. Tre politiche nello stesso mondo
+  (stesso seed = stesso terreno, chimica, clima, fondatori). Criterio di uscita del progetto:
+  vite simulate da agenti scriptati coerenti per 10 anni del mondo (1200 giorni = 76800 tick).
+world:
+  adapter: "vel.cli:run"
+  params: {days: 1200, policy: scripted, decide_every: 4, config: {}}
+seeds: {base: 20261212, n: 10}
+control: scripted
+conditions:
+  scripted: {}
+  random: {params: {policy: random}}
+  none: {params: {policy: none}}
+execution: {workers: 2, resume: true, validate: true}
+stop:
+  extinction: true
+  # Soglie di dolore: scala del mondo da fissare con E0 PRIMA della fase 3 (qui disattivate di proposito).
+metrics:
+  families: [viab, coop.outcomes, coop.tasks, coop.network, dol.index, welfare.pain, welfare.avoidance, welfare.care]
+exit_criteria:
+  - {name: sopravvive_10_anni, metric: viab.extinct, condition: scripted, op: "==", value: 0, fraction_of_seeds: 0.9}
+  - {name: 10_anni_di_tempo, metric: viab.last_tick, condition: scripted, op: ">=", value: 76800, fraction_of_seeds: 0.9}
+  - {name: scriptato_batte_casuale, metric: coop.joint_success, condition: scripted, vs: random, min_effect_g: 0.8, required: false}

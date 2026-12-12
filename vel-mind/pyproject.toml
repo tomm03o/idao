@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "velmind"
+version = "0.1.0"
+description = "Livello cognitivo dei Vel: percezione, memoria, decisione LLM, campo di comunicazione, apprendimento generazionale"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+torch = ["torch>=2.2", "transformers>=4.44", "peft>=0.12", "safetensors>=0.4"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["torch: richiede torch/transformers/peft"]

@@ -1,0 +1,648 @@
+{
+ "seeds": 6,
+ "ticks": 1500,
+ "n_pairs": 6,
+ "summary": {
+  "random": {
+   "mean": {
+    "none": 0.08333333333333333,
+    "silent": 0.10185185185185186,
+    "scrambled": 0.08333333333333333,
+    "random_speaker": 0.11111111111111112
+   },
+   "sd": {
+    "none": 0.03042903097250923,
+    "silent": 0.0649469552472229,
+    "scrambled": 0.09128709291752769,
+    "random_speaker": 0.049690399499995326
+   },
+   "channel_gain_vs": {
+    "silent": {
+     "diff": -0.018518518518518517,
+     "ci_lo": -0.05555555555555556,
+     "ci_hi": 0.018518518518518517
+    },
+    "scrambled": {
+     "diff": 0.0,
+     "ci_lo": -0.06481481481481481,
+     "ci_hi": 0.06481481481481481
+    },
+    "random_speaker": {
+     "diff": -0.027777777777777776,
+     "ci_lo": -0.07407407407407408,
+     "ci_hi": 0.018518518518518517
+    }
+   }
+  },
+  "oracle": {
+   "mean": {
+    "none": 0.8518518518518517,
+    "silent": 0.23148148148148148,
+    "scrambled": 0.7222222222222222,
+    "random_speaker": 0.48148148148148145
+   },
+   "sd": {
+    "none": 0.23218411879492565,
+    "silent": 0.0649469552472229,
+    "scrambled": 0.13146843962443588,
+    "random_speaker": 0.18481444370184666
+   },
+   "channel_gain_vs": {
+    "silent": {
+     "diff": 0.6203703703703703,
+     "ci_lo": 0.5,
+     "ci_hi": 0.75
+    },
+    "scrambled": {
+     "diff": 0.12962962962962965,
+     "ci_lo": -0.037037037037037056,
+     "ci_hi": 0.28703703703703715
+    },
+    "random_speaker": {
+     "diff": 0.3703703703703704,
+     "ci_lo": 0.20370370370370372,
+     "ci_hi": 0.6111111111111113
+    }
+   }
+  }
+ },
+ "runs": [
+  {
+   "policy": "random",
+   "condition": "none",
+   "seed": 0,
+   "meals": 2,
+   "deaths": 142,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.1111111111111111,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.895333333333333,
+   "utterances": 2665
+  },
+  {
+   "policy": "random",
+   "condition": "none",
+   "seed": 1,
+   "meals": 1,
+   "deaths": 142,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.05555555555555555,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.8966666666666665,
+   "utterances": 2683
+  },
+  {
+   "policy": "random",
+   "condition": "none",
+   "seed": 2,
+   "meals": 1,
+   "deaths": 142,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.05555555555555555,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.878666666666667,
+   "utterances": 2629
+  },
+  {
+   "policy": "random",
+   "condition": "none",
+   "seed": 3,
+   "meals": 2,
+   "deaths": 142,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.1111111111111111,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.907333333333334,
+   "utterances": 2562
+  },
+  {
+   "policy": "random",
+   "condition": "none",
+   "seed": 4,
+   "meals": 1,
+   "deaths": 144,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.05555555555555555,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.905333333333333,
+   "utterances": 2704
+  },
+  {
+   "policy": "random",
+   "condition": "none",
+   "seed": 5,
+   "meals": 2,
+   "deaths": 144,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.1111111111111111,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.9126666666666665,
+   "utterances": 2758
+  },
+  {
+   "policy": "random",
+   "condition": "silent",
+   "seed": 0,
+   "meals": 3,
+   "deaths": 71,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.16666666666666666,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.258666666666667,
+   "utterances": 0
+  },
+  {
+   "policy": "random",
+   "condition": "silent",
+   "seed": 1,
+   "meals": 2,
+   "deaths": 71,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.1111111111111111,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.134666666666667,
+   "utterances": 0
+  },
+  {
+   "policy": "random",
+   "condition": "silent",
+   "seed": 2,
+   "meals": 0,
+   "deaths": 71,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.0,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.163333333333333,
+   "utterances": 0
+  },
+  {
+   "policy": "random",
+   "condition": "silent",
+   "seed": 3,
+   "meals": 1,
+   "deaths": 73,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.05555555555555555,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.232666666666667,
+   "utterances": 0
+  },
+  {
+   "policy": "random",
+   "condition": "silent",
+   "seed": 4,
+   "meals": 2,
+   "deaths": 72,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.1111111111111111,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.259333333333333,
+   "utterances": 0
+  },
+  {
+   "policy": "random",
+   "condition": "silent",
+   "seed": 5,
+   "meals": 3,
+   "deaths": 70,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.16666666666666666,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.187333333333333,
+   "utterances": 0
+  },
+  {
+   "policy": "random",
+   "condition": "scrambled",
+   "seed": 0,
+   "meals": 0,
+   "deaths": 145,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.0,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.906666666666666,
+   "utterances": 2663
+  },
+  {
+   "policy": "random",
+   "condition": "scrambled",
+   "seed": 1,
+   "meals": 1,
+   "deaths": 143,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.05555555555555555,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.894666666666667,
+   "utterances": 2682
+  },
+  {
+   "policy": "random",
+   "condition": "scrambled",
+   "seed": 2,
+   "meals": 3,
+   "deaths": 141,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.16666666666666666,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.891333333333334,
+   "utterances": 2636
+  },
+  {
+   "policy": "random",
+   "condition": "scrambled",
+   "seed": 3,
+   "meals": 1,
+   "deaths": 143,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.05555555555555555,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.898,
+   "utterances": 2563
+  },
+  {
+   "policy": "random",
+   "condition": "scrambled",
+   "seed": 4,
+   "meals": 0,
+   "deaths": 146,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.0,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.898,
+   "utterances": 2697
+  },
+  {
+   "policy": "random",
+   "condition": "scrambled",
+   "seed": 5,
+   "meals": 4,
+   "deaths": 145,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.2222222222222222,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.916,
+   "utterances": 2761
+  },
+  {
+   "policy": "random",
+   "condition": "random_speaker",
+   "seed": 0,
+   "meals": 1,
+   "deaths": 141,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.05555555555555555,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.8853333333333335,
+   "utterances": 2655
+  },
+  {
+   "policy": "random",
+   "condition": "random_speaker",
+   "seed": 1,
+   "meals": 2,
+   "deaths": 138,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.1111111111111111,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.915333333333334,
+   "utterances": 2693
+  },
+  {
+   "policy": "random",
+   "condition": "random_speaker",
+   "seed": 2,
+   "meals": 3,
+   "deaths": 139,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.16666666666666666,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.888,
+   "utterances": 2633
+  },
+  {
+   "policy": "random",
+   "condition": "random_speaker",
+   "seed": 3,
+   "meals": 3,
+   "deaths": 137,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.16666666666666666,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.859333333333334,
+   "utterances": 2541
+  },
+  {
+   "policy": "random",
+   "condition": "random_speaker",
+   "seed": 4,
+   "meals": 2,
+   "deaths": 139,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.1111111111111111,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.886,
+   "utterances": 2694
+  },
+  {
+   "policy": "random",
+   "condition": "random_speaker",
+   "seed": 5,
+   "meals": 1,
+   "deaths": 141,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.05555555555555555,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 5.9126666666666665,
+   "utterances": 2761
+  },
+  {
+   "policy": "oracle",
+   "condition": "none",
+   "seed": 0,
+   "meals": 11,
+   "deaths": 128,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.6111111111111112,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.3933333333333335,
+   "utterances": 3077
+  },
+  {
+   "policy": "oracle",
+   "condition": "none",
+   "seed": 1,
+   "meals": 12,
+   "deaths": 126,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.6666666666666666,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.403333333333333,
+   "utterances": 3087
+  },
+  {
+   "policy": "oracle",
+   "condition": "none",
+   "seed": 2,
+   "meals": 14,
+   "deaths": 124,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.7777777777777778,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.419333333333333,
+   "utterances": 3126
+  },
+  {
+   "policy": "oracle",
+   "condition": "none",
+   "seed": 3,
+   "meals": 14,
+   "deaths": 128,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.7777777777777778,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.3966666666666665,
+   "utterances": 3056
+  },
+  {
+   "policy": "oracle",
+   "condition": "none",
+   "seed": 4,
+   "meals": 21,
+   "deaths": 121,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 1.1666666666666667,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.490666666666667,
+   "utterances": 3111
+  },
+  {
+   "policy": "oracle",
+   "condition": "none",
+   "seed": 5,
+   "meals": 20,
+   "deaths": 121,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 1.1111111111111112,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.520666666666667,
+   "utterances": 3102
+  },
+  {
+   "policy": "oracle",
+   "condition": "silent",
+   "seed": 0,
+   "meals": 3,
+   "deaths": 65,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.16666666666666666,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 3.816666666666667,
+   "utterances": 0
+  },
+  {
+   "policy": "oracle",
+   "condition": "silent",
+   "seed": 1,
+   "meals": 4,
+   "deaths": 67,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.2222222222222222,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 3.8526666666666665,
+   "utterances": 0
+  },
+  {
+   "policy": "oracle",
+   "condition": "silent",
+   "seed": 2,
+   "meals": 3,
+   "deaths": 66,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.16666666666666666,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 3.7986666666666666,
+   "utterances": 0
+  },
+  {
+   "policy": "oracle",
+   "condition": "silent",
+   "seed": 3,
+   "meals": 4,
+   "deaths": 65,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.2222222222222222,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 3.846,
+   "utterances": 0
+  },
+  {
+   "policy": "oracle",
+   "condition": "silent",
+   "seed": 4,
+   "meals": 6,
+   "deaths": 63,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.3333333333333333,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 3.8773333333333335,
+   "utterances": 0
+  },
+  {
+   "policy": "oracle",
+   "condition": "silent",
+   "seed": 5,
+   "meals": 5,
+   "deaths": 66,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.2777777777777778,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 3.902,
+   "utterances": 0
+  },
+  {
+   "policy": "oracle",
+   "condition": "scrambled",
+   "seed": 0,
+   "meals": 15,
+   "deaths": 124,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.8333333333333334,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.412,
+   "utterances": 3091
+  },
+  {
+   "policy": "oracle",
+   "condition": "scrambled",
+   "seed": 1,
+   "meals": 10,
+   "deaths": 128,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.5555555555555556,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.363333333333333,
+   "utterances": 3071
+  },
+  {
+   "policy": "oracle",
+   "condition": "scrambled",
+   "seed": 2,
+   "meals": 11,
+   "deaths": 130,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.6111111111111112,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.416,
+   "utterances": 3111
+  },
+  {
+   "policy": "oracle",
+   "condition": "scrambled",
+   "seed": 3,
+   "meals": 14,
+   "deaths": 123,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.7777777777777778,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.332,
+   "utterances": 3045
+  },
+  {
+   "policy": "oracle",
+   "condition": "scrambled",
+   "seed": 4,
+   "meals": 16,
+   "deaths": 125,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.8888888888888888,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.473333333333334,
+   "utterances": 3129
+  },
+  {
+   "policy": "oracle",
+   "condition": "scrambled",
+   "seed": 5,
+   "meals": 12,
+   "deaths": 129,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.6666666666666666,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.398,
+   "utterances": 3089
+  },
+  {
+   "policy": "oracle",
+   "condition": "random_speaker",
+   "seed": 0,
+   "meals": 7,
+   "deaths": 131,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.3888888888888889,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.339333333333333,
+   "utterances": 3100
+  },
+  {
+   "policy": "oracle",
+   "condition": "random_speaker",
+   "seed": 1,
+   "meals": 10,
+   "deaths": 127,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.5555555555555556,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.3486666666666665,
+   "utterances": 3102
+  },
+  {
+   "policy": "oracle",
+   "condition": "random_speaker",
+   "seed": 2,
+   "meals": 9,
+   "deaths": 129,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.5,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.382,
+   "utterances": 3136
+  },
+  {
+   "policy": "oracle",
+   "condition": "random_speaker",
+   "seed": 3,
+   "meals": 8,
+   "deaths": 130,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.4444444444444444,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.310666666666667,
+   "utterances": 3082
+  },
+  {
+   "policy": "oracle",
+   "condition": "random_speaker",
+   "seed": 4,
+   "meals": 4,
+   "deaths": 135,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.2222222222222222,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.316,
+   "utterances": 3099
+  },
+  {
+   "policy": "oracle",
+   "condition": "random_speaker",
+   "seed": 5,
+   "meals": 14,
+   "deaths": 128,
+   "agent_ticks": 18000,
+   "meals_per_kagent_tick": 0.7777777777777778,
+   "parse_failure_rate": 0.0,
+   "mind_calls_per_tick": 4.427333333333333,
+   "utterances": 3126
+  }
+ ],
+ "wall_s": 400.5431880950928
+}

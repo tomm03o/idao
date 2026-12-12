@@ -1,0 +1,31 @@
+# Habitat vel-world con il nucleo appreso (velmind.core, Sistema 1). Ablazioni dei bias
+# induttivi della mente v2 (docs/MENTE_V2.md). Claim fissati PRIMA dei run.
+# Gira su CPU (rete ~2e5 parametri per lignaggio): una GPU non serve; torch_threads=1 per worker.
+experiment: core_vel_ablation
+phase: 3
+description: >
+  Nucleo completo contro: senza mappa cognitiva, senza canale (silent), messaggi scambiati
+  (scrambled), pesi congelati (nessun sonno). Esplorativo: 4 seed; confermativo >= 20.
+world:
+  adapter: "velmind.habitat:run"
+  params: {world: vel, days: 240, progress_every: 1280,
+           mind: {torch_threads: 1, listen_trial_every: 16, self_pred_every: 64, snapshot_every: 256}}
+seeds: {base: 20261212, n: 4}
+control: core
+conditions:
+  core: {}
+  no_cogmap: {params: {mind: {cogmap: false}}}
+  silent: {params: {mind: {channel_control: silent}}}
+  scrambled: {params: {mind: {channel_control: scrambled}}}
+  frozen: {params: {mind: {learn: false}}}
+execution: {workers: 4, resume: true, validate: true}
+stop:
+  extinction: true
+metrics:
+  families: [viab, welfare.pain, lang.channel, lang.structure, lang.info, coop.tasks, coop.network, dol.index, disc.laws, self.model]
+claims:
+  - {name: "il sonno (PPO) migliora la sopravvivenza", metric: viab.n_alive_mean, condition: core, ablations: [frozen]}
+  - {name: "la mappa cognitiva migliora la sopravvivenza", metric: viab.n_alive_mean, condition: core, ablations: [no_cogmap]}
+  - {name: "il campo e' un canale causale", metric: lang.cic, condition: core, ablations: [silent, scrambled]}
+exit_criteria:
+  - {name: popolazione_vitale, metric: viab.extinct, condition: core, op: "==", value: 0, fraction_of_seeds: 0.75}

@@ -1,0 +1,44 @@
+# FASE 3: habitat con mente, campo, apprendimento nel sonno. 16-32 individui, 10 generazioni.
+# ATTENZIONE: l'adapter dell'habitat completo (mondo + mente + sonno) NON ESISTE ANCORA: va concordato con il
+# thread mente (velmind). Il file valida e pianifica (`emergence plan`) ma non gira finche' `world.adapter`
+# non punta a un entry point reale. I bracci [mente] richiedono interruttori non ancora esposti (vedi
+# docs/PROGRAMMA_SPERIMENTALE.md §4); le chiavi non verificate sono commentate, non inventate.
+experiment: phase3_habitat
+phase: 3
+description: >
+  Programma confermativo della fase 3. Claim, ablazioni e soglie fissati PRIMA dei run. Seed esplorativi
+  qui (n=10); per il verdetto finale rigenerare con seeds.confirmatory_offset=10 e n>=20.
+world:
+  adapter: "da_concordare.habitat:run"      # <-- NON esiste: sostituire con l'entry point reale
+  params: {days: 2400, policy: mind, decide_every: 16, config: {"species.n_init": 24}}
+seeds: {base: 20261212, n: 10}               # per il confermativo: confirmatory_offset: 10, n: 20
+control: core
+conditions:
+  core: {}
+  frozen_weights: {description: "nessun apprendimento nel sonno", params: {learning: {sleep: false}}}   # [mente] chiave da confermare
+  silent: {description: "canale tolto", params: {mind: {channel_control: silent}}}                      # [mente] PopulationConfig.channel_control
+  scrambled: {params: {mind: {channel_control: scrambled}}}
+  random_speaker: {params: {mind: {channel_control: random_speaker}}}
+  abundance: {params: {config: {"ecology.plant_capacity": 8.0, "ecology.plant_growth_per_day": 0.16}}}  # TerraLingua: abbondanza
+  # inert: {params: {config: {"culture.artifacts_readable": false}}}   # [mondo] interruttore non ancora esposto
+  # scratch_model: {params: {mind: {init: scratch}}}                   # [mente] per leak.*
+execution: {workers: 1, resume: true, validate: true}
+stop:                                         # DA FISSARE da tommaso prima del primo run; i valori sono segnaposto di forma, non raccomandazioni
+  extinction: true
+  min_population: 6
+  grace_ticks: 15360
+  # pain_max: ?
+  # pain_time_above: {threshold: ?, max_fraction: ?, window_ticks: 15360}
+  # pain_cum_per_agent_max: ?
+metrics:
+  families: all
+claims:
+  - {name: "il campo e' un canale causale", metric: lang.cic, condition: core, ablations: [silent, scrambled, random_speaker]}
+  - {name: "il canale ha struttura semantica", metric: lang.cluster.structure_declared, condition: core, ablations: [silent, scrambled], require_null: false}
+  - {name: "la lingua si trasmette tra generazioni", metric: lang.decodability, condition: core, ablations: [silent, scrambled]}
+  - {name: "l'apprendimento nel mondo conta (cooperazione)", metric: coop.joint_success, condition: core, ablations: [frozen_weights]}
+  - {name: "divisione del lavoro", metric: dol.gorelick_excess, condition: core, ablations: [frozen_weights]}
+exit_criteria:
+  - {name: popolazione_vitale, metric: viab.extinct, condition: core, op: "==", value: 0, fraction_of_seeds: 0.7}
+  - {name: dieci_generazioni, metric: viab.generations_reached, condition: core, op: ">=", value: 10, fraction_of_seeds: 0.7}
+  - {name: cooperazione_sopra_congelati, metric: coop.joint_success, condition: core, vs: frozen_weights, min_effect_g: 0.8}

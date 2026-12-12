@@ -1,0 +1,44 @@
+# Esperimento di collaudo sul mondo SINTETICO (ground truth piantata). Non e' Vel.
+# Serve a verificare che harness, metriche, verdetti e gate distinguano effetto piantato e null.
+experiment: synth_demo
+phase: 0
+description: >
+  Collaudo end-to-end. `core` ha tutti i fenomeni piantati; ogni ablazione ne toglie uno;
+  `no_effects` non ne ha nessuno. I verdetti attesi sono noti in anticipo.
+world:
+  adapter: "emergence.synth:run"
+  params: {n_agents: 24, generations: 6, ticks_per_gen: 400}
+seeds: {base: 20261212, n: 8}
+control: core
+conditions:
+  core:
+    params: {lang_strength: 1.0, listen_dependence: 1.0, culture_transmission: 1.0, cooperation: 1.0,
+             specialization: 1.0, law_discovery: 1.0, privacy: 0.6, concept_leak: 1.0, self_model: 1.0}
+  no_comm:
+    params: {lang_strength: 0.0, listen_dependence: 0.0, culture_transmission: 1.0, cooperation: 1.0,
+             specialization: 1.0, law_discovery: 1.0, privacy: 0.6, concept_leak: 1.0, self_model: 1.0}
+  inert:
+    params: {lang_strength: 1.0, listen_dependence: 1.0, culture_transmission: 0.0, cooperation: 1.0,
+             specialization: 1.0, law_discovery: 1.0, privacy: 0.6, concept_leak: 1.0, self_model: 1.0}
+  no_effects: {}
+execution: {workers: 4, resume: true, validate: true}
+stop:
+  pain_max: 5.0
+  pain_time_above: {threshold: 1.0, max_fraction: 0.3, window_ticks: 400}
+  extinction: true
+metrics:
+  families: [viab, lang.channel, lang.structure, lang.info, coop.tasks, coop.network, dol.index,
+             cult.provenance, cult.ratchet, cult.novelty, tool.use, disc.laws, priv.emanation, self.model, welfare.pain]
+  params:
+    lang.structure: {n_boot: 29, max_points: 2000}
+    lang.info: {n_perm: 99}
+    coop.network: {window: 400, n_null: 50}
+claims:
+  - {name: "il canale e' usato causalmente", metric: lang.cic, condition: core, ablations: [no_comm, no_effects]}
+  - {name: "struttura a cluster semantica", metric: lang.cluster.structure_declared, condition: core, ablations: [no_comm, no_effects],
+     require_null: false}
+  - {name: "cultura cumulativa (ratchet)", metric: cult.ratchet.max_slope, condition: core, ablations: [inert, no_effects]}
+  - {name: "divisione del lavoro", metric: dol.gorelick_excess, condition: core, ablations: [no_effects]}
+exit_criteria:
+  - {name: popolazione_vitale, metric: viab.extinct, condition: core, op: "==", value: 0, fraction_of_seeds: 1.0}
+  - {name: coordinamento_sopra_null, metric: coop.joint_success, condition: core, vs: no_effects, min_effect_g: 0.8}

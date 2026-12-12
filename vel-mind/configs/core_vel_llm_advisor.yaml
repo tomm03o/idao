@@ -1,0 +1,32 @@
+# Sistema 2 (LLM base locale, Qwen) che CONSIGLIA il nucleo appreso su vel-world.
+# Domanda: il LLM aggiunge informazione causale oltre ai sensi del nucleo? Si misura con le
+# ablazioni a PARITA' DI COSTO di pensiero (il LLM gira e consuma energia in tutte):
+#   llm        consiglio vero
+#   permuted   consiglio destinato a un altro individuo (statistiche uguali, informazione distrutta)
+#   zeroed     il nucleo non vede il consiglio
+# piu' il nucleo senza Sistema 2 (core) come riferimento. GPU: una sola alla volta (workers: 1).
+# MODEL_PATH: sostituire con la cartella locale del modello (Qwen2.5-0.5B o Qwen3-1.7B-Base).
+experiment: core_vel_llm_advisor
+phase: 3
+world:
+  adapter: "velmind.habitat:run"
+  params:
+    world: vel
+    days: 60
+    progress_every: 640
+    mind: {torch_threads: 2, listen_trial_every: 16, self_pred_every: 64}
+    advisor: {kind: llm, backend: hf_local, model_path: "MODEL_PATH", device: cuda, dtype: bfloat16,
+              max_batch: 16, k_min: 16, k_max: 64, max_context_tokens: 1536, temperature: 0.8}
+seeds: {base: 20261212, n: 2}
+control: llm
+conditions:
+  llm: {}
+  permuted: {params: {mind: {advice_control: permuted}}}
+  zeroed: {params: {mind: {advice_control: zeroed}}}
+execution: {workers: 1, resume: true, validate: true}
+stop:
+  extinction: true
+metrics:
+  families: [viab, welfare.pain, lang.channel, lang.info, coop.tasks, dol.index, self.model]
+claims:
+  - {name: "il consiglio del LLM e' causale", metric: viab.n_alive_mean, condition: llm, ablations: [permuted, zeroed]}

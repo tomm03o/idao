@@ -1,0 +1,22 @@
+[project]
+name = "vel-jax"
+version = "0.1.0"
+description = "Mondo dei Vel in JAX (GPU/TPU), fedele a vel-world, con nucleo e PPO sotto lo stesso jit"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "jax>=0.4.30", "flax>=0.8", "optax>=0.2", "scipy>=1.11"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+cuda = ["jax[cuda12]"]
+tpu = ["jax[tpu]"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
