@@ -303,7 +303,7 @@ class VelWorld:
     def terrain_medium(self) -> "api.TerrainMedium":
         return api.TerrainMedium(self.terrain, self.cfg.field)
 
-    # keep protocol name
+    # nome del protocollo velmind: World.terrain()
     def terrain_(self) -> "api.TerrainMedium":
         return self.terrain_medium()
 
@@ -486,12 +486,39 @@ class VelWorld:
         }
         per = {}
         for s in np.flatnonzero(self.alive):
-            per[int(self.aid[s])] = {"y": int(self.y[s]), "x": int(self.x[s]),
+            ref = self._referent(int(s))
+            per[int(self.aid[s])] = {"referent": ref[0], "referent_dy": ref[1], "referent_dx": ref[2],
+                                      "y": int(self.y[s]), "x": int(self.x[s]),
                                       "energy": float(self.energy[s]), "salt": float(self.salt[s]),
                                       "integrity": float(self.integrity[s]),
                                       "infected": float(self.parasite_load[s]),
                                       "terrain": CELL_NAMES[int(self.terrain.cell[self.y[s], self.x[s]])]}
         return api.GroundTruth(tick=self.tick, facts=facts, variables=variables, per_agent=per)
+
+    def _referent(self, s: int, radius: int = 12) -> tuple[str, int, int]:
+        """Contenuto vero piu' saliente per un messaggio di questo individuo: il concetto
+        piu' vicino tra predatore, carne, pianta, sale e acqua entro `radius` celle,
+        con priorita' al pericolo. Solo verita' del mondo, mai nei prompt."""
+        y, x, n = int(self.y[s]), int(self.x[s]), self.n
+        y0, y1, x0, x1 = max(0, y - radius), min(n, y + radius + 1), max(0, x - radius), min(n, x + radius + 1)
+        pr = self.eco.pred
+        pi = np.flatnonzero(pr.alive & (np.abs(pr.y - y) <= radius) & (np.abs(pr.x - x) <= radius))
+        if len(pi):
+            k = pi[int(np.argmin((pr.y[pi] - y) ** 2 + (pr.x[pi] - x) ** 2))]
+            return "entity/predator", int(pr.y[k] - y), int(pr.x[k] - x)
+        best: tuple[float, str, int, int] | None = None
+        for kind, grid, thr in (("resource/meat", self.eco.meat, 0.5), ("resource/plant", self.eco.plants, 1.0),
+                                ("resource/salt", self.salt_state, 0.3),
+                                ("terrain/water", self.terrain.water_mask.astype(np.float32), 0.5)):
+            sub = grid[y0:y1, x0:x1]
+            pts = np.argwhere(sub > thr)
+            if len(pts) == 0:
+                continue
+            d = (pts[:, 0] + y0 - y) ** 2 + (pts[:, 1] + x0 - x) ** 2
+            k = int(np.argmin(d))
+            if best is None or d[k] < best[0]:
+                best = (float(d[k]), kind, int(pts[k, 0] + y0 - y), int(pts[k, 1] + x0 - x))
+        return ("none", 0, 0) if best is None else (best[1], best[2], best[3])
 
     # ------------------------------------------------------------------- step
     def step(self, outputs: Mapping[int, api.MindOutput] | None = None,
@@ -552,6 +579,7 @@ class VelWorld:
         # 5. fuochi, rifugi, tracce
         np.maximum(self.fire - 1, 0, out=self.fire)
         if self.tick % c.time.ticks_per_day == 0:
+            self.eco.immigrate(self.tick // c.time.ticks_per_day)
             self.shelter = np.maximum(self.shelter - 1.0, 0.0)
             decay = 1.0 - c.field.trace_decay_per_day
             self.trace_strength = (self.trace_strength * decay).astype(np.float16)

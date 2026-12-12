@@ -12,7 +12,11 @@ from vel.world import VelWorld
 
 
 def small(seed=0, **kw):
-    return WorldConfig(seed=seed).replace(**{"terrain.size": 96, "species.n_init": 12, **kw})
+    # Mondo 96x96: le popolazioni animali scalano con l'area (0,14 del mondo pieno).
+    base = {"terrain.size": 96, "species.n_init": 12, "ecology.herbivore_init": 126,
+            "ecology.predator_init": 10, "ecology.herbivore_max": 560, "ecology.predator_max": 14,
+            "ecology.predator_immigration_floor": 2, "ecology.predator_immigration_n": 1}
+    return WorldConfig(seed=seed).replace(**{**base, **kw})
 
 
 def test_config_roundtrip_and_overrides():
@@ -106,6 +110,7 @@ def test_protocol_shapes_and_opaque_concepts():
     med = w.terrain_medium()
     assert med.band_absorption(0, 0).shape == (8,)
     gt = w.ground_truth()
+    assert all("referent" in v for v in gt.per_agent.values())
     assert any(rel == "yields" for _, rel, _ in gt.facts)
     r = w.step({}, {})
     assert r.tick == 1
@@ -196,3 +201,21 @@ def test_event_stream_valid_types(tmp_path):
     assert {"birth", "census", "state", "action"} <= types
     for e in evs:
         assert "t" in e and "gen" in e
+
+
+def test_oracle_population_is_sustainable_small_world():
+    """Prova di sopravvivibilita': chi conosce le risorse vere non si estingue."""
+    from vel.policy import OraclePolicy
+    w = VelWorld(small(0, **{"species.n_init": 16}))
+    h = run_policy(w, lambda sp, a: OraclePolicy(sp, w, a), 64 * 240)
+    assert h[-1]["alive"] >= 8
+    assert w.summary()["generation_max"] >= 1
+
+
+def test_predator_immigration_is_ablatable():
+    on = VelWorld(small(1, **{"ecology.predator_init": 0}))
+    off = VelWorld(small(1, **{"ecology.predator_init": 0, "ecology.predator_immigration_n": 0}))
+    for _ in range(64 * 13):
+        on.step({}, {})
+        off.step({}, {})
+    assert on.eco.pred.count > 0 and off.eco.pred.count == 0

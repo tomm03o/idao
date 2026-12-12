@@ -104,6 +104,11 @@ class EcologyConfig:
     herbivore_efficiency: float = 0.25     # energia per unità di biomassa mangiata
     herbivore_energy_cap: float = 3.2
     predator_kill_gain: float = 0.7
+    # Immigrazione dalla terraferma oltre il mare: se i predatori scendono sotto la
+    # soglia, ogni `interval` giorni ne arrivano `n` dal bordo. 0 = isola chiusa (ablazione).
+    predator_immigration_floor: int = 12
+    predator_immigration_interval_days: int = 12
+    predator_immigration_n: int = 3
     predator_scavenge_rate: float = 0.04
     predator_scavenge_efficiency: float = 0.8
     animal_lifespan_days: tuple[int, int] = (600, 900)  # erbivori, predatori

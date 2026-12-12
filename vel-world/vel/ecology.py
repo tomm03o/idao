@@ -150,6 +150,23 @@ class Ecology:
             warm > 0, warm * conc * P * (1 - P) + 0.01 * stag, warm * P)
         self.parasite = (np.clip(P + dP, 0.0, 1.0) * (stag > 0)).astype(np.float32)
 
+    def immigrate(self, day: int) -> int:
+        """Arrivo di predatori dalla terraferma quando la popolazione e' sotto soglia."""
+        c = self.cfg
+        if c.predator_immigration_n <= 0 or day % max(c.predator_immigration_interval_days, 1) != 0:
+            return 0
+        if self.pred.count >= c.predator_immigration_floor:
+            return 0
+        n = self.t.size
+        walk = np.argwhere(self.land_walkable)
+        edge = np.minimum.reduce([walk[:, 0], n - 1 - walk[:, 0], walk[:, 1], n - 1 - walk[:, 1]])
+        pool = walk[edge <= np.quantile(edge, 0.15)]
+        idx = self.rng.choice(len(pool), size=c.predator_immigration_n, replace=True)
+        ys, xs = pool[idx].T
+        ls = self.rng.integers(c.animal_lifespan_days[1] // 2, c.animal_lifespan_days[1],
+                               c.predator_immigration_n) * self.tpd
+        return self.pred.spawn(ys, xs, self.rng.uniform(1.5, 2.5, c.predator_immigration_n), ls, PRED_HP, False)
+
     # -- animali, ogni tick --------------------------------------------------
     def step_animals(self, vel_y: np.ndarray, vel_x: np.ndarray, vel_adult: np.ndarray,
                      vel_vulnerable: np.ndarray, fire: np.ndarray, tick: int,

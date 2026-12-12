@@ -41,13 +41,22 @@ pytest
 ```
 Entry point per l'harness: `vel.cli:run(spec, writer)` con `spec = {"seed", "days", "policy", "config": {chiave.puntata: valore}}`.
 
-## Stato e limiti noti (misurati, seed 3, 1200 giorni = 3,3 anni)
-- La popolazione fondatrice scriptata **si estingue in circa 2,5 anni** (24 -> 56 nati in totale, poi calo). Cause di morte a 265 giorni:
-  vecchiaia 20, freddo 14, fame 10, sale 5, predatori 5. E' il comportamento atteso di una baseline che non costruisce rifugi,
-  non coltiva e non scopre la chimica: il criterio "10 anni di vite coerenti" della fase 0 NON e' ancora soddisfatto da agenti scriptati.
-  Prossimo passo: una baseline "oracolo" che usa le leggi vere (rifugi, semina, fuoco) per dimostrare che il mondo e' sopravvivibile,
-  distinta dalla baseline cieca usata come controllo nelle metriche.
-- Ecologia animale: gli erbivori oscillano con le stagioni (200-1500), i predatori **si estinguono dopo il primo picco** (cap 100 poi crollo). Da tarare.
-- `ground_truth()` espone fatti chimici e variabili globali (maree, siccita', parassita); `item_eval`, `law_opportunity`, `utterance` con referent non ancora emessi.
-- Throughput: circa 0,11 s per giorno del mondo con 24-40 Vel, ~1000 erbivori, 100 predatori (CPU singola, 256x256).
-- Salt: i fondatori partono a meno di 14 celle da un giacimento; la baseline cieca non lo ritrova e il sale ne limita la riproduzione.
+## Stato e limiti noti (misurati, seed 3)
+Nota: un "anno del mondo" sono 4 stagioni x 30 giorni = 120 giorni (7680 tick); 10 anni = 1200 giorni.
+
+| Baseline | Risultato |
+| --- | --- |
+| `OraclePolicy` (conosce cibo, sale, acqua sicura, partner; stessi intenti e fisica) | **1289 giorni (10,7 anni): popolazione 24 -> 115, 11 generazioni, predatori 7-16, erbivori 250-470.** Morti: vecchiaia 169, freddo 67, fame 69, predatori 5. Il mondo e' sopravvivibile. |
+| `ScriptedPolicy` (solo sensi, nessuna memoria) | Si estingue in circa 2,5 anni: non costruisce rifugi, non coltiva, non ritrova il sale. E' il controllo cieco, non un test di sopravvivibilita'. |
+
+L'oracolo NON e' un controllo per le metriche di emergenza: legge le mappe vere. Serve solo a provare che il mondo non e' rotto.
+
+Calibrazioni fatte per ottenere cio' (tutte in `config.py`, ablabili): termoregolazione parziale (il corpo compensa meta' dello scarto ambientale, l'acqua raffredda), infezione del parassita ridotta,
+bite/efficienza degli erbivori, necrofagia dei predatori, immigrazione di predatori dalla terraferma quando scendono sotto 12 (`ecology.predator_immigration_n = 0` per un'isola chiusa).
+Senza immigrazione i predatori si estinguono dopo il primo picco degli erbivori.
+
+Aperto:
+- `ground_truth()`: fatti chimici, variabili globali (maree, siccita', parassita) e per agente il `referent` (concetto vero piu' saliente entro 12 celle). `item_eval`, `law_opportunity`, `item_use`, `listen_trial` non sono emessi.
+- Il costo di pensare e' sottratto cosi' come arriva da velmind; non e' ancora tarato rispetto al metabolismo.
+- Throughput: ~0,8 s per giorno del mondo con ~100 Vel, ~400 erbivori, ~12 predatori (CPU singola, decisioni ogni 4 tick).
+- Mondi piccoli (`terrain.size < 256`) richiedono di scalare a mano le popolazioni animali: vedi `small()` in `tests/test_world.py`.
