@@ -1,0 +1,198 @@
+import json
+import numpy as np
+import pytest
+
+from vel import api
+from vel.chemistry import REQUIRED_FUNCTIONS, PROPS, generate_chemistry, folk_knowledge
+from vel.config import WorldConfig
+from vel.policy import ScriptedPolicy, run_policy
+from vel.sky import Sky
+from vel.terrain import generate_terrain, CELL_NAMES
+from vel.world import VelWorld
+
+
+def small(seed=0, **kw):
+    return WorldConfig(seed=seed).replace(**{"terrain.size": 96, "species.n_init": 12, **kw})
+
+
+def test_config_roundtrip_and_overrides():
+    c = WorldConfig(seed=5)
+    assert WorldConfig.from_dict(json.loads(c.to_json())).to_dict() == c.to_dict()
+    c2 = c.replace(**{"ecology.predator_init": 0})
+    assert c2.ecology.predator_init == 0 and c.ecology.predator_init == 70
+    with pytest.raises(KeyError):
+        c.replace(**{"ecology.nope": 1})
+
+
+def test_great_tide_period_is_lcm():
+    sky = Sky(WorldConfig().time)
+    assert sky.great_tide_days == 17 * 29 == 493
+    tpd = 64
+    # La marea massima assoluta (1.0) ricorre ogni 493 giorni, non prima.
+    peaks = [d for d in range(0, 1100) if sky.tide_at(d + 0.0) > 0.999]
+    assert peaks[0] == 0 and 493 in peaks and 986 in peaks
+    assert not any(0 < d < 493 for d in peaks)
+
+
+def test_terrain_has_all_features():
+    c = WorldConfig()
+    T = generate_terrain(c.terrain, c.chemistry, np.random.default_rng(0))
+    names = {CELL_NAMES[i] for i in np.unique(T.cell)}
+    assert {"land", "rock", "sea", "river", "pond"} <= names
+    assert (T.salt_capacity > 0).sum() > 100
+    assert T.substances.shape == (8, 256, 256)
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_chemistry_guarantees(seed):
+    c = WorldConfig().chemistry
+    ch = generate_chemistry(c, np.random.default_rng(seed))
+    assert len(ch.reactions) == 40 and ch.n_base == 8
+    comp = ch.properties[ch.n_base:]
+    for fn in REQUIRED_FUNCTIONS:
+        assert comp[:, PROPS.index(fn)].max() >= 0.5
+    kn = folk_knowledge(ch, c, np.random.default_rng(seed))
+    assert len(kn) == 20 and sum(k.is_myth for k in kn) == 4
+    # ogni reazione-mito differisce davvero dalla legge vera
+    for k in kn:
+        if k.is_myth:
+            r = ch.reactions[k.rid]
+            true_fn = PROPS[int(np.argmax(ch.properties[r.product]))]
+            assert (k.claimed_needs_fire != r.needs_fire or k.claimed_temp != (r.t_min, r.t_max)
+                    or k.claimed_product_function != true_fn or {k.claimed_a, k.claimed_b} != {r.a, r.b})
+
+
+def test_same_seed_same_world_and_trajectory():
+    def run(seed):
+        w = VelWorld(small(seed))
+        run_policy(w, lambda sp, a: ScriptedPolicy(sp, a), 64 * 6)
+        return w
+    a, b, c = run(1), run(1), run(2)
+    assert a.summary() == b.summary()
+    assert np.array_equal(a.terrain.cell, b.terrain.cell)
+    assert np.array_equal(a.energy, b.energy) and np.array_equal(a.y, b.y)
+    assert not np.array_equal(a.terrain.cell, c.terrain.cell)
+
+
+def test_pairing_same_seed_different_ablation_same_terrain_and_chemistry():
+    a = VelWorld(small(3))
+    b = VelWorld(small(3, **{"ecology.predator_init": 0}))
+    assert np.array_equal(a.terrain.cell, b.terrain.cell)
+    assert [r.__dict__ for r in a.chem.reactions] == [r.__dict__ for r in b.chem.reactions]
+    assert np.array_equal(a.genome[:12], b.genome[:12])
+
+
+def test_protocol_shapes_and_opaque_concepts():
+    w = VelWorld(small(0))
+    obs = w.observe()
+    assert len(obs) == 12
+    concepts = set(w.concepts())
+    space = w.action_space()
+    assert "intent/move" in space.names()
+    for o in obs.values():
+        assert 0.0 <= o.pain and 0.0 <= o.pleasure
+        for k, v in o.intero.items():
+            assert 0.0 <= v <= 1.0, (k, v)
+        for p in o.percepts:
+            assert p.sense in api.SENSES
+            assert p.kind in concepts, p.kind
+            assert "/" in p.kind
+        for it in o.inventory:
+            assert it in concepts
+    st = w.agent_states()
+    assert set(st) == set(obs)
+    s0 = next(iter(st.values()))
+    assert len(s0.band_sensitivity) == 8 and 0 < s0.emanation_eps < 0.3
+    med = w.terrain_medium()
+    assert med.band_absorption(0, 0).shape == (8,)
+    gt = w.ground_truth()
+    assert any(rel == "yields" for _, rel, _ in gt.facts)
+    r = w.step({}, {})
+    assert r.tick == 1
+
+
+def test_thinking_cost_reduces_energy():
+    w = VelWorld(small(0))
+    aid = next(iter(w.observe()))
+    s = w.slot_of(aid)
+    e0 = float(w.energy[s])
+    w.step({}, {aid: 0.05})
+    assert w.energy[s] < e0 - 0.04
+
+
+def test_eating_conserves_biomass_and_raises_energy():
+    w = VelWorld(small(0))
+    aid = next(iter(w.observe()))
+    s = w.slot_of(aid)
+    y, x = int(w.y[s]), int(w.x[s])
+    w.eco.plants[y, x] = 2.0
+    w.energy[s] = 0.3
+    before_p, before_e = float(w.eco.plants[y, x]), float(w.energy[s])
+    w.step({aid: api.MindOutput(aid, 0, action=api.Action("intent/eat"))}, {})
+    assert w.eco.plants[y, x] < before_p
+    assert w.energy[s] > before_e
+
+
+def test_reaction_via_combine_matches_law():
+    w = VelWorld(small(0))
+    aid = next(iter(w.observe()))
+    s = w.slot_of(aid)
+    r = next(r for r in w.chem.reactions if r.layer == 1 and r.catalyst < 0 and not r.needs_fire)
+    y, x = int(w.y[s]), int(w.x[s])
+    # porta le condizioni ambientali nell'intervallo della reazione
+    w.temp_field[:] = (r.t_min + r.t_max) / 2
+    w.humidity = (r.h_min + r.h_max) / 2
+    w.climate.pressure[:] = (r.p_min + r.p_max) / 2
+    w.inventory[s, :2] = [r.a, r.b]
+    w._refresh_climate = lambda force=False: None
+    w.step({aid: api.MindOutput(aid, 0, action=api.Action("intent/combine", {"slot": 0, "slot2": 1}))}, {})
+    assert w.inventory[s, 0] == r.product and w.inventory[s, 1] == -1
+    # fuori dall'intervallo non reagisce
+    w.temp_field[:] = r.t_max + 30
+    w.inventory[s, :2] = [r.a, r.b]
+    w.step({aid: api.MindOutput(aid, 1, action=api.Action("intent/combine", {"slot": 0, "slot2": 1}))}, {})
+    assert w.inventory[s, 0] == r.a
+
+
+def test_mating_requires_mutual_proposal_and_produces_child_with_parent_link():
+    w = VelWorld(small(0))
+    adults = [s for s in np.flatnonzero(w.alive)]
+    f = next(s for s in adults if w.sex[s] == 0)
+    m = next(s for s in adults if w.sex[s] == 1)
+    w.y[m], w.x[m] = w.y[f], w.x[f]
+    w.energy[[f, m]] = 0.9
+    w.mate_cooldown[:] = 0
+    w.age[[f, m]] = 64 * 100
+    obs = w.observe()
+    fa, ma = int(w.aid[f]), int(w.aid[m])
+    ti = lambda o, other: next(i for i, (k, v) in enumerate(w._refs[o]) if k == "vel" and v == other)
+    out = {fa: api.MindOutput(fa, 0, action=api.Action("intent/mate", {"target": ti(fa, ma)})),
+           ma: api.MindOutput(ma, 0, action=api.Action("intent/mate", {"target": ti(ma, fa)}))}
+    w.step(out, {})
+    assert w.pregnant_until[f] > 0
+    n0 = w.n_alive
+    w.pregnant_until[f] = w.tick
+    w.step({}, {})
+    assert w.n_alive > n0
+    child = max(np.flatnonzero(w.alive), key=lambda s: w.aid[s])
+    assert w.parents[child][0] == fa and w.generation[child] == 1
+
+
+def test_scripted_population_survives_one_year_small_world():
+    w = VelWorld(small(0, **{"ecology.predator_init": 0}))
+    h = run_policy(w, lambda sp, a: ScriptedPolicy(sp, a), 64 * 120)
+    assert h[-1]["alive"] > 0
+    assert w.summary()["births"] > 12
+
+
+def test_event_stream_valid_types(tmp_path):
+    from vel.cli import run
+    from vel.runlog import JsonlWriter
+    with JsonlWriter(tmp_path, {"spec": {}}) as wr:
+        run({"seed": 0, "days": 20, "policy": "scripted",
+             "config": {"terrain.size": 96, "species.n_init": 12}}, wr)
+    evs = [json.loads(l) for l in open(tmp_path / "events.jsonl")]
+    types = {e["type"] for e in evs}
+    assert {"birth", "census", "state", "action"} <= types
+    for e in evs:
+        assert "t" in e and "gen" in e
