@@ -1,0 +1,260 @@
+"""Lancia i notebook dei Vel su Kaggle dalla propria macchina e ne riporta i risultati.
+
+Prerequisiti (una volta): ``pip install kaggle`` e il token API in
+``~/.kaggle/access_token`` (chmod 600) oppure in ``KAGGLE_API_TOKEN``.
+Account Kaggle con telefono verificato (serve per internet e acceleratori nei notebook).
+
+Cosa fa ``all``:
+
+1. impacchetta lo stack dal commit corrente (``git archive``: vel-world, vel-mind,
+   emergence_lab, kaggle/) in un dataset PRIVATO ``<utente>/vel-stack-code``
+   (nuova versione se esiste già) e aspetta che sia pronto;
+2. prepara il notebook del bersaglio (``notebooks/vel_<target>.ipynb``) con i
+   parametri scelti e lo spinge come kernel PRIVATO con l'acceleratore giusto
+   (``NvidiaTeslaT4`` = 2×T4; ``TpuV5E8``; ``TpuV6E8`` se disponibile);
+3. segue lo stato (intervalli crescenti fino a 5 min), poi scarica l'output in
+   ``kaggle_out/<target>/`` e stampa il riassunto (``summary.json``).
+
+Il notebook T4 può usare il priore prodotto dal notebook TPU: ``--prior-from
+<utente>/vel-tpu`` lo collega come input (``kernel_sources``).
+
+Uso::
+
+    python kaggle/kaggle_run.py all --target tpu --user <utente_kaggle>
+    python kaggle/kaggle_run.py all --target t4 --user <utente_kaggle> --prior-from <utente_kaggle>/vel-tpu
+    python kaggle/kaggle_run.py status --target tpu --user <utente_kaggle>
+    python kaggle/kaggle_run.py pull --target tpu --user <utente_kaggle>
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+ACCEL = {"t4": "NvidiaTeslaT4", "tpu": "TpuV5E8", "tpu6": "TpuV6E8"}
+NOTEBOOK = {"t4": "vel_t4x2.ipynb", "tpu": "vel_tpu_v5e8.ipynb", "tpu6": "vel_tpu_v5e8.ipynb"}
+DATASET_SLUG = "vel-stack-code"
+PACKAGES = ("vel-world", "vel-mind", "emergence_lab", "kaggle")
+
+
+def sh(cmd: list[str], check: bool = True, capture: bool = False) -> subprocess.CompletedProcess:
+    print("$ " + " ".join(cmd), flush=True)
+    r = subprocess.run(cmd, text=True, capture_output=capture)
+    if check and r.returncode != 0:
+        if capture:
+            print(r.stdout, r.stderr, sep="\n")
+        raise SystemExit(f"comando fallito ({r.returncode}): {' '.join(cmd)}")
+    return r
+
+
+def kaggle(*args: str, check: bool = True, capture: bool = True) -> subprocess.CompletedProcess:
+    exe = shutil.which("kaggle")
+    if exe is None:
+        raise SystemExit("CLI kaggle non trovata: pip install kaggle")
+    return sh([exe, *args], check=check, capture=capture)
+
+
+def detect_user(explicit: str | None) -> str:
+    if explicit:
+        return explicit
+    if os.environ.get("KAGGLE_USERNAME"):
+        return os.environ["KAGGLE_USERNAME"]
+    for args in (("datasets", "list", "--mine", "--csv"), ("kernels", "list", "--mine", "--csv")):
+        r = kaggle(*args, check=False)
+        for line in r.stdout.splitlines()[1:]:
+            ref = line.split(",")[0]
+            if "/" in ref:
+                return ref.split("/")[0]
+    raise SystemExit("utente Kaggle non determinabile: passa --user <nome> (lo vedi nell'URL del profilo)")
+
+
+# ------------------------------------------------------------------ dataset del codice
+def build_code_archive(dest: Path) -> str:
+    rev = sh(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture=True).stdout.strip()
+    dirty = sh(["git", "-C", str(REPO), "status", "--porcelain", "--", *PACKAGES], capture=True).stdout.strip()
+    if dirty:
+        print("ATTENZIONE: modifiche non committate nei pacchetti; l'archivio usa il commit HEAD", rev, flush=True)
+    dest.mkdir(parents=True, exist_ok=True)
+    tar_path = dest / "vel_stack.tar.gz"
+    sh(["git", "-C", str(REPO), "archive", "--format=tar.gz", "-o", str(tar_path), "HEAD", *PACKAGES])
+    with tarfile.open(tar_path) as t:
+        n = len(t.getnames())
+    (dest / "REVISION").write_text(rev + "\n")
+    print(f"archivio: {tar_path} ({tar_path.stat().st_size / 1e6:.2f} MB, {n} file, commit {rev})", flush=True)
+    return rev
+
+
+def push_dataset(user: str, rev: str, work: Path) -> str:
+    ref = f"{user}/{DATASET_SLUG}"
+    d = work / "dataset"
+    build_code_archive(d)
+    (d / "dataset-metadata.json").write_text(json.dumps(
+        {"title": DATASET_SLUG, "id": ref, "licenses": [{"name": "other"}]}, indent=2))
+    exists = kaggle("datasets", "status", ref, check=False).returncode == 0
+    if exists:
+        kaggle("datasets", "version", "-p", str(d), "-m", f"commit {rev}", "-q")
+    else:
+        kaggle("datasets", "create", "-p", str(d), "-q")  # privato di default
+    t0 = time.time()
+    while time.time() - t0 < 900:
+        st = kaggle("datasets", "status", ref, check=False).stdout.strip().lower()
+        if "ready" in st:
+            print(f"dataset {ref} pronto", flush=True)
+            return ref
+        if "error" in st:
+            raise SystemExit(f"dataset {ref} in errore: {st}")
+        time.sleep(15)
+    raise SystemExit(f"dataset {ref} non pronto dopo 15 min")
+
+
+# ------------------------------------------------------------------ notebook
+def prepare_notebook(target: str, params: dict, dest: Path) -> Path:
+    src = HERE / "notebooks" / NOTEBOOK[target]
+    nb = json.loads(src.read_text())
+    nb = copy.deepcopy(nb)
+    done = False
+    for cell in nb["cells"]:
+        if cell["cell_type"] == "code" and "tags" in cell.get("metadata", {}) and "parameters" in cell["metadata"]["tags"]:
+            lines = []
+            for line in "".join(cell["source"]).splitlines():
+                m = re.match(r"^([A-Z_]+)\s*=", line)
+                if m and m.group(1) in params:
+                    line = f"{m.group(1)} = {params[m.group(1)]!r}"
+                lines.append(line)
+            cell["source"] = [ln + "\n" for ln in lines]
+            done = True
+    if not done:
+        raise SystemExit(f"cella 'parameters' non trovata in {src}")
+    dest.mkdir(parents=True, exist_ok=True)
+    out = dest / NOTEBOOK[target]
+    out.write_text(json.dumps(nb, indent=1))
+    return out
+
+
+def kernel_slug(target: str) -> str:
+    return "vel-t4" if target == "t4" else "vel-tpu"
+
+
+def push_kernel(user: str, target: str, dataset: str, params: dict, prior_from: str | None, work: Path) -> str:
+    d = work / "kernel"
+    nb = prepare_notebook(target, params, d)
+    ref = f"{user}/{kernel_slug(target)}"
+    meta = {
+        "id": ref, "title": kernel_slug(target), "code_file": nb.name, "language": "python",
+        "kernel_type": "notebook", "is_private": True, "enable_gpu": target == "t4",
+        "enable_tpu": target.startswith("tpu"), "enable_internet": True,
+        "dataset_sources": [dataset], "competition_sources": [], "kernel_sources": [prior_from] if prior_from else [],
+        "model_sources": [],
+    }
+    (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=2))
+    r = kaggle("kernels", "push", "-p", str(d), "--accelerator", ACCEL[target], "-t", str(int(params["BUDGET_H"] * 3600 + 1800)),
+               check=False)
+    print(r.stdout, r.stderr, sep="\n", flush=True)
+    if r.returncode != 0 or "error" in (r.stdout + r.stderr).lower():
+        raise SystemExit("push del kernel fallito (vedi sopra). Acceleratore non disponibile per l'account? quota esaurita?")
+    return ref
+
+
+def status(ref: str) -> str:
+    r = kaggle("kernels", "status", ref, check=False)
+    txt = (r.stdout + r.stderr).strip()
+    m = re.search(r'status "?([A-Za-z_.]+)"?', txt)
+    return (m.group(1) if m else txt).lower().replace("kernelworkerstatus.", "")
+
+
+def wait(ref: str, max_h: float) -> str:
+    t0, delay = time.time(), 60.0
+    last = None
+    while time.time() - t0 < max_h * 3600:
+        s = status(ref)
+        if s != last:
+            print(f"[{time.strftime('%H:%M:%S')}] {ref}: {s}", flush=True)
+            last = s
+        if s in ("complete", "error", "cancelacknowledged", "cancelrequested"):
+            return s
+        time.sleep(delay)
+        delay = min(300.0, delay * 1.5)
+    return "timeout"
+
+
+def pull(ref: str, target: str) -> Path:
+    out = REPO / "kaggle_out" / target
+    out.mkdir(parents=True, exist_ok=True)
+    kaggle("kernels", "output", ref, "-p", str(out), "-o", capture=False, check=False)
+    summ = next(iter(sorted(out.rglob("summary.json"))), None)
+    if summ is None:
+        print(f"summary.json non trovato in {out}: guarda il log del kernel ({out}/*.log)", flush=True)
+        return out
+    s = json.loads(summ.read_text())
+    sc = s.get("selfcheck") or {}
+    print("\n=== RIASSUNTO ===")
+    print("autoverifica:", "OK" if sc.get("ok") else sc.get("problems"), "| hardware:", json.dumps(sc.get("hardware", {}))[:400])
+    if s.get("bench"):
+        for e in s["bench"].get("engines", []):
+            print("banco", e.get("base_url"), "rc", e.get("rc"))
+    if s.get("phylo"):
+        p = s["phylo"]
+        print(f"pre-addestramento: {p.get('episodes')} episodi, {p.get('agent_steps')} decisioni, valutazione {json.dumps(p.get('eval'))}")
+    for k in ("ablation", "system2"):
+        if s.get(k):
+            print(f"{k}: giorni {s[k].get('days')}, semi {s[k].get('seeds')}, rc {s[k].get('rc')}")
+            for c in s[k].get("claims") or []:
+                print("   claim:", json.dumps(c)[:300])
+    print(f"\nfile in {out}")
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="kaggle_run", description=__doc__.split("\n\n")[0])
+    ap.add_argument("cmd", choices=["all", "push", "status", "wait", "pull", "dataset"])
+    ap.add_argument("--target", choices=list(ACCEL), required=True)
+    ap.add_argument("--user", default=None)
+    ap.add_argument("--budget-h", type=float, default=None, help="default: 8.5 (TPU) / 11 (T4)")
+    ap.add_argument("--model", default=None, help="modello HF del Sistema 2 (default: Qwen3-1.7B-Base su T4, Qwen3-8B-Base su TPU)")
+    ap.add_argument("--seeds", type=int, default=None)
+    ap.add_argument("--no-llm", action="store_true", help="TPU: salta vLLM-TPU (solo CPU)")
+    ap.add_argument("--prior-from", default=None, help="kernel il cui output contiene prior.pt (es. utente/vel-tpu)")
+    a = ap.parse_args(argv)
+    user = detect_user(a.user)
+    ref = f"{user}/{kernel_slug(a.target)}"
+    if a.cmd == "status":
+        print(status(ref))
+        return 0
+    if a.cmd == "wait":
+        print(wait(ref, 13))
+        return 0
+    if a.cmd == "pull":
+        pull(ref, a.target)
+        return 0
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        rev = sh(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture=True).stdout.strip()
+        ds = push_dataset(user, rev, work)
+        if a.cmd == "dataset":
+            return 0
+        budget = a.budget_h or (11.0 if a.target == "t4" else 8.5)
+        params = {"TARGET": "t4" if a.target == "t4" else "tpu", "BUDGET_H": budget, "MODEL": a.model,
+                  "SEEDS": a.seeds or (8 if a.target == "t4" else 20), "NO_LLM": bool(a.no_llm), "REVISION": rev}
+        push_kernel(user, a.target, ds, params, a.prior_from, work)
+    if a.cmd == "push":
+        print(f"spinto {ref}: segui con `status`/`wait`, poi `pull`")
+        return 0
+    s = wait(ref, budget + 1.5)
+    print("stato finale:", s)
+    pull(ref, a.target)
+    return 0 if s == "complete" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

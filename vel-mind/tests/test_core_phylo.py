@@ -172,3 +172,28 @@ def test_flush_terminal_learns_the_last_window_after_extinction():
     for _ in range(5):
         m2.tick()
     assert m2.flush_terminal() == {}
+
+
+# ------------------------------------------------------------ fusione FedAvg (phylo parallelo)
+def test_merge_states_weighted_average_of_weights_adam_and_return_scale():
+    from velmind.phylo import _pack, _unpack, merge_states
+
+    sts = []
+    for seed in (0, 1):
+        m = CoreMind(ChoiceWorld(n=4, seed=seed), _cfg(seed=seed, train_every=8, min_train_steps=8))
+        for _ in range(17):
+            m.tick()
+        sts.append(_unpack(_pack(m.state_dict())))  # andata e ritorno come tra processi
+    out = merge_states(sts, [1.0, 3.0])
+    for n, v in out["nets"][0].items():
+        exp = 0.25 * sts[0]["nets"][0][n].astype(np.float64) + 0.75 * sts[1]["nets"][0][n].astype(np.float64)
+        assert np.allclose(v, exp, atol=1e-6), n
+    o, a0, a1 = out["opts"][0]["state"][0], sts[0]["opts"][0]["state"][0], sts[1]["opts"][0]["state"][0]
+    assert torch.allclose(o["exp_avg_sq"], 0.25 * a0["exp_avg_sq"] + 0.75 * a1["exp_avg_sq"], atol=1e-7)
+    r0, r1, r = sts[0]["ret_rms"][0], sts[1]["ret_rms"][0], out["ret_rms"][0]
+    assert r["count"] == pytest.approx(r0["count"] + r1["count"])
+    # la varianza unita include lo scarto tra le medie
+    assert r["var"] >= min(r0["var"], r1["var"]) - 1e-9
+    m2 = CoreMind(ChoiceWorld(n=4, seed=2), _cfg(seed=2))
+    m2.load(out)  # lo stato fuso si carica in una mente nuova
+    m2.tick()

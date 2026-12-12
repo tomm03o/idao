@@ -175,7 +175,10 @@ def build_advisor(a: Mapping[str, Any], world: Any, seed: int):
         elif be == "openai":
             from .backends.openai_compat import OpenAICompatBackend
 
-            backend = OpenAICompatBackend(str(a["base_url"]), str(a["model"]), api_key=a.get("api_key"))
+            # più endpoint (es. due motori vLLM, uno per GPU): ogni run usa quello del suo seme,
+            # così i run paralleli si spartiscono le GPU senza un bilanciatore davanti
+            urls = a["base_url"] if isinstance(a["base_url"], (list, tuple)) else [a["base_url"]]
+            backend = OpenAICompatBackend(str(urls[seed % len(urls)]), str(a["model"]), api_key=a.get("api_key"))
         else:
             raise ValueError(f"backend sconosciuto: {be!r} (hf_local | openai)")
         from .prompt import PromptConfig
