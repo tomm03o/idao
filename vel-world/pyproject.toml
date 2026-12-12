@@ -1,0 +1,16 @@
+[project]
+name = "vel-world"
+version = "0.1.0"
+description = "Simulatore del mondo e dei corpi dei Vel (fase 0)"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["vel"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
