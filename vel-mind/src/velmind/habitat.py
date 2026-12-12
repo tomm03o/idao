@@ -23,7 +23,8 @@ emergence_lab puntava a ``da_concordare.habitat:run``)::
   "base_url": "http://localhost:8000", "model": "..."}``. Con un advisor ``mind.advice``
   è forzato a vero; l'ablazione è ``mind.advice_control`` = ``zeroed`` | ``permuted``;
 * ``mind.drives``: pulsioni innate di riproduzione e cura (accese di default nel mondo Vel,
-  ``null`` = ablazione); ``mind.prior``: checkpoint del priore di specie (``velmind.phylo``);
+  ``null`` = ablazione); ``mind.kin_weight``: fitness inclusiva (0,5 nel mondo Vel, 0 = ablazione);
+  ``mind.prior``: checkpoint del priore di specie (``velmind.phylo``);
 * ``init_from`` / ``checkpoint_out``: carica / salva i pesi del nucleo (continuazione
   di un run su RTX, trasferimento tra condizioni);
 * ``progress_every``: tick tra due righe di avanzamento su stderr (0 = silenzio).
@@ -215,9 +216,10 @@ def build(spec: Mapping[str, Any], writer=None) -> tuple[Any, CoreMind, int]:
         n = int(world.n)
         fcfg = _merge_dc(FieldConfig(trace_grid=(n, n), alpha=VEL_ALPHA, seed=seed), field_over)
         channel = FieldChannel(fcfg, world.terrain_medium())
-        # pulsioni innate accese: senza, la ricompensa non contiene la riproduzione (core/drives.py)
+        # pulsioni innate accese: senza, la ricompensa non contiene la riproduzione (core/drives.py);
+        # fitness inclusiva 0,5: senza, l'apprendimento impara a ferire i conspecifici (CoreConfig.kin_weight)
         base = CoreConfig(seed=seed, share="lineage", self_pred_key="energy",
-                          train_every=int(wcfg.time.ticks_per_day), drives=DriveConfig())
+                          train_every=int(wcfg.time.ticks_per_day), drives=DriveConfig(), kin_weight=0.5)
         ticks = int(spec.get("days", 120)) * int(wcfg.time.ticks_per_day)
 
         def gen_of(aid: int, _w=world) -> int:

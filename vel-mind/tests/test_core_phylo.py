@@ -197,3 +197,55 @@ def test_merge_states_weighted_average_of_weights_adam_and_return_scale():
     m2 = CoreMind(ChoiceWorld(n=4, seed=2), _cfg(seed=2))
     m2.load(out)  # lo stato fuso si carica in una mente nuova
     m2.tick()
+
+
+# ------------------------------------------------------------ fitness inclusiva
+class KinWorld(ChoiceWorld):
+    """Dolore fisso per agente (0,1·i), lignaggio i % 2; un agente muore al tick ``kill_at``."""
+
+    def __init__(self, n=4, kill_at=None):
+        super().__init__(n=n, seed=0)
+        self.kill_at = kill_at
+        self.dead = set()
+
+    def agent_states(self):
+        return {i: AgentState(i, float(i), 0.0, lineage=i % 2) for i in range(self.n) if i not in self.dead}
+
+    def observe(self):
+        return {i: Observation(i, self.tick, intero={"energy": 0.5}, pain=0.1 * i,
+                               percepts=[Percept("chem", "cue/a", 1.0, 0.0, 1.0)])
+                for i in range(self.n) if i not in self.dead}
+
+    def step(self, outputs, thinking_cost):
+        self.tick += 1
+        deaths = []
+        if self.kill_at is not None and self.tick == self.kill_at:
+            deaths = [3]
+            self.dead.add(3)
+        return StepResult(self.tick, deaths=deaths)
+
+
+def test_kin_weight_adds_mean_reward_of_same_lineage_others_and_kin_death_cost():
+    from velmind.core.ppo import PPOConfig
+
+    cfg = dict(train_every=64, min_train_steps=10**9, act_every=1, ppo=PPOConfig(gamma=0.9, death_pain=1.0))
+    m = CoreMind(KinWorld(n=4), _cfg(kin_weight=0.5, **cfg))
+    for _ in range(3):
+        m.tick()
+    ro = m.rollouts[0]
+    first = {aid: ro.reward[lst[0]] for aid, lst in ro.where.items()}
+    # agente 0 (lignaggio 0, compagno = agente 2 con dolore 0,2): -0 + 0,5·(-0,2)
+    assert first[0] == pytest.approx(-0.1)
+    assert first[1] == pytest.approx(-0.1 + 0.5 * -0.3)
+    assert first[2] == pytest.approx(-0.2 + 0.5 * -0.0)
+    # la morte del 3 (lignaggio 1) costa al solo consanguineo vivo (1) 0,5 × valore della morte
+    m2 = CoreMind(KinWorld(n=4, kill_at=2), _cfg(kin_weight=0.5, **cfg))
+    for _ in range(4):
+        m2.tick()
+    ro2 = m2.rollouts[0]
+    r1 = [ro2.reward[k] for k in ro2.where[1] if k in ro2.reward]
+    r0 = [ro2.reward[k] for k in ro2.where[0] if k in ro2.reward]
+    dv = m2.cfg.ppo.death_value
+    # nel passo successivo alla morte il consanguineo non c'è più: niente media, solo il costo
+    assert min(r1) == pytest.approx(-0.1 + 0.5 * dv, abs=1e-6)
+    assert min(r0) > -1.0  # il lignaggio 0 non paga la morte del lignaggio 1

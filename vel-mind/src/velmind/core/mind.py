@@ -109,6 +109,14 @@ class CoreConfig:
     # Pulsioni innate (core/drives.py): piacere di concepimento, nascita e cura letto
     # dall'interocezione. ``None`` = ablazione (solo omeostasi del mondo).
     drives: DriveConfig | None = None
+    # Fitness inclusiva (Hamilton): alla ricompensa di ciascuno si somma ``kin_weight`` × la
+    # ricompensa media degli altri vivi del suo lignaggio, e la morte di un consanguineo
+    # costa ai vivi del lignaggio ``kin_weight`` × il valore della morte (diviso tra loro).
+    # Misurato: con la sola ricompensa individuale il pre-addestramento impara a ferire i
+    # conspecifici (morti per violenza 35 → 76 su 10 episodi contro 17 → 15 a pesi fermi)
+    # perché il dolore della vittima non entra nella ricompensa di chi colpisce. È il
+    # problema che in natura risolve la selezione di parentela; 0,5 = parentela tra fratelli.
+    kin_weight: float = 0.0
     prior: str | None = None
     prior_reset_comm: bool = True  # la lingua non si eredita dal pre-addestramento: riparte da zero
     prior_optim: bool = False  # eredita anche i momenti di Adam del priore
@@ -143,6 +151,7 @@ class _RT:
     heard: list = field(default_factory=list)  # ultimo segnale ascoltato tra due decisioni
     repro: float | None = None  # ultimo valore interocettivo di riproduzione (pulsioni)
     target_stage: str | None = None  # stadio dell'entità bersaglio dell'azione in corso
+    lin: int = 0  # lignaggio (per la fitness inclusiva, indipendente da ``share``)
 
 
 @dataclass
@@ -251,10 +260,25 @@ class CoreMind:
         self.enc.load_state_dict(d["encoder"])
         self._prior = {"net": nets[k], "opt": d.get("opts", {}).get(k), "rms": d.get("ret_rms", {}).get(k)}
 
+    def _kin_term(self, base: Mapping[int, float], alive: Mapping[int, AgentState]) -> dict[int, float]:
+        """``kin_weight`` × media della ricompensa degli ALTRI vivi dello stesso lignaggio."""
+        tot: dict[int, tuple[float, int]] = {}
+        for i, v in base.items():
+            L = int(alive[i].lineage)
+            s_, n_ = tot.get(L, (0.0, 0))
+            tot[L] = (s_ + v, n_ + 1)
+        out: dict[int, float] = {}
+        for i, v in base.items():
+            s_, n_ = tot[int(alive[i].lineage)]
+            if n_ > 1:
+                out[i] = self.cfg.kin_weight * (s_ - v) / (n_ - 1)
+        return out
+
     def _ensure(self, st: AgentState, tick: int) -> _RT:
         r = self.rt.get(st.agent_id)
         if r is None:
-            r = _RT(st.agent_id, self.key_of(st), tick, np.zeros(self.cfg.net.d_hidden, np.float32), CogMap(self.cfg.cogmap_cfg))
+            r = _RT(st.agent_id, self.key_of(st), tick, np.zeros(self.cfg.net.d_hidden, np.float32), CogMap(self.cfg.cogmap_cfg),
+                    lin=int(st.lineage))
             self.rt[st.agent_id] = r
             self.net(r.key)
         return r
@@ -295,6 +319,8 @@ class CoreMind:
         g = c.ppo.gamma
         sleeping = c.learn and tick > 0 and tick % c.train_every == 0
         ids: list[int] = []
+        # ricompensa individuale del tick appena trascorso (omeostasi + pulsioni innate)
+        base: dict[int, float] = {}
         for i in ids_all:
             r = self._ensure(alive[i], tick)
             o = obs[i]
@@ -303,8 +329,13 @@ class CoreMind:
                 innate, r.repro, dev = drive_reward(c.drives, r.repro, o, r.target_stage)
                 for k, v in dev.items():
                     self.stats.drives[k] = self.stats.drives.get(k, 0.0) + v
+            base[i] = float(o.pleasure) - float(o.pain) + innate
+        kin = self._kin_term(base, alive) if c.kin_weight else {}
+        for i in ids_all:
+            r = self.rt[i]
+            o = obs[i]
             if r.acted:  # ricompensa del tick appena trascorso, nella decisione in corso
-                r.r_acc += (g ** r.r_k) * (float(o.pleasure) - float(o.pain) + innate)
+                r.r_acc += (g ** r.r_k) * (base[i] + kin.get(i, 0.0))
                 r.r_k += 1
             if r.pred is not None:
                 self._emit_self_pred(i, r, o)
@@ -374,6 +405,12 @@ class CoreMind:
             r = self.rt.pop(int(d), None)
             if r is not None and r.acted:
                 self.rollouts[r.key].set_outcome(int(d), r.r_acc + (g ** (r.r_k + 1)) * c.ppo.death_value, True)
+            if r is not None and c.kin_weight:
+                # fitness inclusiva: la morte di un consanguineo pesa sui vivi del lignaggio
+                kin_alive = [q for q in self.rt.values() if q.lin == r.lin]
+                for q in kin_alive:
+                    if q.acted:
+                        q.r_acc += (g ** q.r_k) * c.kin_weight * c.ppo.death_value / len(kin_alive)
         self.stats.ticks += 1
         return res
 

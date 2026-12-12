@@ -148,7 +148,7 @@ def test_log_prob_matches_sampling_distribution():
     li = torch.log_softmax(out["intent_logits"], -1)[0, gather]
     la = torch.log_softmax(net.arg_logits(out["z"], out["ptok"], t["target_mask"], torch.tensor([gather]))[j], -1)[0, 1]
     lg = torch.nn.functional.logsigmoid(-net.speech(out["z"])[0])[0]
-    assert float(lp) == pytest.approx(float(li + la + lg), abs=1e-5)
+    assert float(lp.detach()) == pytest.approx(float((li + la + lg).detach()), abs=1e-5)
 
 
 def test_signalling_and_gate_information():

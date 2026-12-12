@@ -205,10 +205,15 @@ def cmd_selfcheck(a: argparse.Namespace) -> int:
           "disk_tmp_gb": round(shutil.disk_usage("/tmp").free / 1e9, 1), "root": str(ROOT)}
     log(f"hardware: {json.dumps(hw)}")
     problems: list[str] = []
+    # l'hardware sbagliato blocca solo le fasi che ne hanno bisogno (serve fallisce da sé): le
+    # fasi su CPU restano utili, e un nome di dispositivo diverso non deve fermare il notebook
+    warnings: list[str] = []
     if a.target == "t4" and len(hw["gpus"]) < 2:
-        problems.append(f"attese 2 GPU T4, trovate {len(hw['gpus'])}: acceleratore 'GPU T4 x2' non attivo?")
+        warnings.append(f"attese 2 GPU T4, trovate {len(hw['gpus'])}: acceleratore 'GPU T4 x2' non attivo?")
     if a.target == "tpu" and hw["tpu"]["n"] == 0:
-        problems.append("nessun dispositivo TPU in /dev/accel* o /dev/vfio: acceleratore TPU non attivo?")
+        warnings.append("nessun dispositivo TPU in /dev/accel* o /dev/vfio: acceleratore TPU non attivo?")
+    for w_ in warnings:
+        log("AVVISO: " + w_)
     # --- installazione dello stack (torch del sistema; CPU wheel se manca)
     try:
         import torch  # noqa: F401
@@ -255,7 +260,7 @@ def cmd_selfcheck(a: argparse.Namespace) -> int:
             s_per_day = json.loads(line[6:])
     if not s_per_day:
         problems.append("micro-benchmark fallito: " + out.stderr[-800:])
-    rep = {"ok": not problems, "problems": problems, "hardware": hw, "torch": torch_v,
+    rep = {"ok": not problems, "problems": problems, "warnings": warnings, "hardware": hw, "torch": torch_v,
            "tests": {"core": rc_core, "world": rc_world}, "s_per_world_day": s_per_day,
            "elapsed_s": round(time.time() - t0, 1)}
     jdump("selfcheck.json", rep)
@@ -333,7 +338,7 @@ def cmd_serve(a: argparse.Namespace) -> int:
             # per modelli che stanno su una T4 in fp16 (≤ ~4B) due motori indipendenti evitano NCCL su PCIe
             mode = "dp" if (_model_size_b(model) <= 4.0 and "awq" not in model.lower()) else "tp"
         common = ["--dtype", "half", "--max-model-len", str(a.max_model_len), "--gpu-memory-utilization", str(a.gpu_util),
-                  "--max-num-seqs", str(a.max_num_seqs), "--enable-prefix-caching", "--disable-log-requests"]
+                  "--max-num-seqs", str(a.max_num_seqs)]  # prefix cache: attiva di default nel motore V1
         if "awq" in model.lower():
             common += ["--quantization", "awq"]
         if mode == "dp":
@@ -525,6 +530,7 @@ def cmd_ablation(a: argparse.Namespace) -> int:
             "core": {},
             "no_prior": {"params": {"mind": {"prior": None}}},
             "no_drives": {"params": {"mind": {"drives": None}}},
+            "no_kin": {"params": {"mind": {"kin_weight": 0.0}}},
             "silent": {"params": {"mind": {"channel_control": "silent"}}},
             "scrambled": {"params": {"mind": {"channel_control": "scrambled"}}},
             "frozen": {"params": {"mind": {"learn": False}}},
@@ -533,11 +539,14 @@ def cmd_ablation(a: argparse.Namespace) -> int:
                        "condition": "core", "ablations": ["no_prior"]})
     else:
         conds = {"core": {}, "no_drives": {"params": {"mind": {"drives": None}}},
+                 "no_kin": {"params": {"mind": {"kin_weight": 0.0}}},
                  "silent": {"params": {"mind": {"channel_control": "silent"}}},
                  "scrambled": {"params": {"mind": {"channel_control": "scrambled"}}},
                  "frozen": {"params": {"mind": {"learn": False}}}}
     claims += [
         {"name": "le pulsioni innate fanno nascere figli", "metric": "viab.births_per_death", "condition": "core", "ablations": ["no_drives"]},
+        {"name": "la fitness inclusiva riduce la violenza tra conspecifici", "metric": "viab.cause_share.violence",
+         "condition": "core", "ablations": ["no_kin"]},
         {"name": "il sonno (PPO) migliora la sopravvivenza", "metric": "viab.n_alive_mean", "condition": "core", "ablations": ["frozen"]},
         {"name": "il campo e' un canale causale", "metric": "lang.cic", "condition": "core", "ablations": ["silent", "scrambled"]},
     ]
