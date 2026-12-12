@@ -19,8 +19,10 @@ ESATTI (distribuzione della policy dell'ascoltatore, non campioni),
 """
 from __future__ import annotations
 
+import copy
 import io
 import math
+import os
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Mapping, Protocol, Sequence
@@ -44,10 +46,11 @@ from ..schema import (
     World,
 )
 from .cogmap import CogMap, CogMapConfig
+from .drives import DriveConfig, drive_reward
 from .encoding import EncodedBatch, EncoderConfig, ObsEncoder
-from .iterated import IteratedConfig, transmit
+from .iterated import IteratedConfig, reset_comm, transmit
 from .net import CoreNet, NetConfig, load_state_dict_numpy, state_dict_numpy
-from .ppo import PPOConfig, PPOTrainer, Rollout, StepRows
+from .ppo import PPOConfig, PPOTrainer, Rollout, RunningMeanStd, StepRows
 
 CHANNEL_CONTROLS = ("none", "silent", "random_speaker", "scrambled")
 # Ablazioni del Sistema 2 (stesso costo di pensiero in tutte): "zeroed" = il nucleo non
@@ -99,6 +102,16 @@ class CoreConfig:
     log_utterances: bool = True
     torch_threads: int = 1
     iterated: IteratedConfig | None = None  # apprendimento iterato degli organi della comunicazione
+    # Priore di specie (pre-addestramento filogenetico, ``velmind.phylo``): checkpoint con
+    # UNA rete (share="species") da cui nasce ogni rete nuova, di qualunque lignaggio.
+    # È l'analogo dell'evoluzione: la sopravvivenza si impara su molte generazioni e molti
+    # mondi, non in una vita sola (misurato: in una vita il nucleo non batte i pesi congelati).
+    # Pulsioni innate (core/drives.py): piacere di concepimento, nascita e cura letto
+    # dall'interocezione. ``None`` = ablazione (solo omeostasi del mondo).
+    drives: DriveConfig | None = None
+    prior: str | None = None
+    prior_reset_comm: bool = True  # la lingua non si eredita dal pre-addestramento: riparte da zero
+    prior_optim: bool = False  # eredita anche i momenti di Adam del priore
 
     def __post_init__(self) -> None:
         if self.channel_control not in CHANNEL_CONTROLS:
@@ -128,6 +141,8 @@ class _RT:
     r_acc: float = 0.0  # ritorno scontato dalla decisione in corso
     r_k: int = 0  # tick trascorsi dalla decisione in corso
     heard: list = field(default_factory=list)  # ultimo segnale ascoltato tra due decisioni
+    repro: float | None = None  # ultimo valore interocettivo di riproduzione (pulsioni)
+    target_stage: str | None = None  # stadio dell'entità bersaglio dell'azione in corso
 
 
 @dataclass
@@ -141,6 +156,7 @@ class CoreStats:
     train_s: float = 0.0
     world_s: float = 0.0
     last_train: dict[str, float] = field(default_factory=dict)
+    drives: dict[str, float] = field(default_factory=dict)  # eventi delle pulsioni innate (conteggi)
 
     def summary(self) -> dict[str, Any]:
         t = max(1, self.ticks)
@@ -154,6 +170,7 @@ class CoreStats:
             "train_s_total": self.train_s,
             "world_ms_per_tick": 1e3 * self.world_s / t,
             "last_train": dict(self.last_train),
+            "drives": dict(self.drives),
         }
 
 
@@ -193,8 +210,9 @@ class CoreMind:
         self._nil_gen: dict[int, int] = {}
         self._ctx_seq = 0
         self._intent_names = self.space.names()
-        if not c.net.speak and not c.net.listen:
-            pass
+        self._prior: dict[str, Any] | None = None
+        if c.prior:
+            self._load_prior(c.prior)
 
     # ------------------------------------------------------------ reti
     def key_of(self, st: AgentState) -> int:
@@ -206,11 +224,32 @@ class CoreMind:
             with torch.random.fork_rng(devices=[]):  # init deterministica senza toccare lo stato globale
                 torch.manual_seed((self.cfg.seed * 1_000_003 + 7_919 * (key + 1)) & 0x7FFFFFFF)
                 n = CoreNet(self.enc, self.cfg.net)
+            pr = self._prior
+            if pr is not None:
+                load_state_dict_numpy(n, pr["net"])
+                if self.cfg.prior_reset_comm:
+                    reset_comm(n, (self.cfg.seed * 1_000_003 + 15_485_863 * (key + 1)) & 0x7FFFFFFF)
+                if pr["rms"] is not None and key not in self.trainer.ret_rms:
+                    r = RunningMeanStd()
+                    r.load(pr["rms"])
+                    self.trainer.ret_rms[key] = r
             n.eval()
             self.nets[key] = n
             self.opts[key] = torch.optim.Adam(n.parameters(), lr=self.cfg.ppo.lr, eps=self.cfg.ppo.adam_eps)
+            if pr is not None and pr["opt"] is not None and self.cfg.prior_optim and not self.cfg.prior_reset_comm:
+                self.opts[key].load_state_dict(pr["opt"])
             self.rollouts[key] = Rollout()
         return n
+
+    def _load_prior(self, path: str) -> None:
+        d = torch.load(path, weights_only=False)
+        nets = d["nets"]
+        if len(nets) != 1:
+            raise ValueError(f"il priore deve avere una sola rete (share='species'), ne ha {len(nets)}: {path}")
+        k = next(iter(nets))
+        # il registro dei concetti decide quale slot vede quale concetto: deve essere quello del priore
+        self.enc.load_state_dict(d["encoder"])
+        self._prior = {"net": nets[k], "opt": d.get("opts", {}).get(k), "rms": d.get("ret_rms", {}).get(k)}
 
     def _ensure(self, st: AgentState, tick: int) -> _RT:
         r = self.rt.get(st.agent_id)
@@ -259,8 +298,13 @@ class CoreMind:
         for i in ids_all:
             r = self._ensure(alive[i], tick)
             o = obs[i]
+            innate = 0.0
+            if c.drives is not None:
+                innate, r.repro, dev = drive_reward(c.drives, r.repro, o, r.target_stage)
+                for k, v in dev.items():
+                    self.stats.drives[k] = self.stats.drives.get(k, 0.0) + v
             if r.acted:  # ricompensa del tick appena trascorso, nella decisione in corso
-                r.r_acc += (g ** r.r_k) * (float(o.pleasure) - float(o.pain))
+                r.r_acc += (g ** r.r_k) * (float(o.pleasure) - float(o.pain) + innate)
                 r.r_k += 1
             if r.pred is not None:
                 self._emit_self_pred(i, r, o)
@@ -384,10 +428,16 @@ class CoreMind:
             rt.acted = c.learn
             ii = int(intent[r_])
             args: dict[str, Any] = {}
+            rt.target_stage = None
             for pname, j in net.param_order[ii]:
                 hs = net.heads_spec[j]
                 v = int(params[r_, j])
                 args[pname] = hs.options[v] if hs.kind == "concept" else v
+                if hs.kind == "percept":
+                    ps = obs[aid].percepts
+                    if 0 <= v < len(ps) and ps[v].attrs:
+                        st_ = ps[v].attrs.get("stage")
+                        rt.target_stage = str(st_) if st_ is not None else None
             a = Action(names[ii], args)
             rt.last_action = a
             if c.cogmap:
@@ -422,7 +472,8 @@ class CoreMind:
         self.stats.trains += 1
         nil = c.iterated is not None and (c.net.speak or c.net.listen) and self.stats.trains % c.iterated.period == 0
         for key, ro in self.rollouts.items():
-            if ro.n_steps() >= c.min_train_steps:
+            # un lignaggio senza vivi ha solo esperienza terminale (la più informativa: le morti)
+            if ro.n_steps() >= c.min_train_steps or (key not in groups and ro.n_steps() > 0):
                 st = self.trainer.update(self.nets[key], self.opts[key], ro, boot.get(key, {}), key)
                 for k, v in st.items():
                     agg.setdefault(k, []).append(v)
@@ -434,7 +485,10 @@ class CoreMind:
                     # i moduli nuovi non sono nell'ottimizzatore: lo si ricostruisce
                     self.opts[key] = torch.optim.Adam(self.nets[key].parameters(), lr=c.ppo.lr, eps=c.ppo.adam_eps)
                     self.nets[key].eval()
-            ro.clear()
+                ro.clear()
+            # sotto la soglia l'esperienza NON si butta (bug misurato: con lignaggi piccoli
+            # ogni finestra veniva scartata e l'apprendimento si fermava del tutto); resta
+            # on-policy perché la rete non è cambiata, e la sequenza prosegue nella finestra dopo
         self.stats.train_s += time.perf_counter() - t0
         self.stats.last_train = {k: float(np.mean(v)) for k, v in agg.items()}
 
@@ -549,25 +603,43 @@ class CoreMind:
             },
         }
 
-    def save(self, path: str) -> None:
-        torch.save({
+    def flush_terminal(self) -> dict[str, float]:
+        """Fine episodio per estinzione: addestra sull'esperienza rimasta, tutta terminale
+        (nessun bootstrap serve). Con agenti ancora vivi (troncamento) non fa nulla: senza
+        l'osservazione corrente il bootstrap non è calcolabile e la finestra si scarta."""
+        if not self.cfg.learn or self.rt:
+            return {}
+        agg: dict[str, list[float]] = {}
+        for key, ro in self.rollouts.items():
+            if ro.n_steps() > 0:
+                for k, v in self.trainer.update(self.nets[key], self.opts[key], ro, {}, key).items():
+                    agg.setdefault(k, []).append(v)
+                self.nets[key].eval()
+            ro.clear()
+        return {k: float(np.mean(v)) for k, v in agg.items()}
+
+    def state_dict(self) -> dict[str, Any]:
+        return {
             "cfg": _jsonable(asdict(self.cfg)),
             "encoder": self.enc.state_dict(),
             "nets": {k: state_dict_numpy(n) for k, n in self.nets.items()},
-            "opts": {k: o.state_dict() for k, o in self.opts.items()},
+            "opts": {k: copy.deepcopy(o.state_dict()) for k, o in self.opts.items()},
             "ret_rms": {k: v.state() for k, v in self.trainer.ret_rms.items()},
-        }, path)
+        }
 
-    def load(self, path: str, load_optim: bool = True) -> None:
-        d = torch.load(path, weights_only=False)
+    def save(self, path: str) -> None:
+        tmp = f"{path}.tmp"
+        torch.save(self.state_dict(), tmp)
+        os.replace(tmp, path)
+
+    def load(self, path: str | Mapping[str, Any], load_optim: bool = True) -> None:
+        d = torch.load(path, weights_only=False) if isinstance(path, (str, os.PathLike)) else path
         self.enc.load_state_dict(d["encoder"])
         for k, sd in d["nets"].items():
             load_state_dict_numpy(self.net(int(k)), sd)
             if load_optim and k in d["opts"]:
                 self.opts[int(k)].load_state_dict(d["opts"][k])
         for k, v in d.get("ret_rms", {}).items():
-            from .ppo import RunningMeanStd
-
             r = RunningMeanStd()
             r.load(v)
             self.trainer.ret_rms[k] = r

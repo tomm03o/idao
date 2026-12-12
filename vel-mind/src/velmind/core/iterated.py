@@ -55,6 +55,21 @@ def _comm_modules(net: CoreNet) -> list[torch.nn.Module]:
     return [net.say_gate, net.say_mu, net.listen, net.h_meta]
 
 
+def reset_comm(net: CoreNet, seed: int) -> None:
+    """Reinizializza in place gli organi della comunicazione (parola, ascolto, metadati del
+    segnale) con un seme esplicito, senza toccare lo stato globale di torch. Usato dalla
+    trasmissione generazionale e dal priore di specie con ``prior_reset_comm``: il corpo
+    eredita la sopravvivenza, la lingua riparte da zero. I parametri nuovi non sono
+    nell'ottimizzatore: chi chiama deve ricostruirlo."""
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(int(seed) & 0x7FFFFFFF)
+        d = net.cfg.d_model
+        net.say_gate = _ortho(torch.nn.Linear(d, 1), 0.01)
+        net.say_mu = _ortho(torch.nn.Linear(d, net.cfg.say_frames * 32), 0.01)
+        net.listen = ListenHead(d, net.enc_cfg.max_frames)
+        net.h_meta = _ortho(torch.nn.Linear(net.h_meta.in_features, d))
+
+
 def _sample(ro: Rollout, n: int, rng: np.random.Generator) -> tuple[EncodedBatch, np.ndarray] | None:
     keys = [(s, r) for s, st in enumerate(ro.steps) for r in range(len(st.obs))]
     if not keys:
@@ -83,13 +98,7 @@ def transmit(net: CoreNet, ro: Rollout, cfg: IteratedConfig, generation: int) ->
         heard = t["h_mask"].any(-1)
         lp_int_t = F.log_softmax(out["intent_logits"], -1)
     # 1) nuovi organi (seme della generazione: inizializzazione riproducibile)
-    with torch.random.fork_rng(devices=[]):
-        torch.manual_seed((cfg.seed * 1_000_003 + 104_729 * (generation + 1)) & 0x7FFFFFFF)
-        d = net.cfg.d_model
-        net.say_gate = _ortho(torch.nn.Linear(d, 1), 0.01)
-        net.say_mu = _ortho(torch.nn.Linear(d, net.cfg.say_frames * 32), 0.01)
-        net.listen = ListenHead(d, net.enc_cfg.max_frames)
-        net.h_meta = _ortho(torch.nn.Linear(net.h_meta.in_features, d))
+    reset_comm(net, (cfg.seed * 1_000_003 + 104_729 * (generation + 1)) & 0x7FFFFFFF)
     stats: dict[str, float] = {"nil_samples": float(N)}
     # 2) il parlante imita (solo le teste di parola si muovono)
     z = out["z"].detach()

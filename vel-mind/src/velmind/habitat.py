@@ -22,6 +22,8 @@ emergence_lab puntava a ``da_concordare.habitat:run``)::
   "max_batch": 16, "k_min": 8, "k_max": 32}`` / ``{"kind": "llm", "backend": "openai",
   "base_url": "http://localhost:8000", "model": "..."}``. Con un advisor ``mind.advice``
   è forzato a vero; l'ablazione è ``mind.advice_control`` = ``zeroed`` | ``permuted``;
+* ``mind.drives``: pulsioni innate di riproduzione e cura (accese di default nel mondo Vel,
+  ``null`` = ablazione); ``mind.prior``: checkpoint del priore di specie (``velmind.phylo``);
 * ``init_from`` / ``checkpoint_out``: carica / salva i pesi del nucleo (continuazione
   di un run su RTX, trasferimento tra condizioni);
 * ``progress_every``: tick tra due righe di avanzamento su stderr (0 = silenzio).
@@ -43,6 +45,7 @@ import numpy as np
 
 from .core.mind import CoreConfig, CoreMind
 from .core.cogmap import CogMapConfig
+from .core.drives import DriveConfig
 from .field import FieldChannel, FieldConfig
 from .toyworld import CoordinationWorld, ToyConfig
 
@@ -50,10 +53,22 @@ TOY_ALPHA = 2e-4  # metabolismo 0,002/tick: piena potenza (||x||²≈6) ≈ 0,6 
 VEL_ALPHA = 5e-5  # metabolismo ~5e-4/tick in vel-world
 
 
+def _optional_dc(name: str) -> Any:
+    """Campi opzionali di ``CoreConfig`` (default ``None``) accendibili da un dizionario."""
+    if name == "iterated":
+        from .core.iterated import IteratedConfig
+
+        return IteratedConfig()
+    if name == "drives":
+        from .core.drives import DriveConfig
+
+        return DriveConfig()
+    return None
+
+
 def _merge_dc(obj: Any, over: Mapping[str, Any]) -> Any:
-    if obj is None and isinstance(over, Mapping):  # campo opzionale (es. ``iterated``) acceso dallo spec
-        raise TypeError("campo opzionale nullo")
-    """Override ricorsivo di dataclass annidate (chiavi sconosciute = errore)."""
+    """Override ricorsivo di dataclass annidate (chiavi sconosciute = errore; un campo
+    opzionale nullo si accende con un dizionario, si spegne con ``None``)."""
     if not over:
         return obj
     fields = {f.name: f for f in dataclasses.fields(obj)}
@@ -62,10 +77,8 @@ def _merge_dc(obj: Any, over: Mapping[str, Any]) -> Any:
         if k not in fields:
             raise KeyError(f"{type(obj).__name__} non ha il campo {k!r}")
         cur = getattr(obj, k)
-        if cur is None and k == "iterated" and isinstance(v, Mapping):
-            from .core.iterated import IteratedConfig
-
-            kw[k] = _merge_dc(IteratedConfig(), v)
+        if cur is None and isinstance(v, Mapping) and _optional_dc(k) is not None:
+            kw[k] = _merge_dc(_optional_dc(k), v)
         elif dataclasses.is_dataclass(cur) and isinstance(v, Mapping):
             kw[k] = _merge_dc(cur, v)
         elif isinstance(cur, tuple) and isinstance(v, list):
@@ -199,8 +212,9 @@ def build(spec: Mapping[str, Any], writer=None) -> tuple[Any, CoreMind, int]:
         n = int(world.n)
         fcfg = _merge_dc(FieldConfig(trace_grid=(n, n), alpha=VEL_ALPHA, seed=seed), field_over)
         channel = FieldChannel(fcfg, world.terrain_medium())
+        # pulsioni innate accese: senza, la ricompensa non contiene la riproduzione (core/drives.py)
         base = CoreConfig(seed=seed, share="lineage", self_pred_key="energy",
-                          train_every=int(wcfg.time.ticks_per_day))
+                          train_every=int(wcfg.time.ticks_per_day), drives=DriveConfig())
         ticks = int(spec.get("days", 120)) * int(wcfg.time.ticks_per_day)
 
         def gen_of(aid: int, _w=world) -> int:
