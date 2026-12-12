@@ -150,9 +150,15 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     seeds = list(range(a.seed0, a.seed0 + a.seeds))
     jobs = [(s, a.days, 0) for s in seeds] + [(s, a.days, 10 ** 6) for s in seeds]
+    cache = out / "ref_cache"
+    cache.mkdir(exist_ok=True)
+    path = lambda j: cache / f"seed{j[0]}_days{j[1]}_off{j[2]}.json"  # noqa: E731
+    todo = [j for j in jobs if not path(j).exists()]
     import multiprocessing as mp
     with ProcessPoolExecutor(a.workers, mp_context=mp.get_context("spawn")) as ex:
-        res = list(ex.map(_ref_run, jobs))
+        for j, r in zip(todo, ex.map(_ref_run, todo)):
+            path(j).write_text(json.dumps(r))
+    res = [json.loads(path(j).read_text()) for j in jobs]
     ref, alt = res[:len(seeds)], res[len(seeds):]
     jx = _jax_runs(seeds, a.days)
     cmp_ = compare(ref, alt, jx, a.days)
