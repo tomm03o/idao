@@ -20,6 +20,7 @@ from vel.config import WorldConfig
 from vel.terrain import CAVE, LAND, ROCK
 from vel.world import VelWorld
 
+from . import info
 from .state import AnimalState, State, VelState
 
 
@@ -44,6 +45,7 @@ class Statics:
     weather_w: jax.Array        # f32 (days, 8) pesi AR(1) del meteo, giorno per giorno
     drought_phase: jax.Array    # f32 scalare (segreto)
     immigration_pool: jax.Array  # bool (n, n): bordo da cui arrivano i predatori
+    cache_cells: jax.Array       # bool (n, n): celle dove possono comparire i depositi (terra, roccia)
     founder_lineages: jax.Array  # int32 scalare: numero di lignaggi fondatori
 
 
@@ -67,17 +69,23 @@ def _animals(arr, cap: int) -> AnimalState:
     )
 
 
-def from_velworld(w: VelWorld, horizon_days: int) -> tuple[Statics, State]:
-    """Estrae mappe e stato iniziale da un VelWorld appena costruito (tick 0)."""
-    if w.tick != 0:
+def from_velworld(w: VelWorld, horizon_days: int, any_tick: bool = False) -> tuple[Statics, State]:
+    """Estrae mappe e stato da un VelWorld. Di norma appena costruito (tick 0); con
+    `any_tick` anche a metà corsa, per confrontare istantanee (percezione, azioni):
+    in quel caso i contatori (morti per causa) e gli intenti in corso non sono copiati."""
+    if w.tick != 0 and not any_tick:
         raise ValueError("from_velworld vuole un mondo appena creato (tick 0)")
     c = w.cfg
     t = w.terrain
     clim = w.climate
     # Pesi del meteo: la stessa sequenza AR(1) che il mondo numpy userebbe giorno per giorno.
     ww = np.zeros((horizon_days + 1, clim.N_WEATHER_BASES), np.float32)
+    day0 = w.tick // c.time.ticks_per_day
     for d in range(horizon_days + 1):
-        ww[d] = clim._weights_for_day(d)
+        if d >= day0 or d in clim._weights_by_day:
+            ww[d] = clim._weights_for_day(d)
+        else:  # any_tick: giorni passati non più in memoria nel mondo numpy (non servono più)
+            ww[d] = clim._weights_for_day(day0)
     cell = t.cell.astype(np.int32)
     land_walkable = (cell == LAND) | (cell == ROCK) | (cell == CAVE)
     statics = Statics(
@@ -95,6 +103,7 @@ def from_velworld(w: VelWorld, horizon_days: int) -> tuple[Statics, State]:
         weather_w=jnp.asarray(ww), drought_phase=jnp.asarray(clim.drought_phase, jnp.float32),
         immigration_pool=jnp.asarray(_immigration_pool(land_walkable)),
         founder_lineages=jnp.asarray(int(w.lineage[w.alive].max()) + 1, jnp.int32),
+        cache_cells=jnp.asarray((cell == LAND) | (cell == ROCK)),
     )
     S = c.species
     vel = VelState(
@@ -112,6 +121,8 @@ def from_velworld(w: VelWorld, horizon_days: int) -> tuple[Statics, State]:
         partner_genome=jnp.asarray(w.partner_genome, jnp.float32),
         lineage=jnp.asarray(w.lineage, jnp.int32), generation=jnp.asarray(w.generation, jnp.int32),
         mother=jnp.asarray([p[0] for p in w.parents], jnp.int32),
+        father=jnp.asarray([p[1] for p in w.parents], jnp.int32),
+        partner_aid=jnp.asarray(getattr(w, "partner_id", np.full(S.max_population, -1)), jnp.int32),
         drive_prev=jnp.asarray(w.drive_prev, jnp.float32),
         pain=jnp.asarray(w.pain, jnp.float32), pleasure=jnp.asarray(w.pleasure, jnp.float32),
         intent=jnp.full(S.max_population, -1, jnp.int32),
@@ -129,7 +140,7 @@ def from_velworld(w: VelWorld, horizon_days: int) -> tuple[Statics, State]:
         plants=jnp.asarray(e.plants, jnp.float32), cultivated=jnp.asarray(e.cultivated, jnp.float32),
         algae=jnp.asarray(e.algae, jnp.float32), meat=jnp.asarray(e.meat, jnp.float32),
         parasite=jnp.asarray(e.parasite, jnp.float32),
-        bloom=jnp.zeros_like(jnp.asarray(e.plants, jnp.float32)), fire=jnp.asarray(w.fire, jnp.int32),
+        **_caches(w, c), fire=jnp.asarray(w.fire, jnp.int32),
         shelter=jnp.asarray(w.shelter, jnp.float32), salt_state=jnp.asarray(w.salt_state, jnp.float32),
         temp_field=jnp.asarray(w.temp_field, jnp.float32),
         next_id=jnp.asarray(w.next_id, jnp.int32),
@@ -137,6 +148,28 @@ def from_velworld(w: VelWorld, horizon_days: int) -> tuple[Statics, State]:
         n_deaths=jnp.asarray(0, jnp.int32), deaths_by_cause=jnp.zeros(9, jnp.int32),
     )
     return statics, state
+
+
+def _caches(w: VelWorld, c: WorldConfig) -> dict:
+    """Depositi iniziali copiati dal mondo numpy (stesse posizioni, scorte, scadenze)."""
+    K = info.table_size(c)
+    rows = list(getattr(w, "caches", []))
+    assert len(rows) <= K, (len(rows), K)
+    pad = K - len(rows)
+    col = lambda f, d: np.array([r[f] for r in rows] + [d] * pad)  # noqa: E731
+    n = c.terrain.size
+    z = np.zeros((n, n), np.float32)
+    return dict(
+        cache_food=jnp.asarray(getattr(w, "cache_food", z), jnp.float32),
+        cache_salt=jnp.asarray(getattr(w, "cache_salt", z), jnp.float32),
+        cache_y=jnp.asarray(col("y", 0), jnp.int32), cache_x=jnp.asarray(col("x", 0), jnp.int32),
+        cache_kind=jnp.asarray([1 if r["kind"] == "salt" else 0 for r in rows] + [0] * pad, jnp.int32),
+        cache_stock0=jnp.asarray(col("stock0", 1.0), jnp.float32),
+        cache_expire=jnp.asarray(col("expire", 0), jnp.int32),
+        cache_live=jnp.asarray([True] * len(rows) + [False] * pad),
+        cache_key=jax.random.fold_in(jax.random.PRNGKey(int(c.seed)), 0xCAC4E),
+        cache_count=jnp.asarray(getattr(w, "_next_cache", 0), jnp.int32),
+    )
 
 
 def build(cfg: WorldConfig, horizon_days: int) -> tuple[Statics, State]:

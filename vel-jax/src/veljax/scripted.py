@@ -71,8 +71,8 @@ def scripted_actions(p: Percepts, decide, key) -> Actions:
     rules.append((hungry & p_has & p_on, EAT, 0, -1))
     rules.append((hungry & p_has & ~p_on, MOVE, p_dir, -1))
     rules.append((hungry & ((terr == POND) | (terr == RIVER) | (terr == SEA)), EAT, 0, -1))
-    # 5. cura della larva percepita più vicina
-    is_larva = p.vel_valid & (p.vel_stage == LARVA)
+    # 5. cura della larva parente percepita più vicina
+    is_larva = p.vel_valid & (p.vel_stage == LARVA) & p.vel_kin   # PR #15: solo larve parenti
     li = jnp.argmax(is_larva, axis=1)
     pick = lambda a, i: jnp.take_along_axis(a, i[:, None], 1)[:, 0]  # noqa: E731
     l_has = is_larva.any(1)

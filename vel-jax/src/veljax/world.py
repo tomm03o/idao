@@ -39,7 +39,7 @@ from vel.terrain import CAVE, LAND, POND, RIVER
 from vel.world import ENERGY_SET, SALT_SET, SCALE_PLEASURE, VelWorld
 
 from . import ecology as eco
-from .asym import AsymConfig, bloom_daily
+from . import info as INFO
 from .climate import Sky, sky, temperature_field
 from .spatial import NEIGHBORS, box_grid, density, flat, max3, one_per_cell, rank_within_groups
 from .state import (C_COLD, C_HEAT, C_INJURY, C_KILLED, C_OLD, C_PARA, C_PRED, C_SALT, C_STARV, State,
@@ -122,7 +122,7 @@ class Actions:
 class AgentInfo:
     """Esiti per individuo nel tick (per ricompense, drive e metriche)."""
     reward: jax.Array        # piacere - 0.1 dolore (VelWorld.reward_acc)
-    ate_bloom: jax.Array     # f32 cibo preso da fioriture
+    ate_cache: jax.Array     # f32 cibo preso da depositi nascosti
     died: jax.Array          # bool: morto in questo tick
     cause: jax.Array         # int32 causa (CAUSES) o -1
     conceived: jax.Array     # bool: partecipa a un concepimento
@@ -175,13 +175,14 @@ def _crossover(key, a, b, sigma, rate):
     return jnp.clip(child, 0.0, 1.0)
 
 
-def make_step(cfg: WorldConfig, asym: AsymConfig | None = None):
+def make_step(cfg: WorldConfig):
     """Restituisce step(statics, state, actions, key, tick) -> StepOut.
 
     `tick` è uno scalare condiviso da tutti i mondi di un batch (vmap con
     in_axes None): così i rami giornalieri e lenti restano veri `cond`."""
     S, E, F = cfg.species, cfg.ecology, cfg.field
-    AC = asym or AsymConfig()
+    IC = INFO.info_cfg(cfg)
+    KIN_ONLY = INFO.care_kin_only(cfg)
     tpd = cfg.time.ticks_per_day
     n = cfg.terrain.size
     N = S.max_population
@@ -244,30 +245,32 @@ def make_step(cfg: WorldConfig, asym: AsymConfig | None = None):
         eat = is_(EAT)
         r = rank_within_groups(cid, prio, eat, n * n).astype(jnp.float32)
         rate = S.eat_rate
-        m0, b0, p0, a0 = s.meat[y, x], s.bloom[y, x], s.plants[y, x], s.algae[y, x]
+        c0, m0, p0, a0 = s.cache_food[y, x], s.meat[y, x], s.plants[y, x], s.algae[y, x]
+        crate = IC.cache_eat_rate
 
-        def n_takers(v0):
-            return jnp.where(v0 > 0.05, jnp.ceil((v0 - 0.05) / rate), 0.0)
+        def n_takers(v0, rt, thr=0.05):
+            return jnp.where(v0 > thr, jnp.ceil((v0 - thr) / rt), 0.0)
 
-        n_m, n_b, n_p = n_takers(m0), n_takers(b0), n_takers(p0)
-        jb = r - n_m          # indice tra chi trova la carne finita
-        j = jb - n_b          # ... e la fioritura finita
+        # ordine di VelWorld._do_eat: deposito, carne, piante, alghe
+        n_c, n_m, n_p = n_takers(c0, crate), n_takers(m0, rate), n_takers(p0, rate)
+        jm = r - n_c          # rango tra chi trova il deposito finito
+        j = jm - n_m          # ... e la carne finita
         kq = j - n_p          # ... e le piante finite
         w_here = st.water[y, x]
-        take_m = eat & (r < n_m)
-        take_b = eat & ~take_m & (jb < n_b)
-        take_p = eat & ~take_m & ~take_b & (j < n_p)
-        take_a = eat & ~take_m & ~take_b & ~take_p & w_here & (a0 - kq * rate > 0.05)
-        amt_m = jnp.where(take_m, jnp.minimum(rate, m0 - r * rate), 0.0)
-        amt_b = jnp.where(take_b, jnp.minimum(rate, b0 - jb * rate), 0.0)
+        take_c = eat & (r < n_c)
+        take_m = eat & ~take_c & (jm < n_m)
+        take_p = eat & ~take_c & ~take_m & (j < n_p)
+        take_a = eat & ~take_c & ~take_m & ~take_p & w_here & (a0 - kq * rate > 0.05)
+        amt_c = jnp.where(take_c, jnp.minimum(crate, c0 - r * crate), 0.0)
+        amt_m = jnp.where(take_m, jnp.minimum(rate, m0 - jm * rate), 0.0)
         amt_p = jnp.where(take_p, jnp.minimum(rate, p0 - j * rate), 0.0)
         amt_a = jnp.where(take_a, jnp.minimum(rate, a0 - kq * rate), 0.0)
-        gained = amt_m * 0.9 + amt_b * AC.bloom_efficiency + amt_p * 0.45 + amt_a * 0.35
+        gained = amt_c * IC.cache_eat_efficiency + amt_m * 0.9 + amt_p * 0.45 + amt_a * 0.35
         eff = jnp.where(larva, S.larva_self_feed_factor, 1.0)
         ate = gained > 0
         energy = jnp.where(ate, jnp.minimum(S.energy_max, energy + gained * eff), energy)
         ok = ok | ate
-        bloom = s.bloom.reshape(-1).at[cid].add(-amt_b).reshape(n, n)
+        cache_food = s.cache_food.reshape(-1).at[cid].add(-amt_c).reshape(n, n)
         meat = s.meat.reshape(-1).at[cid].add(-amt_m).reshape(n, n)
         plants = s.plants.reshape(-1).at[cid].add(-amt_p).reshape(n, n)
         algae = s.algae.reshape(-1).at[cid].add(-amt_a).reshape(n, n)
@@ -278,11 +281,16 @@ def make_step(cfg: WorldConfig, asym: AsymConfig | None = None):
         # sale
         ts = is_(TAKE_SALT)
         r = rank_within_groups(cid, prio, ts, n * n).astype(jnp.float32)
-        s0 = s.salt_state[y, x]
-        take = jnp.where(ts, jnp.clip(s0 - r * S.salt_rate, 0.0, S.salt_rate), 0.0)
-        salt = jnp.where(take > 0, jnp.minimum(S.salt_max, v.salt + take * 0.8), v.salt)
+        cs0, s0 = s.cache_salt[y, x], s.salt_state[y, x]
+        n_cs = n_takers(cs0, S.salt_rate, 0.02)          # deposito di sale prima (soglia 0.02)
+        take_cs = jnp.where(ts & (r < n_cs), jnp.minimum(S.salt_rate, cs0 - r * S.salt_rate), 0.0)
+        rs_ = r - n_cs
+        take = jnp.where(ts & (r >= n_cs), jnp.clip(s0 - rs_ * S.salt_rate, 0.0, S.salt_rate), 0.0)
+        got_salt = take_cs + take
+        salt = jnp.where(got_salt > 0, jnp.minimum(S.salt_max, v.salt + got_salt * 0.8), v.salt)
         salt_state = s.salt_state.reshape(-1).at[cid].add(-take).reshape(n, n)
-        ok = ok | (take > 0)
+        cache_salt = s.cache_salt.reshape(-1).at[cid].add(-take_cs).reshape(n, n)
+        ok = ok | (got_salt > 0)
 
         # semina
         sow = is_(SOW) & (st.cell[y, x] == LAND) & (st.fertility[y, x] > 0.05)
@@ -313,6 +321,7 @@ def make_step(cfg: WorldConfig, asym: AsymConfig | None = None):
         wm = jnp.where(win, mal, N)
         pregnant_until = v.pregnant_until.at[wf].set(tick + S.gestation_days * tpd, mode="drop")
         partner_genome = v.partner_genome.at[wf].set(v.genome[mal], mode="drop")
+        partner_aid = v.partner_aid.at[wf].set(v.aid[mal], mode="drop")
         cd = S.mating_cooldown_days * tpd
         mate_cooldown = v.mate_cooldown.at[wf].set(cd, mode="drop").at[wm].set(cd, mode="drop")
         energy = energy.at[wf].add(-0.05, mode="drop").at[wm].add(-0.03, mode="drop")
@@ -325,6 +334,8 @@ def make_step(cfg: WorldConfig, asym: AsymConfig | None = None):
 
         # nutrire
         feed = is_(FEED) & tvalid & adult_up
+        if KIN_ONLY:
+            feed = feed & larva[o] & INFO.is_kin(v, slots, o)
         amt = jnp.where(feed, jnp.minimum(S.larva_feed_rate, jnp.maximum(0.0, energy - 0.25)), 0.0)
         energy = energy - amt
         recv = jnp.zeros(N, jnp.float32).at[o].add(amt * 0.9)
@@ -341,24 +352,43 @@ def make_step(cfg: WorldConfig, asym: AsymConfig | None = None):
         killed = v.alive & (hurt > 0) & (integrity <= 0)
         ok = ok | att
 
-        # caccia cooperativa: un gruppo per cella, guidato dal primo in ordine
+        # caccia (VelWorld._resolve_cooperative_hunts dopo la PR #15)
         hunt = is_(HUNT) & adult_up
         h = s.herb
-        hc = one_per_cell(h.y, h.x, h.alive, n)
-        hcid = jnp.where(hunt, cid, n * n)
-        power = jnp.zeros(n * n, jnp.float32).at[hcid].add(ph["strength"], mode="drop")
-        count = jnp.zeros(n * n, jnp.int32).at[hcid].add(1, mode="drop")
-        lead_prio = jnp.full(n * n, BIG).at[hcid].min(prio, mode="drop")
-        leader = hunt & (lead_prio[cid] == prio)
-        tgt = hc[cid]
-        has = leader & (tgt >= 0)
-        large = h.large[jnp.maximum(tgt, 0)]
-        p_succ = jnp.where(large, jnp.minimum(0.85, 0.12 * power[cid]), jnp.minimum(0.9, 0.35 * ph["strength"]))
-        success = has & (jax.random.uniform(ks[2], (N,)) < p_succ) & (~large | (count[cid] >= 2))
         H = h.alive.shape[0]
-        h = h.replace(alive=h.alive & ~jnp.zeros(H, bool).at[jnp.where(success, tgt, H)].set(True, mode="drop"))
-        meat = meat.reshape(-1).at[jnp.where(success, cid, n * n)].add(
-            jnp.where(large, MEAT_LARGE, MEAT_SMALL), mode="drop").reshape(n, n)
+        hidx = jnp.arange(H, dtype=jnp.int32)
+        # prede piccole: ogni cacciatore tenta la preda della propria cella; ne muore al più una
+        hc = one_per_cell(h.y, h.x, h.alive, n)
+        t_s = hc[cid]
+        small_try = hunt & (t_s >= 0) & ~h.large[jnp.maximum(t_s, 0)]
+        small_win = small_try & (jax.random.uniform(ks[2], (N,)) < jnp.minimum(0.9, 0.35 * ph["strength"]))
+        killed_s = jnp.zeros(H, bool).at[jnp.where(small_win, t_s, H)].set(True, mode="drop")
+        meat = meat.reshape(-1).at[jnp.where(killed_s, flat(h.y, h.x, n), n * n)].add(
+            MEAT_SMALL, mode="drop").reshape(n, n)
+        # prede grandi: gruppo sul grande più vicino (Chebyshev <= reach); a tenaglia servono celle diverse
+        pincer = IC.hunt_mode == "pincer"
+        reach = int(IC.hunt_reach) if pincer else 0
+        lgrid = jnp.full(n * n, H, jnp.int32).at[jnp.where(h.alive & h.large, flat(h.y, h.x, n), n * n)].min(
+            hidx, mode="drop")
+        offs = jnp.asarray([(dy, dx) for dy in range(-reach, reach + 1) for dx in range(-reach, reach + 1)], jnp.int32)
+        oy, ox = y[:, None] + offs[None, :, 0], x[:, None] + offs[None, :, 1]
+        inb = (oy >= 0) & (oy < n) & (ox >= 0) & (ox < n)
+        cand = jnp.where(inb, lgrid[flat(jnp.clip(oy, 0, n - 1), jnp.clip(ox, 0, n - 1), n)], H)
+        cheb = jnp.maximum(jnp.abs(offs[:, 0]), jnp.abs(offs[:, 1]))[None, :]
+        keyl = jnp.where(cand < H, cheb * H + cand, BIG)
+        best = jnp.argmin(keyl, axis=1)
+        t_l = jnp.where(hunt & (keyl.min(1) < BIG), cand[slots, best], H)
+        n_t = jnp.zeros(H + 1, jnp.int32).at[t_l].add(1)[:H]
+        s_t = jnp.zeros(H + 1, jnp.float32).at[t_l].add(ph["strength"])[:H]
+        cmax = jnp.full(H + 1, -1, jnp.int32).at[t_l].max(cid)[:H]
+        cmin = jnp.full(H + 1, BIG, jnp.int32).at[t_l].min(cid)[:H]
+        coord = (n_t >= 2) & ((cmax != cmin) if pincer else True)
+        group = n_t > 0
+        large_win = coord & h.alive & (jax.random.uniform(ks[10], (H,)) < jnp.minimum(0.85, 0.12 * s_t))
+        meat = meat.reshape(-1).at[jnp.where(large_win, flat(h.y, h.x, n), n * n)].add(
+            MEAT_LARGE, mode="drop").reshape(n, n)
+        h = h.replace(alive=h.alive & ~killed_s & ~large_win)
+        success = small_win | (large_win.at[jnp.minimum(t_l, H - 1)].get() & (t_l < H))
         ok = ok | hunt
 
         last_intent = jnp.where(active, ie, v.last_intent)
@@ -429,17 +459,17 @@ def make_step(cfg: WorldConfig, asym: AsymConfig | None = None):
         fire = jnp.maximum(s.fire - 1, 0)
         daily = tick % tpd == 0
 
+        cs = s.replace(cache_food=cache_food, cache_salt=cache_salt)
+
         def _daily(args):
-            pred, shelter, salt_state, bloom = args
+            pred, shelter, salt_state, cs = args
+            cs = INFO.update_caches(cfg, st, cs, tick)
             pred = eco.immigrate(cfg, st, pred, ks[6], tick // tpd)
             shelter = jnp.maximum(shelter - 1.0, 0.0)
             salt_state = jnp.minimum(salt_state + 0.01 * st.salt_capacity, st.salt_capacity)
-            if AC.blooms_per_day > 0:
-                bloom = bloom_daily(AC, st, bloom, ks[9])
-            return pred, shelter, salt_state, bloom
+            return pred, shelter, salt_state, cs
 
-        pred, shelter, salt_state, bloom = jax.lax.cond(daily, _daily, lambda a: a,
-                                                        (pred, s.shelter, salt_state, bloom))
+        pred, shelter, salt_state, cs = jax.lax.cond(daily, _daily, lambda a: a, (pred, s.shelter, salt_state, cs))
 
         # ---- 6. processi lenti ------------------------------------------
         slow = tick % cfg.slow_update_ticks == 0
@@ -502,6 +532,7 @@ def make_step(cfg: WorldConfig, asym: AsymConfig | None = None):
             mate_cooldown=mate_cooldown, pregnant_until=fill(pregnant_until, -1),
             partner_genome=partner_genome, lineage=put(v.lineage, v.lineage[mother]),
             generation=put(v.generation, v.generation[mother] + 1), mother=put(v.mother, v.aid[mother]),
+            father=put(v.father, partner_aid[mother]), partner_aid=fill(partner_aid, -1),
             drive_prev=fill(drive_prev, 0.0), pain=fill(pain, 0.0), pleasure=fill(pleasure, 0.0),
             intent=fill(intent, -1), intent_dir=fill(intent_dir, 0), target_slot=fill(target_slot, -1),
             target_aid=fill(target_aid, -1), prop_aid=fill(prop_aid, -1), prop_tick=fill(prop_tick, -(10 ** 6)),
@@ -509,21 +540,23 @@ def make_step(cfg: WorldConfig, asym: AsymConfig | None = None):
         )
         ns = State(
             vel=nv, herb=herb, pred=pred, plants=plants, cultivated=cultivated, algae=algae, meat=meat,
-            parasite=parasite_grid, bloom=bloom, fire=fire, shelter=shelter, salt_state=salt_state, temp_field=temp_field,
+            parasite=parasite_grid, cache_food=cs.cache_food, cache_salt=cs.cache_salt, cache_y=cs.cache_y,
+            cache_x=cs.cache_x, cache_kind=cs.cache_kind, cache_stock0=cs.cache_stock0,
+            cache_expire=cs.cache_expire, cache_live=cs.cache_live, cache_key=cs.cache_key,
+            cache_count=cs.cache_count, fire=fire, shelter=shelter, salt_state=salt_state, temp_field=temp_field,
             next_id=s.next_id + n_born, n_births=s.n_births + n_born, n_deaths=s.n_deaths + jnp.sum(dead),
             deaths_by_cause=s.deaths_by_cause + by_cause,
         )
-        hunt_large = has & large
         agents = AgentInfo(
-            reward=reward, ate_bloom=amt_b, died=dead, cause=jnp.where(dead, cause, -1), conceived=in_conception,
+            reward=reward, ate_cache=amt_c, died=dead, cause=jnp.where(dead, cause, -1), conceived=in_conception,
             gave_birth=gave_birth, care=amt, care_to_larva=care_to_larva, hunt_success=success,
             attacked=att, born=born,
         )
         info = TickInfo(
             n_alive=jnp.sum(nv.alive), births=n_born, deaths=jnp.sum(dead), deaths_by_cause=by_cause,
             n_herb=jnp.sum(herb.alive), n_pred=jnp.sum(pred.alive), plants=jnp.sum(plants),
-            hunts=jnp.sum(has), hunts_ok=jnp.sum(success), joint_hunts=jnp.sum(hunt_large),
-            joint_ok=jnp.sum(success & large), conceptions=jnp.sum(win), attacks=jnp.sum(att),
+            hunts=jnp.sum(small_try) + jnp.sum(group), hunts_ok=jnp.sum(killed_s) + jnp.sum(large_win),
+            joint_hunts=jnp.sum(group), joint_ok=jnp.sum(large_win), conceptions=jnp.sum(win), attacks=jnp.sum(att),
             care=jnp.sum(amt),
         )
         return StepOut(ns, agents, info)

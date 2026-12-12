@@ -34,6 +34,8 @@ class VelState:
     lineage: jax.Array
     generation: jax.Array
     mother: jax.Array         # aid della madre, -1 per i fondatori
+    father: jax.Array         # aid del padre (partner al concepimento), -1 se ignoto
+    partner_aid: jax.Array    # partner dell'ultimo concepimento (VelWorld.partner_id)
     drive_prev: jax.Array
     pain: jax.Array
     pleasure: jax.Array
@@ -71,7 +73,16 @@ class State:
     algae: jax.Array
     meat: jax.Array
     parasite: jax.Array
-    bloom: jax.Array          # fioriture effimere (asym.py); sempre zero in vel-world
+    cache_food: jax.Array     # depositi nascosti (cfg.info), griglie
+    cache_salt: jax.Array
+    cache_y: jax.Array        # tabella a K fisso dei depositi attivi
+    cache_x: jax.Array
+    cache_kind: jax.Array     # 0 cibo, 1 sale
+    cache_stock0: jax.Array
+    cache_expire: jax.Array
+    cache_live: jax.Array
+    cache_key: jax.Array      # chiave DEDICATA: stessi depositi tra ablazioni dello stesso seme
+    cache_count: jax.Array    # contatore dei depositi creati (fold_in)
     fire: jax.Array
     shelter: jax.Array
     salt_state: jax.Array

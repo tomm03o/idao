@@ -36,8 +36,8 @@ from flax import struct
 from vel.config import WorldConfig
 
 from . import statics as S
-from .asym import AsymConfig, apply_to_statics
 from .climate import sky
+from .info import world_overrides
 from .field import ChannelConfig, FieldState, emit_receive
 from .net import NEEDS_TARGET, Core, NetConfig, logp_entropy, sample
 from .obs import Tokens, encode
@@ -49,7 +49,7 @@ from .world import EGG, Actions, express, make_step, stages
 class TrainConfig:
     name: str = "field_asym"
     control: str = "none"          # none | silent | scrambled | random_speaker
-    world: str = "asym"            # asym | sym | base
+    world: str = "asym"            # asym | sym | base (vedi info.world_overrides)
     kin_weight: float = 0.5
     worlds: int = 32
     cap: int = 192
@@ -87,10 +87,8 @@ class TrainConfig:
         return self.control != "silent"
 
     def world_cfg(self) -> WorldConfig:
-        return WorldConfig().replace(**{"species.max_population": self.cap, **dict(self.world_overrides)})
-
-    def asym(self) -> AsymConfig:
-        return {"asym": AsymConfig.asymmetric(), "sym": AsymConfig.symmetric(), "base": AsymConfig()}[self.world]
+        return WorldConfig().replace(**{"species.max_population": self.cap, **world_overrides(self.world),
+                                        **dict(self.world_overrides)})
 
 
 ARMS = {
@@ -141,20 +139,16 @@ class Trainer:
     def __init__(self, tc: TrainConfig):
         self.tc = tc
         self.cfg = tc.world_cfg()
-        self.ac = tc.asym()
         self.cc = ChannelConfig(control=tc.control, frames=tc.net.say_frames)
         self.net = Core(replace(tc.net, speak=tc.speak, listen=tc.speak))
-        self.step = make_step(self.cfg, self.ac)
+        self.step = make_step(self.cfg)
         self.N = self.cfg.species.max_population
         self.opt = optax.chain(optax.clip_by_global_norm(tc.max_grad_norm), optax.adam(tc.lr, eps=1e-5))
 
     # ------------------------------------------------------------ setup
     def build_pool(self, seeds) -> tuple:
         horizon = self.tc.episode_days + 2
-        st, s = S.build_batch(self.cfg, seeds, horizon)
-        if self.ac.active:
-            st, s = jax.vmap(lambda u, v: apply_to_statics(self.ac, u, v))(st, s)
-        return st, s
+        return S.build_batch(self.cfg, seeds, horizon)
 
     def init_params(self, key):
         N = self.N
@@ -184,10 +178,10 @@ class Trainer:
 
     # ------------------------------------------------------------ policy
     def _observe(self, env: Env):
-        cfg, ac = self.cfg, self.ac
+        cfg = self.cfg
 
         def one(st, s, fs):
-            p = perceive(cfg, st, s, ac)
+            p = perceive(cfg, st, s)
             stage = stages(cfg, s.vel)
             sk = sky(cfg, st, env.tick)
             return p, encode(p, fs, sk, s.vel, stage), stage
@@ -227,7 +221,7 @@ class Trainer:
             r_acc = jnp.zeros(valid.shape)
             drive = jnp.zeros(valid.shape)
             died = jnp.zeros(valid.shape, bool)
-            bloom_food = jnp.zeros(valid.shape)
+            cache_food = jnp.zeros(valid.shape)
             s, fs, keys, tick = env.s, env.fs, env.keys, env.tick
             for j in range(de):
                 first = j == 0
@@ -250,7 +244,7 @@ class Trainer:
                 r_acc = r_acc + jnp.where(alive_rec, ag.reward, 0.0)
                 drive = drive + jnp.where(alive_rec, tc.conceive_bonus * ag.conceived + tc.birth_bonus * ag.gave_birth
                                           + tc.care_per_energy * ag.care_to_larva, 0.0)
-                bloom_food = bloom_food + jnp.where(alive_rec, ag.ate_bloom, 0.0)
+                cache_food = cache_food + jnp.where(alive_rec, ag.ate_cache, 0.0)
                 died = died | (valid & ag.died)
             own = r_acc + drive
             kin_mean, _ = _segment_mean_others(own, valid & ~died, jnp.clip(lin, 0, L - 1), L)
@@ -263,7 +257,7 @@ class Trainer:
             reward = jnp.where(valid, reward, 0.0)
             env = env.replace(s=s, fs=fs, keys=keys, tick=tick, hid=hid1, prev_aid=jnp.where(valid, v.aid, -1))
             rec = dict(tok=tok, valid=valid, reset=reset, lin=lin, act=act, value=value, reward=reward, done=died,
-                       speak=speak, bloom=bloom_food, aid=v.aid)
+                       speak=speak, cache=cache_food, aid=v.aid)
             return (env, rs), rec
 
         h_start = env.hid
@@ -412,6 +406,9 @@ class Trainer:
 
     # ------------------------------------------------------------ un aggiornamento
     def make_update(self):
+        return jax.jit(self.update_fn(), donate_argnums=(0, 1, 2))
+
+    def update_fn(self):
         def upd(params, opt_state, env, rs, key):
             k1, k2 = jax.random.split(key)
             env, rs_, traj, boot = self.rollout(params, env, rs, k1)
@@ -420,7 +417,7 @@ class Trainer:
             params, opt_state, info = self.ppo_update(params, opt_state, traj, boot, rs, k2)
             m = self.metrics(traj, env)
             return params, opt_state, env, rs, {**{f"ppo.{k}": v for k, v in info.items()}, **m}
-        return jax.jit(upd, donate_argnums=(0, 1, 2))
+        return upd
 
     def metrics(self, traj, env):
         val = traj["valid"].astype(jnp.float32)
@@ -430,7 +427,7 @@ class Trainer:
             "alive": s.vel.alive.sum(-1).astype(jnp.float32).mean(),
             "deaths": traj["done"].sum(),
             "speak_rate": (traj["speak"] * val).sum() / jnp.maximum(val.sum(), 1.0),
-            "bloom_food": traj["bloom"].sum(),
+            "cache_food": traj["cache"].sum(),
             "reward": (traj["reward"] * val).sum() / jnp.maximum(val.sum(), 1.0),
             "births_total": s.n_births.sum(),
             "deaths_total": s.n_deaths.sum(),
@@ -493,6 +490,76 @@ def train(tc: TrainConfig, out_dir: str, seeds_pool=None, log_every: int = 10, r
     return dict(updates=u + 1, seconds=time.time() - t0)
 
 
+def train_multi(tc: TrainConfig, out_dir: str, runs: int, seeds_pool=None, log_every: int = 10,
+                require: str | None = None, deadline_s: float | None = None) -> dict:
+    """`runs` addestramenti indipendenti (semi diversi) in parallelo: pmap sui dispositivi
+    (es. gli 8 chip di una TPU v5e-8) e vmap dentro ciascun dispositivo se runs > dispositivi.
+    Ogni run ha le sue reti, i suoi mondi e il suo generatore: sono le repliche dell'esperimento."""
+    from .bench import require_device
+    desc = require_device(require)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    devs = jax.local_devices()
+    D = min(len(devs), runs)
+    if runs % D:
+        raise ValueError(f"runs ({runs}) deve essere multiplo dei dispositivi usati ({D})")
+    P = runs // D
+    (out / "config.json").write_text(json.dumps({**asdict(tc), "device": desc, "runs": runs, "devices": D},
+                                                indent=1, default=str))
+    tr = Trainer(tc)
+    t0 = time.time()
+    seeds_pool = list(seeds_pool or range(1000, 1000 + tc.pool))
+    pool = tr.build_pool(seeds_pool)
+    L = tc.lineages
+    keys = jax.random.split(jax.random.PRNGKey(tc.seed), runs)
+    params, opt_state = jax.vmap(tr.init_params)(keys)
+    shape = lambda x: x.reshape((D, P) + x.shape[1:])  # noqa: E731
+    params, opt_state = jax.tree.map(shape, (params, opt_state))
+    ckpt = out / "ckpt.pkl"
+    start = 0
+    if ckpt.exists():
+        with open(ckpt, "rb") as f:
+            d = pickle.load(f)
+        params, opt_state, start = d["params"], d["opt_state"], d["update"]
+    rs = RunStats(ret_mean=jnp.zeros((D, P, L)), ret_var=jnp.ones((D, P, L)), ret_count=jnp.full((D, P, L), 1e-4),
+                  disc_ret=jnp.zeros((D, P, tc.worlds, tr.N)))
+    # il tick resta uno scalare per dispositivo (non vmappato): i rami giornalieri/lenti restano `cond`
+    ea = Env(st=0, s=0, fs=0, hid=0, prev_aid=0, keys=0, tick=None)
+    upd = jax.pmap(jax.vmap(tr.update_fn(), in_axes=(0, 0, ea, 0, 0), out_axes=(0, 0, ea, 0, 0)), devices=devs[:D])
+    rng = np.random.default_rng(tc.seed)
+    days_per_update = tc.decisions * tc.decide_every / tr.cfg.time.ticks_per_day
+    ups_per_episode = max(1, int(round(tc.episode_days / days_per_update)))
+    log = open(out / "train.jsonl", "a")
+    env, total_dec, u = None, 0.0, start
+    key = jax.random.PRNGKey(tc.seed + 7)
+    for u in range(start, tc.updates):
+        if env is None or u % ups_per_episode == 0:
+            envs = []
+            for r in range(runs):
+                key, ke = jax.random.split(key)
+                idx = rng.choice(len(seeds_pool), tc.worlds, replace=len(seeds_pool) < tc.worlds)
+                envs.append(tr.reset_env(pool, jnp.asarray(idx), ke))
+            env = jax.tree.map(lambda *xs: shape(jnp.stack(xs)), *[e.replace(tick=None) for e in envs])
+            env = env.replace(tick=jnp.zeros((D,), jnp.int32))
+            rs = rs.replace(disc_ret=jnp.zeros_like(rs.disc_ret))
+        key, ku = jax.random.split(key)
+        params, opt_state, env, rs, m = upd(params, opt_state, env, rs, shape(jax.random.split(ku, runs)))
+        if (u + 1) % log_every == 0 or u == start:
+            m = jax.tree.map(lambda x: np.asarray(x).reshape((runs,) + np.asarray(x).shape[2:]).tolist(), m)
+            total_dec += float(np.sum(m["agent_decisions"])) * (log_every if u != start else 1)
+            el = time.time() - t0
+            log.write(json.dumps(dict(update=u + 1, t=round(el, 1), decisions_per_s=round(total_dec / el, 1), **m)) + "\n")
+            log.flush()
+            with open(ckpt, "wb") as f:
+                pickle.dump(dict(params=jax.device_get(params), opt_state=jax.device_get(opt_state), update=u + 1), f)
+        if deadline_s and time.time() - t0 > deadline_s:
+            break
+    with open(ckpt, "wb") as f:
+        pickle.dump(dict(params=jax.device_get(params), opt_state=jax.device_get(opt_state), update=u + 1), f)
+    log.close()
+    return dict(updates=u + 1, seconds=round(time.time() - t0, 1), runs=runs, devices=D)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm", default="field_asym", choices=sorted(ARMS))
@@ -505,10 +572,14 @@ def main(argv=None) -> int:
     ap.add_argument("--log-every", type=int, default=10)
     ap.add_argument("--require", choices=["gpu", "tpu", "cpu"], default=None)
     ap.add_argument("--deadline-h", type=float, default=None)
+    ap.add_argument("--runs", type=int, default=1, help="addestramenti indipendenti in parallelo (pmap+vmap)")
     a = ap.parse_args(argv)
     tc = TrainConfig(name=a.arm, updates=a.updates, worlds=a.worlds, cap=a.cap, pool=a.pool, seed=a.seed, **ARMS[a.arm])
-    res = train(tc, a.out, log_every=a.log_every, require=a.require,
-                deadline_s=a.deadline_h * 3600 if a.deadline_h else None)
+    dl = a.deadline_h * 3600 if a.deadline_h else None
+    if a.runs > 1:
+        res = train_multi(tc, a.out, a.runs, log_every=a.log_every, require=a.require, deadline_s=dl)
+    else:
+        res = train(tc, a.out, log_every=a.log_every, require=a.require, deadline_s=dl)
     print(json.dumps(res))
     return 0
 

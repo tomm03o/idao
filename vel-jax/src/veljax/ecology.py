@@ -14,6 +14,7 @@ import jax.numpy as jnp
 from vel.config import WorldConfig
 from vel.ecology import HERB_HP_LARGE, HERB_HP_SMALL, MEAT_DECAY_PER_DAY, MEAT_LARGE, MEAT_PREDATOR, MEAT_SMALL, PRED_HP
 
+from . import info as INFO
 from .spatial import box_grid, box_mean3, clip_move, density, directional_sums, flat, one_per_cell, walkable_argmax
 from .state import AnimalState
 
@@ -126,6 +127,9 @@ def step_animals(cfg: WorldConfig, st, herb: AnimalState, pred: AnimalState, pla
     threat = box_grid(pred_den * 3.0 + adult_den + fire_grid * 2.0, c.herbivore_sense, 2)
     food = box_grid(plants, 2, 1)
     t_dir = directional_sums(threat, h.y, h.x, 2)
+    if not INFO.large_flees_vel(cfg):   # PR #15: i grandi non scappano dai Vel (si possono accerchiare)
+        threat_l = box_grid(pred_den * 3.0 + fire_grid * 2.0, c.herbivore_sense, 2)
+        t_dir = jnp.where(h.large[:, None], directional_sums(threat_l, h.y, h.x, 2), t_dir)
     f_dir = directional_sums(food, h.y, h.x, 1)
     tmax = t_dir.max(axis=1, keepdims=True)
     score = f_dir / (f_dir.max(axis=1, keepdims=True) + 1e-9) - 3.0 * t_dir / (tmax + 1e-9) * (tmax > 0)

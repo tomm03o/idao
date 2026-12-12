@@ -51,19 +51,19 @@ def summarize(cfg: WorldConfig, s, day_info: TickInfo) -> DaySummary:
     )
 
 
-def scripted_policy(cfg: WorldConfig, asym=None):
+def scripted_policy(cfg: WorldConfig):
     def policy(st, s, key, tick):
-        p = perceive(cfg, st, s, asym)
+        p = perceive(cfg, st, s)
         v = s.vel
         decide = v.alive & (stages(cfg, v) != EGG)
         return scripted_actions(p, decide, key)
     return policy
 
 
-def make_runner(cfg: WorldConfig, policy: Callable | None = None, decide_every: int = 4, asym=None):
+def make_runner(cfg: WorldConfig, policy: Callable | None = None, decide_every: int = 4):
     """run(statics_b, state_b, keys_b, tick0, n_days) -> (state_b, keys_b, DaySummary[days, B])."""
-    step = make_step(cfg, asym)
-    pol = policy or scripted_policy(cfg, asym)
+    step = make_step(cfg)
+    pol = policy or scripted_policy(cfg)
     N = cfg.species.max_population
     tpd = cfg.time.ticks_per_day
 
