@@ -9,6 +9,7 @@
   schema [--out FILE]         stampa/scrive la documentazione dello schema eventi
   calibrate [--seeds N]       potenza e falsi positivi delle metriche su mondo sintetico
   power --effect D            seed per condizione per rilevare un effetto standardizzato D
+  budget [--calls-per-s R ...] ore di GPU di un run e del programma di fase 3 da parametri misurati
 """
 from __future__ import annotations
 
@@ -105,6 +106,18 @@ def cmd_power(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_budget(a: argparse.Namespace) -> int:
+    from dataclasses import asdict
+    from .budget import BudgetParams, program_hours, run_hours
+    p = BudgetParams(n_agents=a.agents, days=a.days, ticks_per_call=a.ticks_per_call, calls_per_s=a.calls_per_s,
+                     lineages=a.lineages, sleep_every_days=a.sleep_every, sleep_overhead_s=a.sleep_overhead_s,
+                     epochs=a.epochs, train_tokens_per_s=a.train_tokens_per_s)
+    arms = {k: k != "frozen_weights" for k in a.arms.split(",")}
+    print(json.dumps({"params": asdict(p), "per_run_with_sleep": run_hours(p),
+                      "program_hours_by_arm": program_hours(p, arms, a.seeds)}, indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="emergence", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -146,6 +159,19 @@ def main(argv: list[str] | None = None) -> int:
     pw.add_argument("--power", type=float, default=0.8)
     pw.add_argument("--alpha", type=float, default=0.05)
     pw.set_defaults(fn=cmd_power)
+    b = sub.add_parser("budget")
+    b.add_argument("--agents", type=int, default=24)
+    b.add_argument("--days", type=int, default=2400)
+    b.add_argument("--ticks-per-call", type=float, default=16.0)
+    b.add_argument("--calls-per-s", type=float, default=100.0)
+    b.add_argument("--lineages", type=int, default=4)
+    b.add_argument("--sleep-every", type=float, default=10.0)
+    b.add_argument("--sleep-overhead-s", type=float, default=5.0)
+    b.add_argument("--epochs", type=float, default=2.0)
+    b.add_argument("--train-tokens-per-s", type=float, default=5000.0)
+    b.add_argument("--arms", default="core,frozen_weights,silent,scrambled,random_speaker,abundance")
+    b.add_argument("--seeds", type=int, default=10)
+    b.set_defaults(fn=cmd_budget)
     a = ap.parse_args(argv)
     try:
         return int(a.fn(a))

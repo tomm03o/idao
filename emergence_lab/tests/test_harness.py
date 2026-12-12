@@ -367,3 +367,17 @@ def test_shipped_configs_validate_and_plan(tmp_path):
                 assert (a if isinstance(a, str) else a["condition"]) in names
         for g in exp.cfg.get("exit_criteria") or []:
             assert g.get("condition", exp.control) in names and g.get("vs", exp.control) in names
+
+
+def test_budget_model_properties(capsys):
+    from emergence.budget import BudgetParams, run_hours
+    base = run_hours(BudgetParams())
+    # raggruppare i sonni in meno eventi cambia solo l'overhead, non il costo dei token
+    often = run_hours(BudgetParams(sleep_every_days=1))
+    rare = run_hours(BudgetParams(sleep_every_days=30))
+    assert often["sleep_h"] > base["sleep_h"] > rare["sleep_h"]
+    assert often["sleep_tokens"] == rare["sleep_tokens"]
+    assert run_hours(BudgetParams(sleeping=False))["sleep_h"] == 0.0
+    assert run_hours(BudgetParams(calls_per_s=200))["inference_h"] == pytest.approx(base["inference_h"] / 2)
+    assert cli.main(["budget", "--seeds", "2"]) == 0
+    assert "program_hours_by_arm" in capsys.readouterr().out

@@ -76,7 +76,7 @@ Ogni braccio cambia **una** cosa. Il mondo e la mente espongono i parametri come
 | --- | --- | --- | --- |
 | `core` | tutto acceso | riferimento | — |
 | `scripted`, `random` | politica scriptata o casuale nello stesso mondo | baseline "senza mente": tutto ciò che fa meglio è merito della mente | [mondo] già presente (`policy`) |
-| `frozen_weights` | nessun apprendimento nel sonno | l'apprendimento nel mondo conta? | [mente] i pesi sono congelati di default finché non parte `learning.sleep` |
+| `frozen_weights` | nessun sonno: i pesi non cambiano | l'apprendimento nel mondo conta? | [mente] già così: i pesi non cambiano finché il runner non lancia `learning.sleep` (PR #11) |
 | `silent` / `scrambled` / `random_speaker` | canale tolto, frame permutati, parlante a pesi casuali | il canale è causale; baseline per topsim | [mente] `PopulationConfig.channel_control` già esiste |
 | `quantized_channel` | dizionario discreto (ablazione prevista nel progetto) | serve la continuità? | [mente] |
 | `telepathy` | scambio diretto di attivazioni (Ramesh e Li) | il collo di bottiglia del campo crea struttura? | [mente] |
@@ -88,7 +88,8 @@ Ogni braccio cambia **una** cosa. Il mondo e la mente espongono i parametri come
 | `no_cost_speech` | `field.energy_cost_alpha = 0` | il costo spinge alla compressione? | [mondo] chiave esiste |
 | `scratch_model` | popolazione con mente addestrata da zero | riferimento per `leak.*` | [mente] |
 | `mixed_lineage` | due basi diverse | monocoltura del modello base | [mente] |
-| `accumulate` / `replace` | pretraining di generazione sull'archivio cumulato o sull'ultima sola | collasso del ciclo culturale (Shumailov et al.) | [mente] |
+| `accumulate` / `replace` | pretraining di generazione sull'archivio cumulato o sull'ultima sola | collasso del ciclo culturale (Shumailov et al.) | [mente] `learning/corpus.py`, `generation.py` |
+| `no_adapter_inheritance` | i piccoli non ereditano la media degli adapter dei genitori (`lora_merge`) | l'eredità dei pesi, oltre al genoma, conta? | [mente] `learning/lora_merge.py` esiste; manca l'interruttore |
 
 ## 5. Fasi, run, criteri di uscita e di arresto
 
@@ -99,15 +100,27 @@ I criteri sono nei file `configs/phase*.yaml` in forma eseguibile (`exit_criteri
 | **0. Mondo** | agenti scriptati coerenti per 10 anni del mondo | `scripted` vs `random` vs `none`, 10 seed, 1200 giorni | `viab.extinct == 0` in ≥90% dei seed per `scripted`; `viab.last_tick ≥ 76800`; `scripted` batte `random` su `coop.joint_success` (g ≥ 0,8) | La baseline cieca si estingue in ~2,5 anni (nota del thread mondo): serve una baseline oracolo, altrimenti il test "10 anni" non misura il mondo ma l'incapacità di quegli agenti |
 | **1. Mente** | perplessità bassa sulla lingua inventata; fuga misurata | misure fuori dal simulatore (`leak.*` su modello chirurgico vs originale vs da zero) | `leak.excess_mean` ≤ soglia fissata *prima* sul modello da zero; perplessità fissata dal thread mente | Se il modello da zero non è distinguibile dal chirurgico su `leak.*` l'intervento non aggiunge isolamento: si può risparmiare la chirurgia |
 | **2. Campo** | coordinamento senza testo con λ_frase → 0 | giochi referenziali 2-8 turni, 10 seed | `lang.channel_used == 1` in ≥80% dei seed; `lang.reward_drop > 0`; `lang.cic` oltre `cic_floor`; `lang.cluster.structure_declared` e `lang.mi.<attr>` oltre il null; ablazioni `silent`/`scrambled` annullano l'effetto | CIC ≈ 0 con task accuracy alta = i frame non sono usati: non passare alla fase 3 |
-| **3. Habitat** | 16-32 individui, PPO motorio, RL nel sonno, 10 generazioni | 6 bracci × ≥10 seed pilota, poi ≥20 confermativi (§6) | `viab` superato; `coop.joint_success` e `dol.gorelick_excess` sopra `scripted` e `frozen_weights`; **almeno due** claim `confirmed` tra lingua/cultura/cooperazione contro `inert`/`silent`/`frozen_weights` | Estinzione in >30% dei seed, `lang.field_diversity` in collasso persistente, o un arresto etico: si ritara scarsità e memoria su popolazioni piccole prima di scalare |
+| **3. Habitat** | 16-32 individui, PPO motorio, sonno per lignaggio, 10 generazioni | 6 bracci × ≥10 seed pilota (~250 h), poi ≥20 confermativi (§6) | `viab` superato; `coop.joint_success` e `dol.gorelick_excess` sopra `scripted` e `frozen_weights`; **almeno due** claim `confirmed` tra lingua/cultura/cooperazione contro `inert`/`silent`/`frozen_weights` | Estinzione in >30% dei seed, `lang.field_diversity` in collasso persistente, o un arresto etico: si ritara scarsità e memoria su popolazioni piccole prima di scalare |
 | **4. Scala** | centinaia di individui, molte generazioni, ablazioni | solo se la fase 3 ha ≥2 claim confermati | repliche con altro osservatore; claim confermati scalano con N | se gli effetti spariscono con N, la fase 3 era un artefatto della popolazione piccola |
 
-**Budget di calcolo (RTX di casa, nessuna GPU nel container).** Formule da misurare, non numeri promessi: chiamate alla mente per run = `N × T_tick / K`; tempo = chiamate / r (r = chiamate al secondo con batching, da misurare); il sonno costa `N × giorni × t_sonno`.
+**Budget di calcolo (RTX di casa, nessuna GPU nel container).** Allineato a PR #11: il sonno è **un adapter LoRA per lignaggio** (non per individuo), con regressione pesata dal vantaggio sugli episodi pooled; la mente è consultata **per salienza** (non un K fisso). Modello in `emergence budget` (`budget.py`), da riempire con valori **misurati** (`velmind.bench` per chiamate/s, un sonno di prova per token/s e overhead):
 
-- Vita ≈ 8 stagioni = 240 giorni = 15 360 tick (`ticks_per_day`=64, `days_per_season`=30). Dieci generazioni non sovrapposte = 153 600 tick (~20 anni del mondo).
-- Con N=24: K=16 → 230 400 chiamate per run; a r=20/50/200 chiamate/s sono 192/77/19 minuti. K=32 dimezza.
-- **Il vero collo di bottiglia è il sonno.** Un riaddestramento per individuo e per giorno sono 24 × 2400 = 57 600 sonni per run. A 3 s ciascuno sono 48 ore per run; 6 bracci × 20 seed = 120 run = 240 giorni di GPU. **Non è fattibile così sulla RTX.** Leve: sonno ogni S giorni (S=10 → 10×), LoRA per linea genetica invece che per individuo (4 linee invece di 24), episodi più corti. La scelta si fa con `t_sonno` misurato; il thread mente deve metterlo nel manifest insieme a `calls/s`.
-- Fase 4: la richiesta di 100 GPU si motiva con questa aritmetica (bracci × seed × ore per run), non con la scala della popolazione.
+- chiamate = `N × tick / tick_per_chiamata`; tempo di inferenza = chiamate / (chiamate/s).
+- token di sonno = episodi del run × epoche; tempo di sonno = `n_sonni × overhead + token / (token/s)`, con `n_sonni = lignaggi × giorni / S`.
+- **Il costo dei token non dipende da S**: raggruppare i sonni cambia solo l'overhead fisso. Quindi S è una leva piccola; le leve grandi sono giorni simulati, tick per chiamata e epoche.
+
+Valori di partenza **da carta** (da sostituire con misure): N=24, 2400 giorni (10 generazioni non sovrapposte, ~153 600 tick), 16 tick per chiamata, 100 chiamate/s, 4 lignaggi, 112 token per chiamata, 2 epoche, 5000 token/s di addestramento, 5 s di overhead per sonno.
+
+| caso | inferenza | sonno | totale per run |
+| --- | --- | --- | --- |
+| S=1 giorno, 4 lignaggi (9 600 sonni) | 0,64 h | 16,2 h | 16,8 h |
+| **S=10, 4 lignaggi (960 sonni)** | 0,64 h | 4,2 h | **4,8 h** |
+| S=30, 4 lignaggi | 0,64 h | 3,3 h | 4,0 h |
+| S=10, 8 lignaggi | 0,64 h | 5,5 h | 6,2 h |
+
+Programma di fase 3 (6 bracci, `frozen_weights` senza sonno): con 10 seed esplorativi **~250 ore (~10 giorni di RTX)** a 100 chiamate/s e 5000 token/s; con 2000 token/s ~460 ore. Con 20 seed confermativi si raddoppia (~20-39 giorni). La stima di partenza del documento di progetto (2-3 giorni per la fase 1) resta valida; la fase 3 è fattibile come pilota sulla RTX e il confermativo richiede di tagliare bracci (solo i bracci dei claim) o giorni (1 200 giorni bastano per 5 generazioni), oppure TRC. **La mia stima precedente di 240 giorni di GPU assumeva un sonno per individuo e per giorno ed è superata dal progetto di PR #11.**
+
+- Fase 4: la richiesta di GPU si motiva con questa aritmetica (bracci × seed × ore per run), non con la scala della popolazione.
 
 ## 6. Ordine degli esperimenti e decisioni che ciascuno sblocca
 
@@ -116,7 +129,7 @@ Si procede in ordine; ogni esperimento ha una decisione associata. Direzione str
 1. **E0 Calibrazione dell'harness sul mondo reale (settimana 1).** `scripted` e `random`, 10 seed, tutte le famiglie con eventi disponibili. Decide: quali metriche hanno falsi positivi alti su Vel (la calibrazione sintetica non basta), e fissa soglie di `pain_*`.
 2. **E1 Viabilità e collasso (fase 0-3 piccola).** Griglia scarsità × memoria su 8-12 individui, 5 seed ciascuno, tasto: `viab.*`, `lang.field_diversity.*`. Decide i parametri del mondo per tutti i successivi (TerraLingua: abbondanza e memoria lunga rompono la popolazione).
 3. **E2 Il canale è causale (fase 2).** `core` vs `silent` vs `scrambled` vs `random_speaker`, 10 seed. Decide se si procede con qualsiasi claim sul linguaggio.
-4. **E3 I pesi che apprendono contano.** `core` vs `frozen_weights`. Decide se l'RL nel sonno giustifica il costo (§5, sonno). Se `frozen_weights` regge tutto, la parte più costosa del progetto non serve per gli effetti misurati.
+4. **E3 I pesi che apprendono contano.** `core` vs `frozen_weights`. Decide se il sonno per lignaggio giustifica il costo (§5: ~4 h su ~5 per run). Se `frozen_weights` regge tutto, la parte più costosa del progetto non serve per gli effetti misurati.
 5. **E4 Trasmissione tra generazioni.** `lang.decodability`, `cult.*` con `inert`, `no_persistence`, `accumulate` vs `replace`. Decide il collasso del ciclo culturale.
 6. **E5 Scoperta e tempo lungo.** La marea massima torna ogni 493 giorni (17 × 29) ma una vita dura ~240: **nessun individuo vede un ciclo completo**; la scoperta richiede memoria culturale oltre la vita. È il test più pulito dell'accumulo: `disc.discovery_gen.tides` con e senza `inert`. Servono ≥4-5 generazioni per vedere due cicli.
 7. **E6 Fuga.** `leak.*` su `scratch_model` vs chirurgico, durante le vite.
@@ -134,6 +147,7 @@ emergence report configs/synth_demo.yaml                # solo analisi
 emergence validate runs/<exp>/<cond>/seed_000           # schema + coerenza referenziale
 emergence calibrate --seeds 30 --workers 4 --out docs/CALIBRAZIONE.md
 emergence power --effect 0.8
+emergence budget --calls-per-s 150 --train-tokens-per-s 3000 --seeds 10   # ore di GPU da misure
 ```
 
 - **Collegare un simulatore:** adapter Python `modulo:funzione(spec, writer)` (il mondo ha `vel.cli:run`) oppure comando esterno con segnaposto `{run_dir} {seed} {spec_path} {condition}`. Il `writer` è anche un sink richiamabile: `writer(event_dict)`.
