@@ -51,6 +51,8 @@ VEL_ALPHA = 5e-5  # metabolismo ~5e-4/tick in vel-world
 
 
 def _merge_dc(obj: Any, over: Mapping[str, Any]) -> Any:
+    if obj is None and isinstance(over, Mapping):  # campo opzionale (es. ``iterated``) acceso dallo spec
+        raise TypeError("campo opzionale nullo")
     """Override ricorsivo di dataclass annidate (chiavi sconosciute = errore)."""
     if not over:
         return obj
@@ -60,7 +62,11 @@ def _merge_dc(obj: Any, over: Mapping[str, Any]) -> Any:
         if k not in fields:
             raise KeyError(f"{type(obj).__name__} non ha il campo {k!r}")
         cur = getattr(obj, k)
-        if dataclasses.is_dataclass(cur) and isinstance(v, Mapping):
+        if cur is None and k == "iterated" and isinstance(v, Mapping):
+            from .core.iterated import IteratedConfig
+
+            kw[k] = _merge_dc(IteratedConfig(), v)
+        elif dataclasses.is_dataclass(cur) and isinstance(v, Mapping):
             kw[k] = _merge_dc(cur, v)
         elif isinstance(cur, tuple) and isinstance(v, list):
             kw[k] = tuple(v)

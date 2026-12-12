@@ -125,12 +125,12 @@ def test_action_mask_forbids_target_intents_without_targets_and_pointer_respects
     b = enc.encode([obs([]), obs([Percept("vib", "entity/vel", 1.0, 0.0, 1.0)])])
     t = net.to_tensors(b)
     out = net.forward_seq(t, torch.zeros(2, net.cfg.d_hidden), 2, 1)
-    p = torch.softmax(out["intent_logits"], -1)
+    p = torch.softmax(out["intent_logits"], -1).detach()
     mate = enc.intent_index("intent/mate")
     assert float(p[0, mate]) == 0.0 and float(p[1, mate]) > 0.0
     lg = net.arg_logits(out["z"], out["ptok"], t["target_mask"], torch.tensor([mate, mate]))
     ptr = [j for j, h in enumerate(net.heads_spec) if h.kind == "percept"][0]
-    q = torch.softmax(lg[ptr][1], -1)
+    q = torch.softmax(lg[ptr][1], -1).detach()
     assert float(q[0]) == pytest.approx(1.0) and float(q[1:].sum()) == pytest.approx(0.0)
 
 
@@ -298,3 +298,36 @@ def test_same_seed_same_behaviour_and_checkpoint_roundtrip(tmp_path):
     m4.load(str(p))
     for k, v in m1.nets[0].state_dict().items():
         assert torch.equal(v, m4.nets[0].state_dict()[k]), k
+
+
+def test_iterated_learning_resets_comm_organs_and_distils_through_bottleneck():
+    from velmind.core.iterated import IteratedConfig, transmit
+
+    w, m, sink = _talker(2.0)
+    for _ in range(20):
+        m.tick()
+    net, ro = m.net(0), m.rollouts[0]
+    with torch.no_grad():
+        net.say_mu.weight.mul_(100.0)  # parlante "esperto" con frame lontani da zero
+    obs = EncodedBatch.concat([s.obs for s in ro.steps])
+    h = torch.as_tensor(np.concatenate([s.h_prev for s in ro.steps]).astype(np.float32))
+    t = net.to_tensors(obs)
+    with torch.no_grad():
+        mu_teacher = net.speech(net.forward_seq(t, h, len(obs), 1)["z"])[1]
+    old = net.say_mu.weight.clone()
+    st = transmit(net, ro, IteratedConfig(n_samples=32, steps=200, lr=1e-2), generation=1)
+    assert not torch.equal(old, net.say_mu.weight)  # organo nuovo
+    with torch.no_grad():
+        mu_student = net.speech(net.forward_seq(t, h, len(obs), 1)["z"])[1]
+    base = float((mu_teacher ** 2).mean())  # errore di un parlante muto
+    assert float(((mu_student - mu_teacher) ** 2).mean()) < 0.2 * base, st
+    assert st["nil_samples"] == 32 and "nil_listener_kl" in st
+
+
+def test_habitat_enables_iterated_learning_from_spec():
+    from velmind.habitat import build
+
+    _, mind, _ = build({"world": "toy", "seed": 0, "mind": {"iterated": {"period": 1, "steps": 5, "n_samples": 16}, "train_every": 8, "act_every": 1, "min_train_steps": 4}})
+    for _ in range(17):
+        mind.tick()
+    assert mind._nil_gen and "nil_samples" in mind.stats.last_train

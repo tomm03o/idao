@@ -45,6 +45,7 @@ from ..schema import (
 )
 from .cogmap import CogMap, CogMapConfig
 from .encoding import EncodedBatch, EncoderConfig, ObsEncoder
+from .iterated import IteratedConfig, transmit
 from .net import CoreNet, NetConfig, load_state_dict_numpy, state_dict_numpy
 from .ppo import PPOConfig, PPOTrainer, Rollout, StepRows
 
@@ -97,6 +98,7 @@ class CoreConfig:
     snapshot_every: int = 0
     log_utterances: bool = True
     torch_threads: int = 1
+    iterated: IteratedConfig | None = None  # apprendimento iterato degli organi della comunicazione
 
     def __post_init__(self) -> None:
         if self.channel_control not in CHANNEL_CONTROLS:
@@ -188,6 +190,7 @@ class CoreMind:
         self._tg = torch.Generator().manual_seed((c.seed * 2_654_435_761 + 0x5A17) & 0x7FFFFFFFFFFF)
         self._utt_log: list[dict[str, Any]] = []
         self._utt_seq = 0
+        self._nil_gen: dict[int, int] = {}
         self._ctx_seq = 0
         self._intent_names = self.space.names()
         if not c.net.speak and not c.net.listen:
@@ -416,13 +419,22 @@ class CoreMind:
                 v = net.forward_seq(tt, h0, len(aids), 1)["value"].numpy()
                 boot[key] = {a: float(v[k]) for k, a in enumerate(aids)}
         agg: dict[str, list[float]] = {}
+        self.stats.trains += 1
+        nil = c.iterated is not None and (c.net.speak or c.net.listen) and self.stats.trains % c.iterated.period == 0
         for key, ro in self.rollouts.items():
             if ro.n_steps() >= c.min_train_steps:
                 st = self.trainer.update(self.nets[key], self.opts[key], ro, boot.get(key, {}), key)
                 for k, v in st.items():
                     agg.setdefault(k, []).append(v)
+                if nil:
+                    gen = self._nil_gen.get(key, 0) + 1
+                    self._nil_gen[key] = gen
+                    for k, v in transmit(self.nets[key], ro, c.iterated, gen).items():
+                        agg.setdefault(k, []).append(v)
+                    # i moduli nuovi non sono nell'ottimizzatore: lo si ricostruisce
+                    self.opts[key] = torch.optim.Adam(self.nets[key].parameters(), lr=c.ppo.lr, eps=c.ppo.adam_eps)
+                    self.nets[key].eval()
             ro.clear()
-        self.stats.trains += 1
         self.stats.train_s += time.perf_counter() - t0
         self.stats.last_train = {k: float(np.mean(v)) for k, v in agg.items()}
 
