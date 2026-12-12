@@ -304,7 +304,10 @@ class Population:
         # 6) campo: emissione
         if utts and self.channel is not None and self.cfg.channel_control != "silent":
             send = self._apply_control(utts)
-            spent = self.channel.emit(tick, send, states)
+            # timbro t+1: la parola decisa al tick t parte all'inizio del tick dopo. Con il
+            # timbro t i segnali a ritardo 0 (aria entro ~v/2 celle e contatto) arrivavano
+            # a un receive(t) già eseguito ed erano scartati: si perdeva il parlato vicino.
+            spent = self.channel.emit(tick + 1, send, states)
             for i, e in spent.items():
                 cost[i] = cost.get(i, 0.0) + float(e)
             self._log_utterances(tick, utts, spent, alive, states)
@@ -367,7 +370,7 @@ class Population:
         dec: Decoded = self.codec.decode(res.text, prompt.refs) if res.ok else Decoded(None, None, None, False, res.error)
         out = MindOutput(aid, tick)
         if dec.valid and dec.action is not None:
-            out.action = dec.action
+            out.action = self._world_indexed(dec, ag.last_obs)
             if dec.say_tokens and self.ucodec is not None:
                 words = [w for w in dec.say_tokens if w in self.ucodec][:MAX_FRAMES]
                 if words:
@@ -388,6 +391,22 @@ class Population:
         energy = self.cfg.cost.energy(res.prompt_tokens, res.cached_tokens, res.completion_tokens)
         delay = self.cfg.cost.delay_ticks(res.completion_tokens)
         ag.pending = _Pending(tick + delay, out, energy, res.completion_tokens)
+
+    @staticmethod
+    def _world_indexed(dec: Decoded, obs: Observation | None) -> Action:
+        """Gli argomenti ``percept`` del codec indicizzano i percetti *nell'ordine del
+        prompt* (ordinati per rilevanza dal renderer); il mondo li interpreta come
+        indici della propria lista ``Observation.percepts``. Si rimappa per identità."""
+        a = dec.action
+        assert a is not None
+        if not dec.resolved or obs is None:
+            return a
+        args = dict(a.args)
+        for name, p in dec.resolved.items():
+            idx = next((k for k, q in enumerate(obs.percepts) if q is p), None)
+            if idx is not None:
+                args[name] = idx
+        return Action(a.intent, args)
 
     # ----------------------------------------------------------------- campo
     def _apply_control(self, utts: Mapping[int, Utterance]) -> dict[int, Utterance]:
@@ -423,7 +442,7 @@ class Population:
                 listeners=listeners,
                 frames=ref,
                 cost=float(spent.get(i, 0.0)),
-                mode="air" if self.cfg.channel_control != "random_speaker" else "random",
+                mode="field",  # le metriche lang.* di emergence_lab leggono solo mode='field'
             )
             if referent is not None:
                 ev["referent"] = referent

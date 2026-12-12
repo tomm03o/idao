@@ -63,6 +63,10 @@ class ToyConfig:
     eat_radius: float = 1.5
     seed: int = 0
     max_ticks: int = 10_000
+    # Il ruolo (vedente / cieco) è un tratto del corpo esposto in ``AgentState.traits``
+    # ("trait/seer"): i due corpi sono diversi (occhi lunghi contro bocca). Senza, una
+    # politica condivisa non può sapere chi deve mangiare.
+    role_trait: bool = False
 
 
 @dataclass
@@ -149,11 +153,14 @@ class CoordinationWorld:
     def concepts(self) -> Sequence[str]:
         base = [INTENT_MOVE, INTENT_EAT, INTENT_REST, "entity/food", "entity/vel", "stage/adult", "stage/larva", "stage/elder"]
         base += list(DIR_CONCEPTS) + ["intero/energy", "sky/sun", "trait/size"]
+        if self.cfg.role_trait:
+            base.append("trait/seer")
         return base
 
     def agent_states(self) -> Mapping[int, AgentState]:
         return {
-            i: AgentState(i, a.x, a.y, 0.0, True, a.lineage, "adult", traits={"trait/size": 0.5})
+            i: AgentState(i, a.x, a.y, 0.0, True, a.lineage, "adult",
+                          traits={"trait/size": 0.5, **({"trait/seer": 1.0 if a.seer else 0.0} if self.cfg.role_trait else {})})
             for i, a in self._agents.items()
         }
 
