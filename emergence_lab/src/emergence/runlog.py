@@ -186,6 +186,15 @@ class RunWriter:
         self.counts[type] += 1
         self.last_t = max(self.last_t, int(t))
 
+    def __call__(self, event: Mapping[str, Any]) -> None:
+        """Sink compatibile con simulatori che emettono dict gia' formati: sink(event)."""
+        ev = dict(event)
+        try:
+            t, gen, typ = ev.pop("t"), ev.pop("gen"), ev.pop("type")
+        except KeyError as e:
+            raise SchemaError(f"evento senza campo comune {e}") from None
+        self.emit(typ, t, gen, **ev)
+
     def _open_shard(self) -> None:
         if self._fh is not None:
             self._fh.close()
@@ -247,6 +256,13 @@ class RunReader:
         d = self.dir / EVENTS_DIR
         for p in sorted(d.glob("*.jsonl.gz")):
             with gzip.open(p, "rt") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if line:
+                        yield json.loads(line)
+        flat = self.dir / "events.jsonl"  # simulatori che scrivono un unico file non compresso
+        if flat.exists():
+            with open(flat, "rt") as fh:
                 for line in fh:
                     line = line.strip()
                     if line:
