@@ -78,3 +78,20 @@ Spec dell'adattatore: `velmind/habitat.py`. Mondi `vel` e `toy`; `mind.*` accett
 ## 6. Risultati
 
 Vedi `docs/MENTE_V2_RISULTATI.md` (aggiornato a ogni run).
+
+## 7. Cosa hanno cambiato i pilot (dettagli in `MENTE_V2_RISULTATI.md`)
+
+Tre aggiunte, ognuna motivata da una misura e ognuna con la sua ablazione:
+
+| Aggiunta | Problema misurato | Ablazione |
+|---|---|---|
+| pulsioni innate (`core/drives.py`): concepimento, nascita, cura delle larve | 1 nascita su 24 fondatori in 150 giorni, sia apprendendo sia a pesi fermi: la ricompensa del mondo non contiene la riproduzione | `drives: null` |
+| priore di specie (`velmind.phylo`, `CoreConfig.prior`) | in una vita (~6e4 decisioni) il nucleo non batte i pesi congelati | `no_prior` |
+| fitness inclusiva (`CoreConfig.kin_weight` = 0,5) | con sola ricompensa individuale il pre-addestramento impara la violenza tra conspecifici (morti 35 → 76) | `kin_weight: 0` |
+
+Correzione di un bug con effetto grande: l'esperienza sotto `min_train_steps` veniva buttata,
+quindi i lignaggi con meno di 4 vivi non imparavano mai.
+
+Il pre-addestramento è parallelo: più processi fanno ciascuno il proprio PPO, e a ogni round i
+pesi vengono mediati (FedAvg). Così sfrutta tutti i core dell'host TPU di Kaggle; lancio e
+dimensionamento sono descritti in `kaggle/README.md`.
