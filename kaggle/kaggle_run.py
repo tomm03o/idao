@@ -50,7 +50,10 @@ REPO = HERE.parent
 ACCEL = {"t4": "NvidiaTeslaT4", "tpu": "TpuV5E8", "tpu6": "TpuV6E8", "tpu-jax": "TpuV5E8", "t4-jax": "NvidiaTeslaT4"}
 NOTEBOOK = {"t4": "vel_t4x2.ipynb", "tpu": "vel_tpu_v5e8.ipynb", "tpu6": "vel_tpu_v5e8.ipynb",
             "tpu-jax": "vel_jax_tpu.ipynb", "t4-jax": "vel_jax_t4.ipynb"}
-SLUG = {"t4": "vel-t4", "tpu": "vel-tpu", "tpu6": "vel-tpu", "tpu-jax": "vel-jax-tpu", "t4-jax": "vel-jax-t4"}
+# Slug dei kernel creati da questo script. ATTENZIONE: sullo stesso account esistono kernel di altri
+# (es. Gemini: vel-jax-tpu, vel-phylo-ablation-t4); i nostri JAX usano il prefisso vel-jaxw-.
+SLUG = {"t4": "vel-t4", "tpu": "vel-tpu", "tpu6": "vel-tpu", "tpu-jax": "vel-jaxw-tpu", "t4-jax": "vel-jaxw-t4"}
+MARKER = "vel-claude-kaggle-run"   # scritto in ogni notebook che spingiamo
 JAX_TARGETS = ("tpu-jax", "t4-jax")
 DATASET_SLUG = "vel-stack-code"
 PACKAGES = ("vel-world", "vel-mind", "emergence_lab", "vel-jax", "kaggle")
@@ -153,6 +156,7 @@ def prepare_notebook(target: str, params: dict, dest: Path) -> Path:
             done = True
     if not done:
         raise SystemExit(f"cella 'parameters' non trovata in {src}")
+    nb["cells"].insert(0, {"cell_type": "markdown", "metadata": {}, "source": [f"<!-- {MARKER} -->\n"]})
     dest.mkdir(parents=True, exist_ok=True)
     out = dest / NOTEBOOK[target]
     out.write_text(json.dumps(nb, indent=1))
@@ -163,10 +167,39 @@ def kernel_slug(target: str) -> str:
     return SLUG[target]
 
 
+def kernel_exists(ref: str) -> bool:
+    r = kaggle("kernels", "status", ref, check=False)
+    txt = (r.stdout + r.stderr).lower()
+    return r.returncode == 0 and "404" not in txt and "not found" not in txt
+
+
+def kernel_is_ours(ref: str) -> bool:
+    """Vero solo se il sorgente del kernel porta il nostro marcatore (o, per i kernel spinti prima
+    del marcatore, la cella dei parametri di questo script). Nel dubbio: falso."""
+    with tempfile.TemporaryDirectory() as tmp:
+        r = kaggle("kernels", "pull", ref, "-p", tmp, check=False)
+        if r.returncode != 0:
+            return False
+        for f in Path(tmp).iterdir():
+            if f.suffix in (".ipynb", ".py"):
+                txt = f.read_text(errors="ignore")
+                if MARKER in txt or (re.search(r'TARGET = \\?"(t4|tpu|tpu6|tpu-jax|t4-jax)\\?"', txt)
+                                     and "REVISION = " in txt and "BUDGET_H = " in txt):
+                    return True
+    return False
+
+
+def dataset_is_ours(ref: str) -> bool:
+    r = kaggle("datasets", "files", ref, check=False)
+    return r.returncode == 0 and "vel_stack.tar.gz" in r.stdout and "REVISION" in r.stdout
+
+
 def push_kernel(user: str, target: str, dataset: str, params: dict, prior_from: str | None, work: Path) -> str:
     d = work / "kernel"
     nb = prepare_notebook(target, params, d)
     ref = f"{user}/{kernel_slug(target)}"
+    if kernel_exists(ref) and not kernel_is_ours(ref):
+        raise SystemExit(f"RIFIUTATO: {ref} esiste ma non è stato creato da questo script: non lo sovrascrivo")
     meta = {
         "id": ref, "title": kernel_slug(target), "code_file": nb.name, "language": "python",
         "kernel_type": "notebook", "is_private": True, "enable_gpu": target in ("t4", "t4-jax"),
@@ -251,12 +284,17 @@ def cleanup(user: str, ref: str, target: str, force: bool) -> int:
         if not force:
             return 1
     rc = 0
+    if not kernel_is_ours(ref):
+        print(f"RIFIUTATO: {ref} non porta il nostro marcatore: non lo cancello", flush=True)
+        return 1
     targets = [("kernels", ref)]
     # il dataset del codice è condiviso: lo si cancella solo se nessun altro nostro kernel lo sta usando
     others = [f"{user}/{SLUG[t]}" for t in SLUG if SLUG[t] != ref.split("/")[-1]]
     busy = [o for o in dict.fromkeys(others) if status(o) in ("running", "queued")]
     if busy:
         print(f"dataset {DATASET_SLUG} tenuto: in uso da {busy}", flush=True)
+    elif not dataset_is_ours(f"{user}/{DATASET_SLUG}"):
+        print(f"dataset {DATASET_SLUG}: non riconosciuto come nostro, non lo cancello", flush=True)
     else:
         targets.append(("datasets", f"{user}/{DATASET_SLUG}"))
     for what, name in targets:
