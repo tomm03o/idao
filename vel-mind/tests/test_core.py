@@ -185,7 +185,7 @@ def test_rollout_outcome_is_attached_to_last_action_only_once():
 
 # ------------------------------------------------------------- apprendimento
 def _small(**kw):
-    base = dict(seed=0, share="species", cogmap=False, train_every=64, min_train_steps=32,
+    base = dict(seed=0, share="species", cogmap=False, train_every=64, min_train_steps=32, act_every=1,
                 net=NetConfig(d_model=32, d_hidden=32, ff=64, speak=False, listen=False),
                 encoder=EncoderConfig(max_percepts=2, max_memory=1, max_heard=1))
     base.update(kw)

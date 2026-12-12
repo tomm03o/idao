@@ -49,12 +49,20 @@ from .net import CoreNet, NetConfig, load_state_dict_numpy, state_dict_numpy
 from .ppo import PPOConfig, PPOTrainer, Rollout, StepRows
 
 CHANNEL_CONTROLS = ("none", "silent", "random_speaker", "scrambled")
+# Ablazioni del Sistema 2 (stesso costo di pensiero in tutte): "zeroed" = il nucleo non
+# vede mai il consiglio; "permuted" = riceve il consiglio destinato a un altro individuo.
+ADVICE_CONTROLS = ("none", "zeroed", "permuted")
 
 
 class Advisor(Protocol):
-    """Sistema 2: consiglio d'intento per individuo (es. ponte LLM in ``core.advisor``)."""
+    """Sistema 2: consiglio d'azione per individuo (ponte LLM e baseline in ``core.advisor``).
 
-    def advise(self, tick: int, obs: Mapping[int, Observation], states: Mapping[int, AgentState]) -> Mapping[int, str]: ...
+    ``advise`` restituisce i consigli *arrivati* in questo tick (la latenza del pensiero
+    è dell'advisor); ``take_costs`` l'energia del pensiero da addebitare al mondo."""
+
+    def advise(self, tick: int, obs: Mapping[int, Observation], states: Mapping[int, AgentState]) -> Mapping[int, Action]: ...
+
+    def take_costs(self) -> Mapping[int, float]: ...
 
 
 @dataclass
@@ -68,10 +76,18 @@ class CoreConfig:
     share: str = "lineage"  # "lineage": una rete per lignaggio | "species": una sola rete
     learn: bool = True
     train_every: int = 64  # tick tra due sonni
+    # Il nucleo decide ogni ``act_every`` tick (sfasato per individuo); in mezzo il corpo
+    # prosegue l'intento. Motivo (misurato): con una decisione indipendente a ogni tick
+    # l'esplorazione è un moto browniano e la politica collassa su "fermati" (riposare
+    # allunga la vita); con la persistenza di 4 tick la ricerca copre spazio. È lo stesso
+    # principio delle opzioni/action-repeat. Ricompensa e sconto sono quelli esatti del
+    # semi-MDP: Σ_j γ^j r_{t+j} e γ^k verso la decisione successiva.
+    act_every: int = 4
     min_train_steps: int = 64
     channel_control: str = "none"
     say_beta: float = 0.0
     advice: bool = False
+    advice_control: str = "none"
     advice_horizon: int = 64  # tick dopo cui un consiglio vale "età 1"
     listen_trial_every: int = 0
     listen_trials_per_tick: int = 4
@@ -87,6 +103,10 @@ class CoreConfig:
             raise ValueError(f"channel_control deve essere uno di {CHANNEL_CONTROLS}")
         if self.share not in ("lineage", "species"):
             raise ValueError("share deve essere 'lineage' o 'species'")
+        if self.advice_control not in ADVICE_CONTROLS:
+            raise ValueError(f"advice_control deve essere uno di {ADVICE_CONTROLS}")
+        if self.act_every < 1 or self.train_every % self.act_every:
+            raise ValueError("act_every >= 1 e divisore di train_every")
         if self.listen_trial_reward not in ("none", "value"):
             raise ValueError("listen_trial_reward deve essere 'none' o 'value'")
 
@@ -100,9 +120,12 @@ class _RT:
     cmap: CogMap
     last_action: Action | None = None
     acted: bool = False
-    advice: str | None = None
+    advice: Action | None = None
     advice_tick: int = 0
     pred: tuple[int, float, float] | None = None  # (tick, predetto, attuale al momento della predizione)
+    r_acc: float = 0.0  # ritorno scontato dalla decisione in corso
+    r_k: int = 0  # tick trascorsi dalla decisione in corso
+    heard: list = field(default_factory=list)  # ultimo segnale ascoltato tra due decisioni
 
 
 @dataclass
@@ -110,6 +133,7 @@ class CoreStats:
     ticks: int = 0
     agent_steps: int = 0
     utterances: int = 0
+    advice: int = 0
     trains: int = 0
     forward_s: float = 0.0
     train_s: float = 0.0
@@ -122,6 +146,7 @@ class CoreStats:
             "ticks": self.ticks,
             "agent_steps": self.agent_steps,
             "utterances": self.utterances,
+            "advice_delivered": self.advice,
             "trains": self.trains,
             "forward_ms_per_tick": 1e3 * self.forward_s / t,
             "train_s_total": self.train_s,
@@ -147,6 +172,8 @@ class CoreMind:
         self.enc = ObsEncoder(world.concepts(), self.space, c.encoder, advice=c.advice)
         self.channel = field_channel
         self.sink: EventSink = sink or NullSink()
+        if advisor is not None and not c.advice:
+            raise ValueError("un advisor richiede CoreConfig.advice=True (il consiglio entra nell'osservazione)")
         self.advisor = advisor
         self.generation_of = generation_of or (lambda aid: 0)
         self.trainer = PPOTrainer(c.ppo, seed=c.seed)
@@ -156,6 +183,9 @@ class CoreMind:
         self.rt: dict[int, _RT] = {}
         self.stats = CoreStats()
         self._rng = np.random.default_rng(c.seed ^ 0xC0DE)
+        # generatore torch dedicato al campionamento delle azioni: riproducibile anche con
+        # più menti nello stesso processo (non dipende dallo stato globale di torch)
+        self._tg = torch.Generator().manual_seed((c.seed * 2_654_435_761 + 0x5A17) & 0x7FFFFFFFFFFF)
         self._utt_log: list[dict[str, Any]] = []
         self._utt_seq = 0
         self._ctx_seq = 0
@@ -170,8 +200,9 @@ class CoreMind:
     def net(self, key: int) -> CoreNet:
         n = self.nets.get(key)
         if n is None:
-            torch.manual_seed((self.cfg.seed * 1_000_003 + 7_919 * (key + 1)) & 0x7FFFFFFF)
-            n = CoreNet(self.enc, self.cfg.net)
+            with torch.random.fork_rng(devices=[]):  # init deterministica senza toccare lo stato globale
+                torch.manual_seed((self.cfg.seed * 1_000_003 + 7_919 * (key + 1)) & 0x7FFFFFFF)
+                n = CoreNet(self.enc, self.cfg.net)
             n.eval()
             self.nets[key] = n
             self.opts[key] = torch.optim.Adam(n.parameters(), lr=self.cfg.ppo.lr, eps=self.cfg.ppo.adam_eps)
@@ -218,21 +249,44 @@ class CoreMind:
         alive = {i: s for i, s in states.items() if s.alive and i in obs}
         self._hear(tick, states, obs)
 
-        ids = sorted(alive)
-        for i in ids:
+        ids_all = sorted(alive)
+        g = c.ppo.gamma
+        sleeping = c.learn and tick > 0 and tick % c.train_every == 0
+        ids: list[int] = []
+        for i in ids_all:
             r = self._ensure(alive[i], tick)
             o = obs[i]
-            if r.acted:  # esito dell'azione del tick precedente
-                self.rollouts[r.key].set_outcome(i, float(o.pleasure) - float(o.pain), False)
+            if r.acted:  # ricompensa del tick appena trascorso, nella decisione in corso
+                r.r_acc += (g ** r.r_k) * (float(o.pleasure) - float(o.pain))
+                r.r_k += 1
             if r.pred is not None:
                 self._emit_self_pred(i, r, o)
             if c.cogmap:
                 r.cmap.observe(o)
-        if self.advisor is not None and ids:
-            adv = self.advisor.advise(tick, {i: obs[i] for i in ids}, alive)
-            for i, a in adv.items():
-                if i in self.rt and a is not None:
+            if o.heard:
+                r.heard = list(o.heard)
+            if sleeping or r.last_action is None or (tick + i) % c.act_every == 0:
+                if r.acted:
+                    self.rollouts[r.key].set_outcome(i, r.r_acc, False, g ** r.r_k)
+                r.r_acc, r.r_k, r.acted = 0.0, 0, False
+                if not o.heard and r.heard:
+                    o.heard = r.heard  # ciò che ha sentito mentre il corpo proseguiva
+                r.heard = []
+                ids.append(i)
+        think_cost: dict[int, float] = {}
+        if self.advisor is not None and ids_all:
+            adv = {i: a for i, a in self.advisor.advise(tick, {i: obs[i] for i in ids_all}, alive).items() if i in self.rt and a is not None}
+            think_cost = dict(self.advisor.take_costs())
+            if c.advice_control == "permuted" and len(adv) > 1:
+                keys = sorted(adv)
+                perm = self._rng.permutation(len(keys))
+                while len(keys) > 1 and np.any(perm == np.arange(len(keys))):  # nessuno riceve il proprio
+                    perm = self._rng.permutation(len(keys))
+                adv = {keys[k]: adv[keys[int(perm[k])]] for k in range(len(keys))}
+            if c.advice_control != "zeroed":
+                for i, a in adv.items():
                     self.rt[i].advice, self.rt[i].advice_tick = a, tick
+                    self.stats.advice += 1
 
         outputs: dict[int, MindOutput] = {}
         utts: dict[int, Utterance] = {}
@@ -247,7 +301,7 @@ class CoreMind:
             groups: dict[int, list[int]] = {}
             for row, i in enumerate(ids):
                 groups.setdefault(self.rt[i].key, []).append(row)
-            if c.learn and tick > 0 and tick % c.train_every == 0:
+            if sleeping:
                 self._sleep(batch, groups, ids)
             t0 = time.perf_counter()
             for key, rows in sorted(groups.items()):
@@ -255,7 +309,7 @@ class CoreMind:
             self.stats.forward_s += time.perf_counter() - t0
             self.stats.agent_steps += len(ids)
 
-        cost: dict[int, float] = {}
+        cost: dict[int, float] = dict(think_cost)
         if utts and self.channel is not None and c.channel_control != "silent":
             send = self._random_speaker(utts) if c.channel_control == "random_speaker" else utts
             # La parola decisa al tick t parte all'inizio di t+1: con il timbro t il canale
@@ -272,7 +326,7 @@ class CoreMind:
         for d in res.deaths:
             r = self.rt.pop(int(d), None)
             if r is not None and r.acted:
-                self.rollouts[r.key].set_outcome(int(d), c.ppo.gamma * c.ppo.death_value, True)
+                self.rollouts[r.key].set_outcome(int(d), r.r_acc + (g ** (r.r_k + 1)) * c.ppo.death_value, True)
         self.stats.ticks += 1
         return res
 
@@ -285,19 +339,25 @@ class CoreMind:
         t = net.to_tensors(b)
         h0 = torch.as_tensor(np.stack([self.rt[i].h for i in aids]))
         out = net.forward_seq(t, h0, B, 1)
-        intent = torch.distributions.Categorical(logits=out["intent_logits"]).sample()
+        g = self._tg
+
+        def cat(logits: torch.Tensor) -> torch.Tensor:
+            return torch.multinomial(torch.softmax(logits, -1), 1, generator=g).squeeze(-1)
+
+        intent = cat(out["intent_logits"])
         arg_lg = net.arg_logits(out["z"], out["ptok"], t["target_mask"], intent)
         J = len(arg_lg)
         params = torch.full((B, max(J, 1)), -1, dtype=torch.long)
         act = net.applies[intent]
         for j, lg in enumerate(arg_lg):
-            smp = torch.distributions.Categorical(logits=lg).sample()
+            smp = cat(lg)
             params[:, j] = torch.where(act[:, j], smp, torch.full_like(smp, -1))
         T = c.net.say_frames
         if c.net.speak:
             gate, mu, log_std = net.speech(out["z"])
-            speak = torch.bernoulli(torch.sigmoid(gate))
-            frames = torch.where(speak.bool().unsqueeze(-1), mu + log_std.exp() * torch.randn_like(mu), torch.zeros_like(mu))
+            speak = torch.bernoulli(torch.sigmoid(gate), generator=g)
+            eps = torch.randn(mu.shape, generator=g)
+            frames = torch.where(speak.bool().unsqueeze(-1), mu + log_std.exp() * eps, torch.zeros_like(mu))
         else:
             speak = torch.zeros(B)
             frames = torch.zeros(B, T * FRAME_DIM)
@@ -362,8 +422,6 @@ class CoreMind:
                 for k, v in st.items():
                     agg.setdefault(k, []).append(v)
             ro.clear()
-        for r in self.rt.values():
-            r.acted = False
         self.stats.trains += 1
         self.stats.train_s += time.perf_counter() - t0
         self.stats.last_train = {k: float(np.mean(v)) for k, v in agg.items()}

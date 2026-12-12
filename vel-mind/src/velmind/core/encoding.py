@@ -188,11 +188,27 @@ class ObsEncoder:
         self.intent_names = [it.name for it in action_space.intents]
         self._intent_index = {n: i for i, n in enumerate(self.intent_names)}
         self.advice = advice
+        # consiglio del Sistema 2: intento one-hot + età + argomenti discreti one-hot,
+        # uno slot per (nome, tipo, cardinalità) come le teste d'azione della rete
+        self._adv_arg: dict[tuple[str, str], tuple[int, str, int, tuple[str, ...]]] = {}
+        sigs: dict[tuple, int] = {}
+        width = 0
+        for it in action_space.intents:
+            for p in it.params:
+                if p.kind == "percept":
+                    continue
+                n = p.n if p.kind == "choice" else len(p.options)
+                sig = (p.name, p.kind, n, p.options)
+                if sig not in sigs:
+                    sigs[sig] = width
+                    width += n
+                self._adv_arg[(it.name, p.name)] = (sigs[sig], p.kind, n, p.options)
+        self.n_advice = len(self.intent_names) + 1 + width
         self.n_pcont = self.N_PCONT_BASE + c.attr_slots
         # globale: intero, pain, pleasure, sky sin/cos, cell, traits, stage(3), inv_count,
         # last_result (successo ±1, moved), advice (n_intents + età)
         self.n_gcont = (c.intero_slots + 2 + 2 * c.sky_slots + c.cell_slots + c.trait_slots + 3 + 1 + 2
-                        + ((len(self.intent_names) + 1) if advice else 0))
+                        + (self.n_advice if advice else 0))
 
     # ------------------------------------------------------------- concetti
     def concept_id(self, cn: str) -> int:
@@ -203,6 +219,22 @@ class ObsEncoder:
 
     def intent_index(self, name: str) -> int:
         return self._intent_index[name]
+
+    def _encode_advice(self, out: np.ndarray, action: Any, age: float) -> None:
+        ni = len(self.intent_names)
+        k = self._intent_index.get(action.intent)
+        if k is None:
+            return
+        out[k] = 1.0
+        out[ni] = float(np.clip(age, 0.0, 1.0))
+        for pname, v in action.args.items():
+            slot = self._adv_arg.get((action.intent, pname))
+            if slot is None:
+                continue
+            o, kind, n, options = slot
+            j = (options.index(v) if v in options else -1) if kind == "concept" else (int(v) if isinstance(v, (int, np.integer)) else -1)
+            if 0 <= j < n:
+                out[ni + 1 + o + j] = 1.0
 
     # ---------------------------------------------------------------- stato
     def state_dict(self) -> dict[str, Any]:
@@ -245,10 +277,10 @@ class ObsEncoder:
         traits: Sequence[Mapping[str, float]] | None = None,
         stages: Sequence[str] | None = None,
         memory: Sequence[Sequence[tuple[str, float, float, float, float]]] | None = None,
-        advice: Sequence[tuple[str | None, float]] | None = None,
+        advice: Sequence[tuple[Any, float]] | None = None,
     ) -> EncodedBatch:
         """``memory[i]`` = lista di (kind, bearing_rel, distanza, età_norm, confidenza);
-        ``advice[i]`` = (intento consigliato o None, età normalizzata del consiglio)."""
+        ``advice[i]`` = (``Action`` consigliata o None, età normalizzata del consiglio)."""
         c = self.cfg
         n = len(obs)
         b = self.empty(n)
@@ -352,9 +384,8 @@ class ObsEncoder:
             off += 2
             if self.advice:
                 if advice is not None and advice[i][0] is not None:
-                    g[off + self._intent_index[advice[i][0]]] = 1.0
-                    g[off + len(self.intent_names)] = float(np.clip(advice[i][1], 0.0, 1.0))
-                off += len(self.intent_names) + 1
+                    self._encode_advice(g[off : off + self.n_advice], advice[i][0], advice[i][1])
+                off += self.n_advice
             assert off == self.n_gcont, (off, self.n_gcont)
             for k, cid in enumerate(bag[: c.bag_size]):
                 b.g_bag[i, k] = cid

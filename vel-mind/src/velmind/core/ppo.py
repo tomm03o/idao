@@ -116,6 +116,7 @@ class Rollout:
         self.where: dict[int, list[tuple[int, int]]] = {}  # agente → [(passo, riga)]
         self.reward: dict[tuple[int, int], float] = {}
         self.done: dict[tuple[int, int], bool] = {}
+        self.disc: dict[tuple[int, int], float] = {}
 
     def add(self, rows: StepRows) -> int:
         k = len(self.steps)
@@ -124,8 +125,10 @@ class Rollout:
             self.where.setdefault(int(aid), []).append((k, r))
         return k
 
-    def set_outcome(self, aid: int, reward: float, done: bool) -> None:
-        """Esito dell'ultima azione dell'agente (ricompensa del tick dopo, morte)."""
+    def set_outcome(self, aid: int, reward: float, done: bool, discount: float | None = None) -> None:
+        """Esito dell'ultima decisione dell'agente: ritorno scontato accumulato fino alla
+        decisione successiva, terminale (morte) e sconto ``γ^k`` verso la decisione
+        successiva (SMDP: la decisione dura k tick). ``None`` = sconto di un tick."""
         lst = self.where.get(int(aid))
         if not lst:
             return
@@ -134,6 +137,8 @@ class Rollout:
             return
         self.reward[key] = float(reward)
         self.done[key] = bool(done)
+        if discount is not None:
+            self.disc[key] = float(discount)
 
     def n_steps(self) -> int:
         return sum(len(v) for v in self.where.values())
@@ -143,11 +148,14 @@ class Rollout:
         self.where.clear()
         self.reward.clear()
         self.done.clear()
+        self.disc.clear()
 
 
-def gae(rewards: np.ndarray, values: np.ndarray, dones: np.ndarray, bootstrap: float, gamma: float, lam: float) -> np.ndarray:
-    """GAE su una traiettoria; ``dones[i]`` = lo stato dopo l'azione i è terminale (valore già in reward)."""
+def gae(rewards: np.ndarray, values: np.ndarray, dones: np.ndarray, bootstrap: float, gamma, lam: float) -> np.ndarray:
+    """GAE su una traiettoria; ``dones[i]`` = lo stato dopo l'azione i è terminale (valore già in
+    reward). ``gamma`` scalare o array per passo (sconto γ^k di decisioni lunghe k tick)."""
     n = len(rewards)
+    gam = np.broadcast_to(np.asarray(gamma, dtype=np.float64), (n,))
     adv = np.zeros(n, dtype=np.float64)
     last = 0.0
     for i in range(n - 1, -1, -1):
@@ -156,8 +164,8 @@ def gae(rewards: np.ndarray, values: np.ndarray, dones: np.ndarray, bootstrap: f
         else:
             nv = bootstrap if i == n - 1 else values[i + 1]
             nonterm = 1.0
-        delta = rewards[i] + gamma * nv - values[i]
-        last = delta + gamma * lam * nonterm * last
+        delta = rewards[i] + gam[i] * nv - values[i]
+        last = delta + gam[i] * lam * nonterm * last
         adv[i] = last
     return adv
 
@@ -199,6 +207,7 @@ class PPOTrainer:
                 continue
             r = np.array([ro.reward[k] for k in lst], dtype=np.float64)
             d = np.array([ro.done[k] for k in lst], dtype=bool)
+            gm = np.array([ro.disc.get(k, c.gamma) for k in lst], dtype=np.float64)
             # alla morte il mondo non dà un'osservazione successiva: ``Rollout.set_outcome`` riceve
             # già ``γ·death_value`` come ricompensa dell'ultimo passo (stato assorbente)
             v = np.array([ro.steps[s].value[row] for s, row in lst], dtype=np.float64)
@@ -206,10 +215,10 @@ class PPOTrainer:
             g = np.zeros_like(r)
             acc = 0.0
             for i in range(len(r) - 1, -1, -1):
-                acc = r[i] + c.gamma * acc * (0.0 if d[i] else 1.0)
+                acc = r[i] + gm[i] * acc * (0.0 if d[i] else 1.0)
                 g[i] = acc
             all_ret_raw.append(g)
-            trajs.append((aid, lst, r, d, v))
+            trajs.append((aid, lst, r, d, v, gm))
         if not trajs:
             return None
         rms.update(np.concatenate(all_ret_raw))
@@ -220,12 +229,12 @@ class PPOTrainer:
         adv_all: list[float] = []
         ret_all: list[float] = []
         nxt: list[int] = []  # indice della riga successiva nella stessa traiettoria (-1 se assente)
-        for aid, lst, r, d, v in trajs:
+        for aid, lst, r, d, v, gm in trajs:
             rs = np.clip(r / scale, -c.reward_clip, c.reward_clip)
             vs = v  # il critico lavora già in unità scalate
             done_last = bool(d[-1])
             boot = 0.0 if done_last else float(bootstrap.get(aid, vs[-1]))
-            a = gae(rs, vs, d, boot, c.gamma, c.lam)
+            a = gae(rs, vs, d, boot, gm, c.lam)
             base = len(rows_i)
             rows_i.extend(lst)
             adv_all.extend(a.tolist())

@@ -16,6 +16,12 @@ emergence_lab puntava a ``da_concordare.habitat:run``)::
 * ``mind``: override di ``CoreConfig`` (chiavi annidate per ``ppo``, ``net``,
   ``encoder``, ``cogmap_cfg``; es. ``{"channel_control": "silent", "ppo": {"signal_coef": 0.01}}``);
 * ``field``: override di ``FieldConfig`` (es. ``alpha``: costo energetico della parola);
+* ``advisor``: Sistema 2 opzionale che consiglia il nucleo (``core/advisor.py``):
+  ``{"kind": "random", "every": 16}``, ``{"kind": "oracle", "every": 8}`` (solo toy) o
+  ``{"kind": "llm", "backend": "hf_local", "model_path": "...", "dtype": "bfloat16",
+  "max_batch": 16, "k_min": 8, "k_max": 32}`` / ``{"kind": "llm", "backend": "openai",
+  "base_url": "http://localhost:8000", "model": "..."}``. Con un advisor ``mind.advice``
+  è forzato a vero; l'ablazione è ``mind.advice_control`` = ``zeroed`` | ``permuted``;
 * ``init_from`` / ``checkpoint_out``: carica / salva i pesi del nucleo (continuazione
   di un run su RTX, trasferimento tra condizioni);
 * ``progress_every``: tick tra due righe di avanzamento su stderr (0 = silenzio).
@@ -117,6 +123,51 @@ class ToyEventWorld(CoordinationWorld):
         return res
 
 
+def build_advisor(a: Mapping[str, Any], world: Any, seed: int):
+    from .core.advisor import AdvisorConfig, LLMAdvisor, RandomAdvisor, ToyOracleAdvisor
+    from .scheduler import SchedulerConfig
+
+    kind = a.get("kind")
+    space = world.action_space()
+    if kind == "random":
+        return RandomAdvisor(space, seed=seed, every=int(a.get("every", 16)), cost_per_advice=float(a.get("cost", 0.0)))
+    if kind == "oracle":
+        if not isinstance(world, CoordinationWorld):
+            raise ValueError("advisor oracle solo per world=toy")
+        return ToyOracleAdvisor(world, every=int(a.get("every", 8)), cost_per_advice=float(a.get("cost", 0.0)))
+    if kind == "llm":
+        from .lexicon import Lexicon
+
+        lex = Lexicon.generate(list(world.concepts()), seed=int(a.get("lexicon_seed", 3)))
+        be = a.get("backend", "hf_local")
+        tok = None
+        if be == "hf_local":
+            from .backends.hf_local import HFLocalBackend
+            from .tokenizer import HFTokenizer
+
+            dtype = a.get("dtype")
+            if isinstance(dtype, str):
+                import torch
+
+                dtype = getattr(torch, dtype)
+            backend = HFLocalBackend(model_path=str(a["model_path"]), device=a.get("device"), dtype=dtype,
+                                     max_batch=int(a.get("max_batch", 16)), default_seed=seed)
+            tok = HFTokenizer(backend.tok)
+        elif be == "openai":
+            from .backends.openai_compat import OpenAICompatBackend
+
+            backend = OpenAICompatBackend(str(a["base_url"]), str(a["model"]), api_key=a.get("api_key"))
+        else:
+            raise ValueError(f"backend sconosciuto: {be!r} (hf_local | openai)")
+        from .prompt import PromptConfig
+
+        acfg = AdvisorConfig(seed=seed, temperature=float(a.get("temperature", 0.8)),
+                             scheduler=SchedulerConfig(k_min=int(a.get("k_min", 8)), k_max=int(a.get("k_max", 32))),
+                             prompt=PromptConfig(max_context_tokens=int(a.get("max_context_tokens", 1536))))
+        return LLMAdvisor(space, backend, lex, acfg, tokenizer=tok)
+    raise ValueError(f"advisor sconosciuto: {kind!r} (random | oracle | llm)")
+
+
 def build(spec: Mapping[str, Any], writer=None) -> tuple[Any, CoreMind, int]:
     """Costruisce mondo, canale e mente da ``spec``; ritorna (mondo, mente, tick totali)."""
     kind = spec.get("world", "vel")
@@ -151,9 +202,13 @@ def build(spec: Mapping[str, Any], writer=None) -> tuple[Any, CoreMind, int]:
             return int(_w.generation[s]) if s is not None else 0
     else:
         raise ValueError(f"world sconosciuto: {kind!r} (vel | toy)")
+    adv_spec = dict(spec.get("advisor") or {})
+    if adv_spec:
+        mind_over["advice"] = True
     cfg = _merge_dc(base, mind_over)
+    advisor = build_advisor(adv_spec, world, seed) if adv_spec else None
     sink = writer if (writer is not None and hasattr(writer, "emit")) else None
-    mind = CoreMind(world, cfg, channel, sink=sink, generation_of=gen_of)
+    mind = CoreMind(world, cfg, channel, sink=sink, advisor=advisor, generation_of=gen_of)
     if spec.get("init_from"):
         mind.load(str(spec["init_from"]), load_optim=bool(spec.get("init_optim", True)))
     return world, mind, ticks
@@ -183,6 +238,8 @@ def run(spec: Mapping[str, Any], writer=None) -> dict[str, Any]:
                    meals_per_kagent_tick=1000.0 * world.eaten / max(1, n_ag * (done_at or ticks)))
     else:
         out["final"] = world.summary()
+    if mind.advisor is not None and hasattr(mind.advisor, "stats"):
+        out["advisor"] = mind.advisor.stats()
     if writer is not None and hasattr(writer, "manifest"):
         writer.manifest.update(mind.manifest_extra())
     return out
