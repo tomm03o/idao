@@ -81,6 +81,15 @@ def detect_user(explicit: str | None) -> str:
 
 # ------------------------------------------------------------------ dataset del codice
 def build_code_archive(dest: Path) -> str:
+    packed = HERE / "vel_stack.tar.gz"
+    if not (REPO / ".git").exists() and packed.exists():
+        # lanciato dallo zip (nessun repository): si usa l'archivio già pronto accanto allo script
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(packed, dest / "vel_stack.tar.gz")
+        rev = (HERE / "REVISION").read_text().strip() if (HERE / "REVISION").exists() else "zip"
+        (dest / "REVISION").write_text(rev + "\n")
+        print(f"archivio dallo zip: commit {rev}", flush=True)
+        return rev
     rev = sh(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture=True).stdout.strip()
     dirty = sh(["git", "-C", str(REPO), "status", "--porcelain", "--", *PACKAGES], capture=True).stdout.strip()
     if dirty:
@@ -189,7 +198,7 @@ def wait(ref: str, max_h: float) -> str:
 
 
 def pull(ref: str, target: str) -> Path:
-    out = REPO / "kaggle_out" / target
+    out = (REPO if (REPO / ".git").exists() else HERE) / "kaggle_out" / target
     out.mkdir(parents=True, exist_ok=True)
     kaggle("kernels", "output", ref, "-p", str(out), "-o", capture=False, check=False)
     summ = next(iter(sorted(out.rglob("summary.json"))), None)
@@ -239,7 +248,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        rev = sh(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture=True).stdout.strip()
+        if (REPO / ".git").exists():
+            rev = sh(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture=True).stdout.strip()
+        else:
+            rev = (HERE / "REVISION").read_text().strip() if (HERE / "REVISION").exists() else "zip"
         ds = push_dataset(user, rev, work)
         if a.cmd == "dataset":
             return 0

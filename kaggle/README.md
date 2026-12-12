@@ -65,7 +65,7 @@ mkdir -p ~/.kaggle && printf '%s' 'IL_TUO_TOKEN' > ~/.kaggle/access_token && chm
 Su Windows il file va in `C:\Users\<utente>\.kaggle\access_token`. L'account deve avere il
 telefono verificato, senza il quale niente internet né acceleratori nei notebook.
 
-Dalla radice del repository (branch `claude/project-thread-b9v6ol`):
+Dalla radice del repository (branch `claude/project-thread-b9v6ol`), oppure dalla cartella `vel_kaggle/` dello zip (stessi comandi, con `kaggle_run.py` al posto di `kaggle/kaggle_run.py`):
 
 ```bash
 # 1) TPU: pre-addestramento, ablazioni, Sistema 2 sui chip
