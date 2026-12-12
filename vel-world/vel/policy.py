@@ -99,7 +99,8 @@ class ScriptedPolicy:
                 return api.Action("intent/eat")
         # 5. cura delle larve
         for i, p in enumerate(obs.percepts):
-            if p.kind == "entity/vel" and p.attrs.get("stage") == "stage/larva" and p.distance is not None:
+            if (p.kind == "entity/vel" and p.attrs.get("stage") == "stage/larva" and p.attrs.get("kin")
+                    and p.distance is not None):
                 if p.distance <= 1.5 and e > 0.55:
                     return api.Action("intent/feed", {"target": i})
                 if p.distance < 6 and e > 0.55:
@@ -218,6 +219,20 @@ class OraclePolicy(ScriptedPolicy):
             t = self._nearest_cell(y, x, lambda W: (W.terrain.cell == RIVER) | (W.terrain.cell == CAVE), "refuge")
             if t:
                 return self._toward(s, *t)
+        # 5-0. cura: i figli e i fratelli (la cura vale solo verso i propri), ovunque nel mondo
+        if e > 0.55:
+            st0 = w.stages()
+            lar = np.flatnonzero(w.alive & (st0 == 1))
+            lar = [int(l) for l in lar if w._is_kin(s, int(l))]
+            if lar:
+                k = min(lar, key=lambda l: (int(w.y[l]) - y) ** 2 + (int(w.x[l]) - x) ** 2)
+                if max(abs(int(w.y[k]) - y), abs(int(w.x[k]) - x)) <= 1:
+                    for i, p in enumerate(obs.percepts):
+                        if (p.kind == "entity/vel" and p.attrs.get("kin") and p.attrs.get("stage") == "stage/larva"
+                                and p.distance is not None and p.distance <= 1.5):
+                            return api.Action("intent/feed", {"target": i})
+                else:
+                    return self._toward(s, int(w.y[k]), int(w.x[k]))
         # 5a. riproduzione: cerca il partner idoneo piu' vicino ovunque nel mondo
         if obs.intero["repro"] == 0.5 and e > 0.6 and sl > 0.12:
             st = w.stages()

@@ -187,9 +187,13 @@ class Ecology:
         # Erbivori -----------------------------------------------------------
         if len(hi):
             threat = integral(pred_den * 3.0 + vel_adult_den + fire_grid * 2.0)
+            threat_l = integral(pred_den * 3.0 + fire_grid * 2.0
+                                + (vel_adult_den if c.large_herbivore_flees_vel else 0.0))
             food = integral(self.plants.astype(np.float64))
             r = c.herbivore_sense
-            t_dir = directional_sums(threat, h.y[hi], h.x[hi], r, reach=2)
+            t_dir = np.where(h.large[hi][:, None],
+                             directional_sums(threat_l, h.y[hi], h.x[hi], r, reach=2),
+                             directional_sums(threat, h.y[hi], h.x[hi], r, reach=2))
             f_dir = directional_sums(food, h.y[hi], h.x[hi], 2, reach=1)
             score = f_dir / (f_dir.max(axis=1, keepdims=True) + 1e-9) - 3.0 * t_dir / (
                 t_dir.max(axis=1, keepdims=True) + 1e-9) * (t_dir.max(axis=1, keepdims=True) > 0)

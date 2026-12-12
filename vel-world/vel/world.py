@@ -63,8 +63,9 @@ class VelWorld:
         c = self.cfg
         self.sink = sink or (lambda e: None)
         root = np.random.SeedSequence(c.seed)
-        s_terrain, s_chem, s_climate, s_eco, s_pop, s_dyn, s_basis = root.spawn(7)
+        s_terrain, s_chem, s_climate, s_eco, s_pop, s_dyn, s_basis, s_info = root.spawn(8)
         self.rng = np.random.default_rng(s_dyn)
+        self.rng_info = np.random.default_rng(s_info)  # depositi: stesso seed, stessi depositi tra ablazioni
         self.tick = 0
         n = c.terrain.size
         self.n = n
@@ -109,6 +110,16 @@ class VelWorld:
         self.inventory = np.full((cap, S.inventory_slots), -1, np.int64)
         self.inv_item = np.full((cap, S.inventory_slots), -1, np.int64)  # id istanza oggetto
         self._next_item = 0
+        self.partner_id = np.full(cap, -1, np.int64)
+        self.cache_radius = np.zeros(cap)
+        self.sentinel_radius = np.zeros(cap)
+        self._hunters: list[int] = []
+        self._task_last: dict[tuple, int] = {}
+        self.caches: list[dict[str, Any]] = []
+        self.cache_food = np.zeros((n, n), np.float32)
+        self.cache_salt = np.zeros((n, n), np.float32)
+        self._next_cache = 0
+        self._cache_cells = np.argwhere((self.terrain.cell == LAND) | (self.terrain.cell == ROCK))
         self._next_task = 0
         self._harm_seen: set[tuple[int, str]] = set()
         self._harm_open: dict[tuple[int, str], list[float]] = {}
@@ -133,7 +144,6 @@ class VelWorld:
         self.births_tick: list[int] = []
         self.deaths_tick: list[int] = []
         self.pheno: dict[str, np.ndarray] = {}
-        self._hunt_attempts: dict[tuple[int, int], list[int]] = {}
         self._refs: dict[int, list[tuple[str, int]]] = {}
         self._events_cache: list[Event] = []
         self.totals = {"births": 0, "deaths": 0}
@@ -142,6 +152,7 @@ class VelWorld:
         self._action_space = self._build_action_space()
         self._found_population(s_pop)
         self._refresh_climate(force=True)
+        self._update_caches(initial=True)
 
     # ------------------------------------------------------------------ setup
     def _found_population(self, ss: np.random.SeedSequence) -> None:
@@ -207,6 +218,7 @@ class VelWorld:
         self.calm[s] = False
         self.mate_cooldown[s] = 0
         self.pregnant_until[s] = -1
+        self.partner_id[s] = -1
         self.lineage[s] = lineage
         self.generation[s] = generation
         self.parents[s] = parents
@@ -227,6 +239,52 @@ class VelWorld:
     def _update_pheno(self) -> None:
         self.pheno = express(self.genome)
         self._pheno_dirty = False
+        I = self.cfg.info
+        gc = self.genome[:, G[I.cache_gene]]
+        self.cache_radius = np.where(
+            gc >= I.cache_gene_threshold,
+            I.cache_sense_min + (I.cache_sense_max - I.cache_sense_min)
+            * (gc - I.cache_gene_threshold) / max(1.0 - I.cache_gene_threshold, 1e-9), 0.0)
+        gs = self.genome[:, G[I.sentinel_gene]]
+        self.sentinel_radius = np.where(
+            gs >= I.sentinel_gene_threshold,
+            I.sentinel_min + (I.sentinel_max - I.sentinel_min)
+            * (gs - I.sentinel_gene_threshold) / max(1.0 - I.sentinel_gene_threshold, 1e-9),
+            I.sentinel_blind_range)
+
+    # ------------------------------------------------------- depositi nascosti
+    def _cache_target(self) -> int:
+        I = self.cfg.info
+        if not I.caches_enabled:
+            return 0
+        return max(1, int(round(I.cache_per_10k_cells * self.n * self.n / 1e4)))
+
+    def _update_caches(self, initial: bool = False) -> None:
+        """Scadenza e rifornimento: sempre `_cache_target()` depositi attivi, posizioni dal
+        flusso `rng_info` (indipendente dal resto, quindi uguale tra ablazioni)."""
+        I = self.cfg.info
+        tpd = self.cfg.time.ticks_per_day
+        live = []
+        for ch in self.caches:
+            if ch["expire"] <= self.tick:
+                self.cache_food[ch["y"], ch["x"]] = 0.0
+                self.cache_salt[ch["y"], ch["x"]] = 0.0
+            else:
+                live.append(ch)
+        self.caches = live
+        for _ in range(self._cache_target() - len(self.caches)):
+            k = int(self.rng_info.integers(len(self._cache_cells)))
+            y, x = (int(v) for v in self._cache_cells[k])
+            kind = "salt" if self.rng_info.random() < I.cache_salt_fraction else "food"
+            life = I.cache_lifetime_days * tpd
+            if initial:  # fase sfalsata: non scadono tutti insieme
+                life *= float(self.rng_info.uniform(0.2, 1.0))
+            stock = I.cache_salt if kind == "salt" else I.cache_food
+            grid = self.cache_salt if kind == "salt" else self.cache_food
+            grid[y, x] += stock
+            self.caches.append({"id": self._next_cache, "y": y, "x": x, "kind": kind, "stock0": stock,
+                                "expire": int(self.tick + max(life, 1))})
+            self._next_cache += 1
 
     # --------------------------------------------------------------- utilities
     def _emit(self, e: Event) -> None:
@@ -404,6 +462,14 @@ class VelWorld:
         sl = self.salt_state[y0:y1, x0:x1]
         for (iy, ix) in zip(*np.nonzero(sl > 0.3)):
             add("resource/salt", sl[iy, ix], y0 + iy, x0 + ix)
+        rc_cache = float(self.cache_radius[s])
+        for ch in self.caches:
+            d = float(np.hypot(ch["y"] - y, ch["x"] - x))
+            if d <= rc_cache or d == 0:
+                grid = self.cache_salt if ch["kind"] == "salt" else self.cache_food
+                stock = float(grid[ch["y"], ch["x"]])
+                if stock > 0.05:
+                    add("resource/cache_" + ch["kind"], stock / ch["stock0"], ch["y"], ch["x"])
         wc = self.terrain.water_mask[y0:y1, x0:x1]
         if wc.any():
             iy, ix = np.unravel_index(np.argmin(np.where(wc, (np.arange(y0, y1)[:, None] - y) ** 2 +
@@ -438,14 +504,16 @@ class VelWorld:
                             magnitude=float(ph["size"][o] / (1.0 + dist)), distance=dist,
                             bearing=None if dist == 0 else self._bearing(s, dy, dx),
                             attrs={"stage": f"stage/{STAGES[int(stg[o])]}", "lineage_same": bool(self.lineage[o] == self.lineage[s]),
-                                   "integrity": float(round(self.integrity[o], 2)), "sex": int(self.sex[o])})
+                                   "integrity": float(round(self.integrity[o], 2)), "sex": int(self.sex[o]),
+                                   "kin": bool(self._is_kin(int(s), int(o)))})
             ent.append((dist, p, ("vel", int(self.aid[o]))))
         for arr, kind in ((self.eco.herb, None), (self.eco.pred, "entity/predator")):
-            idx = np.flatnonzero(arr.alive & (np.abs(arr.y - y) <= rv) & (np.abs(arr.x - x) <= rv))
+            rad = float(self.sentinel_radius[s]) if (kind and self.cfg.info.sentinel_enabled) else rv
+            idx = np.flatnonzero(arr.alive & (np.abs(arr.y - y) <= rad) & (np.abs(arr.x - x) <= rad))
             for o in idx:
                 dy, dx = int(arr.y[o] - y), int(arr.x[o] - x)
                 dist = float(np.hypot(dy, dx))
-                if dist > rv:
+                if dist > rad:
                     continue
                 k = kind or ("entity/herbivore_large" if arr.large[o] else "entity/herbivore_small")
                 ent.append((dist, api.Percept(sense="vib" if dist > 1.5 else "touch", kind=k,
@@ -474,6 +542,8 @@ class VelWorld:
             "salt": float(round(float(self.salt_state[y, x]), 2)),
             "trace": bool(self.trace_strength[y, x] > 0.05),
             "self_sex": int(self.sex[s]),
+            "cache_food": float(round(float(self.cache_food[y, x]), 2)),
+            "cache_salt": float(round(float(self.cache_salt[y, x]), 2)),
         }
         inv = [f"item/c{int(v)}" if v >= 0 else "item/none" for v in self.inventory[s]]
         return api.Observation(
@@ -486,7 +556,11 @@ class VelWorld:
         facts: list[tuple[str, str, str]] = []
         for r in self.chem.reactions:
             facts.append((f"substance/s{r.a}+substance/s{r.b}", "yields", f"substance/s{r.product}"))
+        for ch in self.caches:
+            facts.append((f"cache/{ch['id']}", "kind", f"resource/cache_{ch['kind']}"))
+            facts.append((f"cache/{ch['id']}", "at", f"cell/{ch['y']},{ch['x']}"))
         variables: dict[str, Any] = {
+            "n_caches": len(self.caches),
             "tide": sky.tide, "season": int(sky.season), "year": int(sky.year),
             "drought": self.climate.drought(self.tick / self.cfg.time.ticks_per_year, sky.season),
             "humidity": self.humidity, "n_alive": int(self.alive.sum()),
@@ -497,6 +571,9 @@ class VelWorld:
         for s in np.flatnonzero(self.alive):
             ref = self._referent(int(s))
             per[int(self.aid[s])] = {"referent": ref[0], "referent_dy": ref[1], "referent_dx": ref[2],
+                                      "referent_sensed": ref[3],
+                                      "cache_radius": float(self.cache_radius[s]),
+                                      "sentinel_radius": float(self.sentinel_radius[s]),
                                       "y": int(self.y[s]), "x": int(self.x[s]),
                                       "energy": float(self.energy[s]), "salt": float(self.salt[s]),
                                       "integrity": float(self.integrity[s]),
@@ -504,17 +581,31 @@ class VelWorld:
                                       "terrain": CELL_NAMES[int(self.terrain.cell[self.y[s], self.x[s]])]}
         return api.GroundTruth(tick=self.tick, facts=facts, variables=variables, per_agent=per)
 
-    def _referent(self, s: int, radius: int = 12) -> tuple[str, int, int]:
-        """Contenuto vero piu' saliente per un messaggio di questo individuo: il concetto
-        piu' vicino tra predatore, carne, pianta, sale e acqua entro `radius` celle,
-        con priorita' al pericolo. Solo verita' del mondo, mai nei prompt."""
+    def _referent(self, s: int, radius: int = 12) -> tuple[str, int, int, bool]:
+        """Contenuto vero piu' saliente per un messaggio di questo individuo, con la
+        priorita' al pericolo e poi ai depositi nascosti: (concetto, dy, dx, `sensed`).
+        `sensed` = l'individuo stesso lo percepisce con i propri sensi (quindi parlarne
+        non gli serve; serve a chi non lo percepisce). Solo verita' del mondo."""
         y, x, n = int(self.y[s]), int(self.x[s]), self.n
-        y0, y1, x0, x1 = max(0, y - radius), min(n, y + radius + 1), max(0, x - radius), min(n, x + radius + 1)
+        I = self.cfg.info
         pr = self.eco.pred
-        pi = np.flatnonzero(pr.alive & (np.abs(pr.y - y) <= radius) & (np.abs(pr.x - x) <= radius))
+        pi = np.flatnonzero(pr.alive & (np.abs(pr.y - y) <= max(radius, 16)) & (np.abs(pr.x - x) <= max(radius, 16)))
         if len(pi):
             k = pi[int(np.argmin((pr.y[pi] - y) ** 2 + (pr.x[pi] - x) ** 2))]
-            return "entity/predator", int(pr.y[k] - y), int(pr.x[k] - x)
+            d = float(np.hypot(pr.y[k] - y, pr.x[k] - x))
+            rad = float(self.sentinel_radius[s]) if I.sentinel_enabled else float(self.pheno["range_vibration"][s])
+            if d <= max(radius, rad):
+                return "entity/predator", int(pr.y[k] - y), int(pr.x[k] - x), bool(d <= rad)
+        best_c = None
+        for ch in self.caches:
+            d = float(np.hypot(ch["y"] - y, ch["x"] - x))
+            if d <= 20 and (best_c is None or d < best_c[0]):
+                best_c = (d, ch)
+        if best_c is not None:
+            d, ch = best_c
+            return ("resource/cache_" + ch["kind"], int(ch["y"] - y), int(ch["x"] - x),
+                    bool(d <= float(self.cache_radius[s]) or d == 0))
+        y0, y1, x0, x1 = max(0, y - radius), min(n, y + radius + 1), max(0, x - radius), min(n, x + radius + 1)
         best: tuple[float, str, int, int] | None = None
         for kind, grid, thr in (("resource/meat", self.eco.meat, 0.5), ("resource/plant", self.eco.plants, 1.0),
                                 ("resource/salt", self.salt_state, 0.3),
@@ -527,17 +618,18 @@ class VelWorld:
             k = int(np.argmin(d))
             if best is None or d[k] < best[0]:
                 best = (float(d[k]), kind, int(pts[k, 0] + y0 - y), int(pts[k, 1] + x0 - x))
-        return ("none", 0, 0) if best is None else (best[1], best[2], best[3])
+        return ("none", 0, 0, True) if best is None else (best[1], best[2], best[3], True)
 
     # ------------------------------------------------------------------- step
     def step(self, outputs: Mapping[int, api.MindOutput] | None = None,
              thinking_cost: Mapping[int, float] | None = None) -> api.StepResult:
         c, S = self.cfg, self.cfg.species
+        tpd_ = c.time.ticks_per_day
         outputs = outputs or {}
         thinking_cost = thinking_cost or {}
         self._refresh_climate()
         self.births_tick, self.deaths_tick = [], []
-        self._hunt_attempts = {}
+        self._hunters = []
         if self._pheno_dirty:
             self._update_pheno()
         st = self.stages()
@@ -582,7 +674,9 @@ class VelWorld:
         att = self.eco.step_animals(vy, vx, adult, vulnerable, self.fire, self.tick, events)
         self._apply_predator_attacks(att, slots)
 
-        # 5. fuochi, rifugi, tracce
+        # 5. fuochi, rifugi, tracce, depositi
+        if self.tick % tpd_ == 0:
+            self._update_caches()
         np.maximum(self.fire - 1, 0, out=self.fire)
         if self.tick % c.time.ticks_per_day == 0:
             self.eco.immigrate(self.tick // c.time.ticks_per_day)
@@ -780,7 +874,12 @@ class VelWorld:
         eff = 1.0 if stage != LARVA else S.larva_self_feed_factor
         gained = 0.0
         src = ""
-        if E.meat[y, x] > 0.05:
+        I = self.cfg.info
+        if self.cache_food[y, x] > 0.05:
+            amt = min(I.cache_eat_rate, float(self.cache_food[y, x]))
+            self.cache_food[y, x] -= amt
+            gained, src = amt * I.cache_eat_efficiency, "cache"
+        elif E.meat[y, x] > 0.05:
             amt = E.take("meat", np.array([y]), np.array([x]), np.array([S.eat_rate]))[0]
             gained, src = amt * 0.9, "meat"
         elif E.plants[y, x] > 0.05:
@@ -799,6 +898,11 @@ class VelWorld:
     def _do_take_salt(self, s, stage, args):
         S = self.cfg.species
         y, x = int(self.y[s]), int(self.x[s])
+        if self.cache_salt[y, x] > 0.02:
+            take = min(S.salt_rate, float(self.cache_salt[y, x]))
+            self.cache_salt[y, x] -= take
+            self.salt[s] = min(S.salt_max, self.salt[s] + take * 0.8)
+            return True, {"gained": float(take)}
         take = min(S.salt_rate, float(self.salt_state[y, x]))
         if take <= 0:
             return False, {"nothing": 1}
@@ -978,6 +1082,7 @@ class VelWorld:
         if self.tick - self._mate_props.get(reverse, -10**9) <= self.MATE_WINDOW:
             self.pregnant_until[f] = self.tick + S.gestation_days * tpd
             self.partner_genome[f] = self.genome[m]
+            self.partner_id[f] = int(self.aid[m])
             self.mate_cooldown[f] = self.mate_cooldown[m] = S.mating_cooldown_days * tpd
             self.energy[f] -= 0.05
             self.energy[m] -= 0.03
@@ -989,11 +1094,22 @@ class VelWorld:
         self._mate_props[other] = self.tick
         return True, {"proposed": 1}
 
+    def _is_kin(self, a: int, o: int) -> bool:
+        """Genitore, figlio o fratello (almeno un genitore in comune). I fondatori non hanno parenti."""
+        pa = {p for p in self.parents[a] if p >= 0}
+        po = {p for p in self.parents[o] if p >= 0}
+        return bool(int(self.aid[a]) in po or int(self.aid[o]) in pa or (pa & po))
+
     def _do_feed(self, s, stage, args):
         S = self.cfg.species
         o = self._target_vel(s, args)
         if o is None or stage < ADULT:
             return False, {"no_target": 1}
+        if S.care_kin_only:
+            if self.stage_of(o) != LARVA:
+                return False, {"not_larva": 1}
+            if not self._is_kin(s, o):
+                return False, {"not_kin": 1}
         amt = min(S.larva_feed_rate, max(0.0, self.energy[s] - 0.25))
         if amt <= 0:
             return False, {"hungry": 1}
@@ -1041,36 +1157,58 @@ class VelWorld:
     def _do_hunt(self, s, stage, args):
         if stage < ADULT:
             return False, {"larva": 1}
-        self._hunt_attempts.setdefault((int(self.y[s]), int(self.x[s])), []).append(s)
+        self._hunters.append(s)
         return True, {}
 
-    def _resolve_cooperative_hunts(self) -> None:
-        h = self.eco.herb
-        if not self._hunt_attempts:
+    def _emit_task(self, key: tuple, hunters: list[int], joint: bool, success: bool, meat: float) -> None:
+        """Un evento per tentativo, ma al piu' uno ogni 8 tick per la stessa preda/cacciatore."""
+        if not success and self.tick - self._task_last.get(key, -10**9) < 8:
             return
-        cell_of = one_per_cell(h.y, h.x, self.n, h.alive)
-        for (y, x), hunters in self._hunt_attempts.items():
-            t = cell_of[y * self.n + x]
-            if t < 0 or not h.alive[t]:
+        self._task_last[key] = self.tick
+        self._emit(dict(type="task", t=self.tick, gen=int(self.generation[hunters[0]]),
+                        id=self._next_task, kind="joint" if joint else "solo",
+                        participants=[int(self.aid[q]) for q in hunters], success=bool(success),
+                        payoff=float(meat if success else 0.0), min_participants=2 if joint else 1))
+        self._next_task += 1
+
+    def _resolve_cooperative_hunts(self) -> None:
+        """Prede piccole: un cacciatore nella cella della preda. Prede grandi: modo `pincer` =
+        almeno 2 cacciatori simultanei su celle DIVERSE entro `hunt_reach` dalla preda; modo
+        `colocated` = almeno 2 nella cella della preda."""
+        if not self._hunters:
+            return
+        I, h, n = self.cfg.info, self.eco.herb, self.n
+        pincer = I.hunt_mode == "pincer"
+        reach = int(I.hunt_reach) if pincer else 0
+        cell_of = one_per_cell(h.y, h.x, n, h.alive)
+        large_idx = np.flatnonzero(h.alive & h.large)
+        groups: dict[int, list[int]] = {}
+        for s in self._hunters:
+            y, x = int(self.y[s]), int(self.x[s])
+            t = int(cell_of[y * n + x])
+            if t >= 0 and h.alive[t] and not h.large[t]:
+                ok = bool(self.rng.random() < min(0.9, 0.35 * float(self.pheno["strength"][s])))
+                if ok:
+                    h.alive[t] = False
+                    self.eco.meat[y, x] += MEAT_SMALL
+                self._emit_task(("S", s), [s], False, ok, MEAT_SMALL)
                 continue
-            if h.large[t]:
-                power = sum(float(self.pheno["strength"][k]) for k in hunters)
-                p = min(0.85, 0.12 * power)
-                meat = MEAT_LARGE
-            else:
-                power = float(self.pheno["strength"][hunters[0]])
-                p = min(0.9, 0.35 * power)
-                meat = MEAT_SMALL
-            joint = bool(h.large[t])
-            success = bool(self.rng.random() < p) and (not joint or len(hunters) >= 2)
-            if success:
+            if len(large_idx):
+                d = np.maximum(np.abs(h.y[large_idx] - y), np.abs(h.x[large_idx] - x))
+                k = int(np.argmin(d))
+                if d[k] <= reach:
+                    groups.setdefault(int(large_idx[k]), []).append(s)
+        for t, hunters in groups.items():
+            if not h.alive[t]:
+                continue
+            cells = {(int(self.y[q]), int(self.x[q])) for q in hunters}
+            coordinated = len(hunters) >= 2 and (len(cells) >= 2 if pincer else True)
+            power = sum(float(self.pheno["strength"][q]) for q in hunters)
+            ok = coordinated and bool(self.rng.random() < min(0.85, 0.12 * power))
+            if ok:
                 h.alive[t] = False
-                self.eco.meat[y, x] += meat
-            self._emit(dict(type="task", t=self.tick, gen=int(self.generation[hunters[0]]),
-                            id=self._next_task, kind="joint" if joint else "solo",
-                            participants=[int(self.aid[q]) for q in hunters], success=success,
-                            payoff=float(meat if success else 0.0), min_participants=2 if joint else 1))
-            self._next_task += 1
+                self.eco.meat[h.y[t], h.x[t]] += MEAT_LARGE
+            self._emit_task(("L", t), hunters, True, ok, MEAT_LARGE)
 
     # ------------------------------------------------------------- fisiologia
     def _physiology(self, st: np.ndarray) -> None:
@@ -1219,9 +1357,8 @@ class VelWorld:
                 x = int(np.clip(self.x[f] + self.rng.integers(-1, 2), 0, self.n - 1))
                 if self.terrain.water_mask[y, x]:
                     y, x = int(self.y[f]), int(self.x[f])
-                # il partner non è tracciato oltre il genoma: parents con la madre e -1
                 pid = int(self.aid[f])
-                self._spawn(child, y, x, parents=(pid, -1), generation=int(self.generation[f]) + 1,
+                self._spawn(child, y, x, parents=(pid, int(self.partner_id[f])), generation=int(self.generation[f]) + 1,
                             age=0, lineage=int(self.lineage[f]), sex=int(self.rng.integers(2)))
             self.energy[f] = max(0.05, self.energy[f] - 0.25)
         self.mate_cooldown[self.alive] = np.maximum(self.mate_cooldown[self.alive] - 1, 0)

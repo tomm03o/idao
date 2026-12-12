@@ -11,6 +11,8 @@ import json
 import sys
 import time
 
+import numpy as np
+
 from .config import WorldConfig
 from .policy import RandomPolicy, ScriptedPolicy, run_policy
 from .runlog import JsonlWriter
@@ -23,8 +25,24 @@ def build_config(spec: dict) -> WorldConfig:
     return cfg.replace(**overrides) if overrides else cfg
 
 
+def seed_everything(seed: int) -> None:
+    """Seme globale per numpy, random e torch (se presente): il mondo usa generatori propri,
+    ma le politiche e le librerie a valle (mente, canale) non devono introdurre non-determinismo."""
+    import random
+    random.seed(seed)
+    np.random.seed(seed % (2 ** 32))
+    try:
+        import torch
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+    except ImportError:
+        pass
+
+
 def run(spec: dict, writer) -> dict:
     cfg = build_config(spec)
+    seed_everything(cfg.seed)
     world = VelWorld(cfg, sink=writer)
     policy = spec.get("policy", "scripted")
     ticks = int(spec.get("days", 120)) * cfg.time.ticks_per_day

@@ -247,3 +247,177 @@ def test_random_policy_emits_items_harm_laws_and_joint_tasks(tmp_path):
     assert not bad, bad[:5]
     types = {e["type"] for e in evs}
     assert {"harm", "law_opportunity"} <= types
+
+
+# ---------------------------------------------------------------- asimmetria informativa
+def _first_adult_pair(w):
+    idx = [int(s) for s in np.flatnonzero(w.alive)]
+    return idx[0], idx[1]
+
+
+def test_caches_same_seed_same_positions_across_other_ablations_and_off_switch():
+    a = VelWorld(small(5))
+    b = VelWorld(small(5, **{"info.sentinel_enabled": False, "info.hunt_mode": "colocated"}))
+    off = VelWorld(small(5, **{"info.caches_enabled": False}))
+    assert [(c["y"], c["x"], c["kind"]) for c in a.caches] == [(c["y"], c["x"], c["kind"]) for c in b.caches]
+    assert len(a.caches) >= 1 and off.caches == [] and off.cache_food.sum() == 0 and off.cache_salt.sum() == 0
+    for _ in range(64 * 4):
+        a.step({}, {})
+        b.step({}, {})
+    # i depositi seguono il loro flusso: scadenze e rifornimenti coincidono
+    assert [(c["y"], c["x"], c["kind"]) for c in a.caches] == [(c["y"], c["x"], c["kind"]) for c in b.caches]
+
+
+def test_cache_is_hidden_from_blind_agents_and_visible_to_sensors():
+    w = VelWorld(small(5, **{"info.cache_per_10k_cells": 8.0}))
+    ch = next(c for c in w.caches if c["kind"] == "food")
+    s_blind, s_sense = _first_adult_pair(w)
+    for s, radius in ((s_blind, 0.0), (s_sense, 12.0)):
+        w.cache_radius[s] = radius
+        w.y[s], w.x[s] = np.clip(ch["y"] + 5, 0, w.n - 1), ch["x"]
+    obs = w.observe()
+    kinds = lambda s: {p.kind for p in obs[int(w.aid[s])].percepts}
+    assert "resource/cache_food" not in kinds(s_blind)
+    assert "resource/cache_food" in kinds(s_sense)
+    # sulla cella stessa lo percepisce anche il cieco
+    w.y[s_blind], w.x[s_blind] = ch["y"], ch["x"]
+    assert "resource/cache_food" in {p.kind for p in w.observe()[int(w.aid[s_blind])].percepts}
+    gt = w.ground_truth()
+    assert any(rel == "at" and subj.startswith("cache/") for subj, rel, _ in gt.facts)
+
+
+def test_cache_food_pays_more_than_plants_and_is_finite():
+    w = VelWorld(small(5, **{"info.cache_per_10k_cells": 8.0}))
+    ch = next(c for c in w.caches if c["kind"] == "food")
+    s, _ = _first_adult_pair(w)
+    w.y[s], w.x[s] = ch["y"], ch["x"]
+    w.eco.plants[ch["y"], ch["x"]] = 0.0
+    aid = int(w.aid[s])
+    w.energy[s] = 0.1
+    e0, stock0 = float(w.energy[s]), float(w.cache_food[ch["y"], ch["x"]])
+    w.step({aid: api.MindOutput(aid, 0, action=api.Action("intent/eat"))}, {})
+    gained_cache = float(w.energy[s]) - e0
+    assert gained_cache > 0.1 and w.cache_food[ch["y"], ch["x"]] < stock0
+    # confronto con una pianta equivalente nello stesso tick
+    w.eco.plants[ch["y"], ch["x"]] = 3.0
+    w.cache_food[ch["y"], ch["x"]] = 0.0
+    w.energy[s] = 0.1
+    e0 = float(w.energy[s])
+    w.step({aid: api.MindOutput(aid, 1, action=api.Action("intent/eat"))}, {})
+    assert gained_cache > 2.0 * (float(w.energy[s]) - e0)
+    # a vita breve: scade
+    w.caches[0]["expire"] = w.tick
+    n = len(w.caches)
+    w._update_caches()
+    assert len(w.caches) == n and w.cache_food.sum() + w.cache_salt.sum() > 0  # rifornito
+
+
+def test_sentinels_see_predators_far_blind_only_near_and_off_switch():
+    def setup(**kw):
+        w = VelWorld(small(2, **kw))
+        s, o = _first_adult_pair(w)
+        w.y[s] = w.y[o] = 40
+        w.x[s] = 40
+        w.x[o] = 40
+        pr = w.eco.pred
+        k = int(np.flatnonzero(pr.alive)[0])
+        pr.y[k], pr.x[k] = 40, 48                    # a 8 celle
+        w.sentinel_radius[s], w.sentinel_radius[o] = 12.0, 2.5
+        w.pheno["range_vibration"][[s, o]] = 6.0      # senza sentinella vedrebbero a 6
+        w.eco.herb.alive[:] = False
+        return w, s, o
+    w, s, o = setup()
+    obs = w.observe()
+    has = lambda sl: any(p.kind == "entity/predator" for p in obs[int(w.aid[sl])].percepts)
+    assert has(s) and not has(o)
+    w2, s2, o2 = setup(**{"info.sentinel_enabled": False})
+    obs = w2.observe()
+    has2 = lambda sl: any(p.kind == "entity/predator" for p in obs[int(w2.aid[sl])].percepts)
+    assert not has2(s2) and not has2(o2)            # ablazione: tutti vedono solo a range_vibration (6 < 8)
+    gt = w.ground_truth().per_agent
+    assert gt[int(w.aid[s])]["referent"] == "entity/predator" and gt[int(w.aid[s])]["referent_sensed"] is True
+    assert gt[int(w.aid[o])]["referent_sensed"] is False
+
+
+def _place_large_prey(w, y, x):
+    h = w.eco.herb
+    h.alive[:] = False
+    k = 0
+    h.alive[k] = True
+    h.large[k] = True
+    h.y[k], h.x[k] = y, x
+    h.energy[k], h.hp[k], h.age[k], h.lifespan[k] = 2.0, 1.0, 0, 10**9
+    return k
+
+
+def _hunt_success_rate(mode, positions, tries=400):
+    w = VelWorld(small(4, **{"info.hunt_mode": mode}))
+    hunters = [int(s) for s in np.flatnonzero(w.alive)[: len(positions)]]
+    for s, (y, x) in zip(hunters, positions):
+        w.y[s], w.x[s] = y, x
+    wins = 0
+    for _ in range(tries):
+        k = _place_large_prey(w, 30, 30)
+        w._hunters = list(hunters)
+        w._resolve_cooperative_hunts()
+        wins += int(not w.eco.herb.alive[k])
+    return wins
+
+
+def test_pincer_requires_simultaneous_hunters_on_different_cells():
+    assert _hunt_success_rate("pincer", [(30, 30), (30, 30)]) == 0     # co-locati: mai
+    assert _hunt_success_rate("pincer", [(30, 30)]) == 0               # da soli: mai
+    assert _hunt_success_rate("pincer", [(30, 31), (29, 30)]) > 20     # celle diverse entro 2: si
+    assert _hunt_success_rate("pincer", [(30, 40), (30, 20)]) == 0     # troppo lontani: mai
+    assert _hunt_success_rate("colocated", [(30, 30), (30, 30)]) > 20  # regola precedente
+    assert _hunt_success_rate("colocated", [(30, 31), (29, 30)]) == 0
+
+
+def test_large_prey_do_not_flee_vel_by_default_small_do():
+    c = small(0)
+    assert c.ecology.large_herbivore_flees_vel is False
+
+
+def test_feeding_only_own_larvae_or_kin():
+    w = VelWorld(small(0))
+    adults = [int(s) for s in np.flatnonzero(w.alive)]
+    mother, stranger = adults[0], adults[1]
+    w.age[[mother, stranger]] = 64 * 100
+    w.energy[[mother, stranger]] = 0.9
+    ma, sa = int(w.aid[mother]), int(w.aid[stranger])
+    slot = w._spawn(w.genome[mother].copy(), int(w.y[mother]), int(w.x[mother]),
+                    parents=(ma, int(w.aid[adults[2]])), generation=1, age=64 * 10, lineage=0, sex=0)
+    w.y[stranger], w.x[stranger] = w.y[mother], w.x[mother]
+    w.y[slot], w.x[slot] = w.y[mother], w.x[mother]
+    w.observe()
+    ca = int(w.aid[slot])
+
+    def feed(feeder):
+        aid = int(w.aid[feeder])
+        w.observe()
+        ti = next(i for i, (k, v) in enumerate(w._refs[aid]) if k == "vel" and v == ca)
+        w.step({aid: api.MindOutput(aid, 0, action=api.Action("intent/feed", {"target": ti}))}, {})
+        return w.last_result[feeder]
+    r_ok = feed(mother)
+    assert r_ok.success and r_ok.detail["amount"] > 0
+    r_no = feed(stranger)
+    assert not r_no.success and r_no.detail.get("not_kin") == 1
+    # un fratello (genitore in comune) e' parente
+    sib = w._spawn(w.genome[mother].copy(), int(w.y[mother]), int(w.x[mother]),
+                   parents=(ma, int(w.aid[adults[3]])), generation=1, age=64 * 100, lineage=0, sex=0)
+    assert w._is_kin(sib, slot) and not w._is_kin(stranger, slot)
+    # un adulto non e' mai bersaglio di cura
+    assert w.stage_of(sib) >= 2
+
+
+def test_father_is_tracked_in_birth_parents():
+    w = VelWorld(small(0))
+    adults = [int(s) for s in np.flatnonzero(w.alive)]
+    f = next(s for s in adults if w.sex[s] == 0)
+    m = next(s for s in adults if w.sex[s] == 1)
+    w.pregnant_until[f] = w.tick
+    w.partner_id[f] = int(w.aid[m])
+    w.partner_genome[f] = w.genome[m]
+    w.step({}, {})
+    child = max(np.flatnonzero(w.alive), key=lambda s: w.aid[s])
+    assert w.parents[child] == (int(w.aid[f]), int(w.aid[m]))

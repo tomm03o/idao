@@ -41,6 +41,26 @@ pytest
 ```
 Entry point per l'harness: `vel.cli:run(spec, writer)` con `spec = {"seed", "days", "policy", "config": {chiave.puntata: valore}}`.
 
+## Asimmetria informativa (perche' parlare puo' convenire)
+Senza di essa ogni Vel sente da se' cibo e predatori e la parola e' puro costo. Tre meccaniche, tutte in `config.info`
+(piu' due flag), ciascuna con interruttore di ablazione e deterministica per seed (i depositi usano un flusso casuale dedicato:
+stesso seed = stessi depositi anche se si spegne il resto):
+
+| Meccanica | Cosa fa | Interruttore |
+| --- | --- | --- |
+| Depositi nascosti | ~1,2 ogni 10.000 celle (8 su 256x256), vita 3 giorni, 6 unita' di cibo (2,5x velocita' e 2x efficienza della pianta) o 1,5 di sale. Percepiti (`resource/cache_food`, `resource/cache_salt`) solo da chi ha il gene `range_chem` sopra 0,5, a un raggio 2-16 che cresce col gene; gli altri solo se ci stanno sopra | `info.caches_enabled` |
+| Sentinelle | I predatori si vedono da 5-16 celle solo con il gene `range_light` sopra 0,5; sotto soglia solo da 2,5 celle (un predatore copre quella distanza in meno tempo di quanto un Vel fugga) | `info.sentinel_enabled` |
+| Accerchiamento | Una grande preda richiede >=2 cacciatori con `intent/hunt` nello stesso tick, su celle DIVERSE entro `info.hunt_reach` (2). Due nella stessa cella falliscono. I grandi erbivori non fuggono piu' dai Vel | `info.hunt_mode = "colocated"` (vecchia regola), `ecology.large_herbivore_flees_vel` |
+
+`ground_truth().per_agent[id]` aggiunge `referent_sensed` (l'individuo percepisce da se' il proprio referente: parlarne non gli serve),
+`cache_radius`, `sentinel_radius`; `facts` elenca i depositi (`cache/<id> at cell/y,x`). `referent` ora include `resource/cache_food|salt`
+e il predatore anche oltre 12 celle se e' entro il raggio massimo.
+
+Verifica di sostenibilita' con le meccaniche accese (oracolo, 450 giorni, seed 1/2/4): 12/27/14 vivi a 361 giorni contro 24/n.d./10 con tutto spento: nessuna regressione sistematica (la varianza tra seed domina; l'oracolo non usa depositi, sentinelle ne' accerchiamento).
+
+Cura: `intent/feed` funziona solo verso una LARVA propria o di parenti (genitore, figlio, fratello); altrimenti `success=False`, `detail.not_kin`/`not_larva`.
+Il padre e' ora tracciato (`birth.parents = [madre, padre]`) e i percetti `entity/vel` portano `attrs.kin`. Ablazione: `species.care_kin_only = False`.
+
 ## Stato e limiti noti (misurati, seed 3)
 Nota: un "anno del mondo" sono 4 stagioni x 30 giorni = 120 giorni (7680 tick); 10 anni = 1200 giorni.
 

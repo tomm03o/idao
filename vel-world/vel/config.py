@@ -91,6 +91,7 @@ class EcologyConfig:
     algae_growth_per_day: float = 0.06
     herbivore_init: int = 900
     herbivore_large_fraction: float = 0.25 # grandi erbivori: servono >=2 Vel
+    large_herbivore_flees_vel: bool = False # i grandi non scappano dai Vel: si possono accerchiare
     predator_init: int = 70
     herbivore_max: int = 4000
     predator_max: int = 100
@@ -182,6 +183,40 @@ class SpeciesConfig:
     attack_damage: float = 0.12
     thought_cost_per_call: float = 0.0008  # costo di pensare (chiamata alla mente)
     inventory_slots: int = 4
+    care_kin_only: bool = True         # la cura (feed) vale solo verso larve proprie o di parenti
+
+
+@dataclass(frozen=True)
+class InfoConfig:
+    """Asimmetria informativa: cio' che serve perche' parlare convenga.
+
+    Senza queste meccaniche ogni Vel sente da se' cibo e predatori e la parola e' puro
+    costo. Ogni meccanica ha il suo interruttore (ablazione) ed e' deterministica per seed.
+    """
+    # (a) depositi nascosti e a vita breve di cibo e sale, percepibili solo da alcuni
+    caches_enabled: bool = True
+    cache_per_10k_cells: float = 1.2     # depositi contemporanei ogni 10.000 celle (256x256 -> ~8)
+    cache_lifetime_days: float = 3.0
+    cache_food: float = 6.0              # unita' di cibo per deposito
+    cache_salt: float = 1.5
+    cache_salt_fraction: float = 0.35    # quota dei depositi che contiene sale
+    cache_eat_rate: float = 0.15         # 2,5 volte il cibo normale
+    cache_eat_efficiency: float = 0.9    # il doppio della pianta (0,45)
+    cache_gene: str = "range_chem"       # gene che decide chi li annusa da lontano
+    cache_gene_threshold: float = 0.5    # sotto la soglia: solo sulla cella stessa
+    cache_sense_min: float = 2.0
+    cache_sense_max: float = 16.0
+    # (b) sentinelle: predatori visibili da lontano solo ad alcuni
+    sentinel_enabled: bool = True
+    sentinel_gene: str = "range_light"
+    sentinel_gene_threshold: float = 0.5
+    sentinel_blind_range: float = 2.5    # chi sta sotto soglia vede un predatore solo da qui
+    sentinel_min: float = 5.0
+    sentinel_max: float = 16.0
+    # (c) grandi prede: "pincer" = >=2 cacciatori simultanei su celle DIVERSE entro `hunt_reach`;
+    # "colocated" = la regola precedente (>=2 nella stessa cella della preda)
+    hunt_mode: str = "pincer"
+    hunt_reach: int = 2
 
 
 @dataclass(frozen=True)
@@ -194,6 +229,7 @@ class WorldConfig:
     ecology: EcologyConfig = dc_field(default_factory=EcologyConfig)
     field: FieldConfig = dc_field(default_factory=FieldConfig)
     species: SpeciesConfig = dc_field(default_factory=SpeciesConfig)
+    info: InfoConfig = dc_field(default_factory=InfoConfig)
     # Ogni quanti tick si aggiornano i processi lenti (piante, clima di cella).
     slow_update_ticks: int = 16
 
