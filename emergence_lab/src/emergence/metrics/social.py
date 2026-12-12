@@ -92,7 +92,7 @@ Una finestra senza eventi non esiste: due finestre sono "consecutive" solo se ad
   coop.modularity           modularita' pesata Q di networkx.greedy_modularity_communities,
                             media sulle finestre (series per gen della finestra = gen
                             maggioritaria). I grafi con 16-32 nodi hanno Q ALTA ANCHE A CASO:
-                            null = REWIRING che preserva i gradi (double edge swap come networkx.double_edge_swap, 5m
+                            null = REWIRING che preserva i gradi E le componenti connesse (double edge swap come networkx.double_edge_swap, 5m
                             scambi) con pesi degli archi permutati; z/p (una coda: struttura di
                             comunita' oltre il caso). Value = Q grezza; meta.q_excess = Q - media null.
                             Se ci sono piu' di `max_modularity_windows` (20) finestre valide se ne
@@ -833,10 +833,42 @@ def _double_edge_swap(edges: list[tuple[int, int]], rng: np.random.Generator, n_
     return [(a, b) for a, b in es]
 
 
+def _components(edges: list[tuple[int, int]]) -> list[list[int]]:
+    """Indici degli archi raggruppati per componente connessa (union-find)."""
+    parent: dict[int, int] = {}
+
+    def find(x: int) -> int:
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for a, b in edges:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+    groups: dict[int, list[int]] = {}
+    for i, (a, _b) in enumerate(edges):
+        groups.setdefault(find(a), []).append(i)
+    return list(groups.values())
+
+
 def _rewired_q(edges: list[tuple[int, int]], wts: np.ndarray, rng: np.random.Generator) -> float:
+    """Modularita' di un rewiring che preserva i gradi E le componenti connesse osservate.
+
+    Rewiring dentro ogni componente (non tra componenti): se la finestra contiene coorti che non
+    interagiscono tra loro (generazioni non sovrapposte, bande isolate), la struttura a blocchi e'
+    un fatto di demografia, non di cooperazione; un null che mescola le coorti la scambierebbe per
+    comunita' (verificato: falso positivo al 100% su una rete casuale a coorti)."""
     m = len(edges)
-    nswap = max(4, 5 * m)
-    new = _double_edge_swap(edges, rng, nswap, nswap * 10)
+    new: list[tuple[int, int]] = [None] * m  # type: ignore[list-item]
+    for idx in _components(edges):
+        sub = [edges[i] for i in idx]
+        nswap = max(4, 5 * len(sub))
+        rew = _double_edge_swap(sub, rng, nswap, nswap * 10)
+        for i, e in zip(idx, rew):
+            new[i] = e
     H = nx.Graph()
     H.add_weighted_edges_from((a, b, float(w)) for (a, b), w in zip(new, wts[rng.permutation(m)]))
     comms = nx.community.greedy_modularity_communities(H, weight="weight")

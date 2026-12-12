@@ -129,7 +129,11 @@ def _run_command(job: Mapping[str, Any], base_manifest: dict[str, Any]) -> dict[
     spec_path.write_text(json.dumps({"manifest": base_manifest, "spec": job["spec"]}, default=str, indent=2))
     fmt = {"run_dir": str(run_dir), "seed": str(job["spec"]["seed"]), "spec_path": str(spec_path),
            "condition": job["condition"]}
-    argv = [a.format(**fmt) for a in job["command"]]
+    argv = []
+    for a in job["command"]:   # sostituzione esplicita: str.format romperebbe argomenti con graffe (JSON, script -c)
+        for k, v in fmt.items():
+            a = a.replace("{" + k + "}", v)
+        argv.append(a)
     t0 = time.time()
     try:
         proc = subprocess.run(argv, capture_output=True, text=True, timeout=job.get("timeout_s"))

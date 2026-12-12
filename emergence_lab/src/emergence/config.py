@@ -39,6 +39,8 @@ from typing import Any, Mapping
 import numpy as np
 import yaml
 
+from .ethics import validate_stop
+
 TOP_KEYS = {
     "experiment", "phase", "description", "world", "seeds", "conditions", "control",
     "metrics", "stop", "claims", "exit_criteria", "execution",
@@ -107,6 +109,9 @@ def validate_config(cfg: Mapping[str, Any]) -> list[str]:
         errs.append("conditions: almeno una condizione")
     else:
         for name, c in conds.items():
+            if not isinstance(name, str):
+                errs.append(f"nome condizione non stringa: {name!r} (attenzione: null/yes/no/on/off sono tipi in YAML)")
+                continue
             if not str(name).replace("_", "").replace("-", "").isalnum():
                 errs.append(f"nome condizione non valido: {name}")
             if c is not None and not isinstance(c, Mapping):
@@ -118,6 +123,10 @@ def validate_config(cfg: Mapping[str, Any]) -> list[str]:
     ctl = cfg.get("control")
     if ctl is not None and isinstance(conds, Mapping) and ctl not in conds:
         errs.append(f"control '{ctl}' non e' tra le condizioni")
+    errs += validate_stop(cfg.get("stop"))
+    for key in ("claims", "exit_criteria"):
+        if cfg.get(key) is not None and not isinstance(cfg[key], list):
+            errs.append(f"{key} deve essere una lista")
     ex = cfg.get("execution") or {}
     for k in ex:
         if k not in EXEC_KEYS:
