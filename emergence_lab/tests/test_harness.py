@@ -349,3 +349,21 @@ def test_cli_basics(tmp_path, capsys):
     bad.write_text(yaml.safe_dump(cfg(bogus=1)))
     assert cli.main(["plan", str(bad)]) == 2
     assert cli.main(["schema", "--out", str(tmp_path / "s.md")]) == 0 and "listen_trial" in (tmp_path / "s.md").read_text()
+
+
+def test_shipped_configs_validate_and_plan(tmp_path):
+    root = Path(__file__).resolve().parent.parent / "configs"
+    files = sorted(root.glob("*.yaml"))
+    assert len(files) >= 3
+    for f in files:
+        exp = Experiment.from_file(f, root=tmp_path)
+        plan = exp.plan()
+        assert len(plan) == len(exp.conditions) * exp.cfg["seeds"]["n"]
+        # i claim e i gate nominano solo condizioni esistenti
+        names = set(exp.conditions)
+        for c in exp.cfg.get("claims") or []:
+            assert c.get("condition", exp.control) in names
+            for a in c.get("ablations") or []:
+                assert (a if isinstance(a, str) else a["condition"]) in names
+        for g in exp.cfg.get("exit_criteria") or []:
+            assert g.get("condition", exp.control) in names and g.get("vs", exp.control) in names
