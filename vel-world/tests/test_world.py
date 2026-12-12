@@ -219,3 +219,31 @@ def test_predator_immigration_is_ablatable():
         on.step({}, {})
         off.step({}, {})
     assert on.eco.pred.count > 0 and off.eco.pred.count == 0
+
+
+def _validated_events(tmp_path, policy, days=60, **cfg):
+    from vel.cli import run
+    from vel.runlog import JsonlWriter
+    from tests.emergence_schema_v1 import validate_event
+    with JsonlWriter(tmp_path, {"spec": {}}) as wr:
+        run({"seed": 1, "days": days, "policy": policy,
+             "config": {"terrain.size": 96, "species.n_init": 14, "ecology.herbivore_init": 126,
+                        "ecology.predator_init": 10, "ecology.herbivore_max": 560,
+                        "ecology.predator_max": 14, **cfg}}, wr)
+    evs = [json.loads(l) for l in open(tmp_path / "events.jsonl")]
+    bad = [(e["type"], validate_event(e)) for e in evs if validate_event(e)]
+    return evs, bad
+
+
+@pytest.mark.parametrize("policy", ["scripted", "random"])
+def test_events_conform_to_experiment_schema(tmp_path, policy):
+    evs, bad = _validated_events(tmp_path, policy)
+    assert not bad, bad[:5]
+    assert {"birth", "census", "state", "action"} <= {e["type"] for e in evs}
+
+
+def test_random_policy_emits_items_harm_laws_and_joint_tasks(tmp_path):
+    evs, bad = _validated_events(tmp_path, "random", days=120)
+    assert not bad, bad[:5]
+    types = {e["type"] for e in evs}
+    assert {"harm", "law_opportunity"} <= types

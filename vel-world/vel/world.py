@@ -53,6 +53,8 @@ def compass_angle(i: int) -> float:
 
 class VelWorld:
     MATE_WINDOW = 12
+    CAUSE_MAP = {"old_age": "age", "parasite": "disease", "killed": "violence", "injury": "other",
+                 "heat": "other"}
     """Simulatore di mondo. Un `seed` determina tutto: terreno, chimica, clima
     nascosto, fondatori e ogni scelta casuale del mondo (disegno appaiato)."""
 
@@ -105,6 +107,12 @@ class VelWorld:
         self.parasite_load = np.zeros(cap)
         self.move_progress = np.zeros(cap)
         self.inventory = np.full((cap, S.inventory_slots), -1, np.int64)
+        self.inv_item = np.full((cap, S.inventory_slots), -1, np.int64)  # id istanza oggetto
+        self._next_item = 0
+        self._next_task = 0
+        self._harm_seen: set[tuple[int, str]] = set()
+        self._harm_open: dict[tuple[int, str], list[float]] = {}
+        self._law_last: dict[tuple[int, str], int] = {}
         self.calm = np.zeros(cap, bool)
         self.mate_cooldown = np.zeros(cap, np.int64)
         self.pregnant_until = np.full(cap, -1, np.int64)
@@ -195,6 +203,7 @@ class VelWorld:
         self.parasite_load[s] = 0.0
         self.move_progress[s] = 0.0
         self.inventory[s] = -1
+        self.inv_item[s] = -1
         self.calm[s] = False
         self.mate_cooldown[s] = 0
         self.pregnant_until[s] = -1
@@ -551,9 +560,6 @@ class VelWorld:
                 self.energy[s] -= c.field.trace_write_cost
                 self.trace_frame[self.y[s], self.x[s]] = out.trace.frame.astype(np.float16)
                 self.trace_strength[self.y[s], self.x[s]] = min(1.0, float(out.trace.strength))
-                self._emit(dict(type="utterance", t=self.tick, gen=int(self.generation[s]),
-                                id=f"tr{self.tick}_{int(aid)}", speaker=int(aid), listeners=[],
-                                frames=None, cost=c.field.trace_write_cost, mode="trace"))
 
         # 2. intenti in ordine casuale riproducibile
         order = self.rng.permutation(np.flatnonzero(self.alive & (st != EGG)))
@@ -646,6 +652,62 @@ class VelWorld:
             self.seg_task[s] = task
             self.seg_start[s] = self.tick
 
+    # legge -> (intento sfruttatore, probabilita' che una politica uniforme lo scelga con i parametri giusti)
+    LAWS = {"shelter_cold": ("intent/shelter", 1 / 16 / 4), "fire_cold": ("intent/fire", 1 / 16 / 4),
+            "medicine_parasite": ("intent/use", 1 / 16 / 4), "salt_deposit": ("intent/take_salt", 1 / 16)}
+
+    def _laws_applicable(self, s: int) -> list[str]:
+        inv = [int(v) for v in self.inventory[s] if v >= 0]
+        props = self.chem.properties
+        y, x = int(self.y[s]), int(self.x[s])
+        cold = self.core_temp[s] < self.cfg.species.core_temp_set - 6.0
+        out = []
+        if cold and any(props[i, P["insulation"]] >= 0.4 for i in inv) and self.shelter[y, x] <= 0:
+            out.append("shelter_cold")
+        if cold and any(props[i, P["fuel"]] >= 0.4 for i in inv) and not self.cell_has_fire(y, x):
+            out.append("fire_cold")
+        if self.parasite_load[s] > 0.3 and any(props[i, P["medicine"]] >= 0.3 for i in inv):
+            out.append("medicine_parasite")
+        if self.salt[s] < 0.3 and self.salt_state[y, x] > 0.3:
+            out.append("salt_deposit")
+        return out
+
+    def _emit_laws(self, s: int, laws: list[str], intent: str, ok: bool) -> None:
+        aid = int(self.aid[s])
+        for law in laws:
+            key = (aid, law)
+            if self.tick - self._law_last.get(key, -10**9) < 16:
+                continue
+            self._law_last[key] = self.tick
+            want, p = self.LAWS[law]
+            self._emit(dict(type="law_opportunity", t=self.tick, gen=int(self.generation[s]), law=law,
+                            agent=aid, exploited=bool(ok and intent == want), p_chance=float(p)))
+
+    # -- danni (harm) --------------------------------------------------------
+    def _emit_harm(self, s: int, source: str, intensity: float, dur: int) -> None:
+        aid = int(self.aid[s])
+        first = (aid, source) not in self._harm_seen
+        self._harm_seen.add((aid, source))
+        self._emit(dict(type="harm", t=self.tick, gen=int(self.generation[s]), agent=aid, source=source,
+                        intensity=float(intensity), dur=int(dur), first_exposure=bool(first)))
+
+    def _close_harm(self, s: int, final: bool = False, only: set | None = None) -> None:
+        aid = int(self.aid[s])
+        for key in [k for k in self._harm_open if k[0] == aid and (only is None or k[1] in only)]:
+            start, total = self._harm_open.pop(key)
+            dur = max(1, self.tick - int(start))
+            self._emit_harm(s, key[1], total / dur, dur)
+
+    def _track_harm(self, s: int, active: dict[str, float]) -> None:
+        aid = int(self.aid[s])
+        for src, val in active.items():
+            k = (aid, src)
+            if k in self._harm_open:
+                self._harm_open[k][1] += val
+            else:
+                self._harm_open[k] = [self.tick, val]
+        self._close_harm(s, only={k[1] for k in self._harm_open if k[0] == aid} - set(active))
+
     TASK_CLASS = {"intent/move": "explore", "intent/rest": "rest", "intent/eat": "forage",
                   "intent/take_salt": "forage", "intent/gather": "forage", "intent/combine": "craft",
                   "intent/use": "craft", "intent/shelter": "build", "intent/fire": "craft",
@@ -676,8 +738,10 @@ class VelWorld:
         self.calm[s] = (name == "intent/calm")
         if name == "intent/calm":
             self.energy[s] -= self.cfg.field.calm_cost_per_tick
+        laws = self._laws_applicable(s)
         ok, detail = handler(s, stage, act.args)
         self.last_result[s] = api.ActionResult(name, bool(ok), detail)
+        self._emit_laws(s, laws, name, bool(ok))
 
     # -- movimento -----------------------------------------------------------
     def _do_move(self, s: int, stage: int, args) -> tuple[bool, dict]:
@@ -770,6 +834,7 @@ class VelWorld:
             return False, {"nothing": 1}
         self.substances[k, y, x] -= 0.25
         self.inventory[s, slot] = k
+        self.inv_item[s, slot] = self._new_item_id()
         return True, {"slot": slot}
 
     def _present_substances(self, s: int, y: int, x: int) -> set[int]:
@@ -798,11 +863,20 @@ class VelWorld:
         r = self.chem.attempt(a, b, temp, self.humidity, pressure, fire, self._present_substances(s, y, x))
         if r is None:
             return False, {"no_reaction": 1}
+        nb = self.chem.n_base
+        parents = [int(self.inv_item[s, k]) for k, sub in ((i, a), (j, b)) if sub >= nb]
+        iid = self._new_item_id()
         self.inventory[s, i] = r.product
+        self.inv_item[s, i] = iid
         self.inventory[s, j] = -1
-        self._emit(dict(type="item", t=self.tick, gen=int(self.generation[s]),
-                        id=f"c{r.product}_{self.tick}_{int(self.aid[s])}", kind=f"substance/s{r.product}",
-                        creator=int(self.aid[s]), parents=[], cell=[x, y]))
+        self.inv_item[s, j] = -1
+        pr = self.chem.properties[r.product]
+        kind = "tool" if pr[P["hardness"]] >= 0.5 else "artifact"
+        self._emit(dict(type="item", t=self.tick, gen=int(self.generation[s]), id=iid, kind=kind,
+                        creator=int(self.aid[s]), parents=parents, cell=[int(x), int(y)],
+                        label=f"substance/s{r.product}"))
+        self._emit(dict(type="item_eval", t=self.tick, gen=int(self.generation[s]), item=iid,
+                        score=self.item_value(int(r.product)), evaluator="property_sum"))
         return True, {"product": int(r.product)}
 
     def _do_use(self, s, stage, args):
@@ -813,13 +887,12 @@ class VelWorld:
         if it < 0:
             return False, {"empty": 1}
         pr = self.chem.properties[it]
+        iid = int(self.inv_item[s, i])
         self.inventory[s, i] = -1
-        S = self.cfg.species
-        self.energy[s] = min(S.energy_max, self.energy[s] + 0.35 * pr[P["nutrition"]])
-        self.salt[s] = min(S.salt_max, self.salt[s] + 0.4 * pr[P["salt"]])
-        self.integrity[s] = float(np.clip(self.integrity[s] + 0.25 * pr[P["medicine"]]
-                                          - 0.3 * pr[P["toxicity"]], -0.1, 1.0))
-        self.parasite_load[s] = max(0.0, self.parasite_load[s] - 0.6 * pr[P["medicine"]])
+        self.inv_item[s, i] = -1
+        if it >= self.chem.n_base:
+            self._emit(dict(type="item_use", t=self.tick, gen=int(self.generation[s]), item=iid,
+                            agent=int(self.aid[s]), use="consume"))
         return True, {"item": it}
 
     def _consume_by_prop(self, s: int, slot: int, prop: str, minimum: float) -> bool:
@@ -828,8 +901,23 @@ class VelWorld:
         it = int(self.inventory[s, slot])
         if it < 0 or self.chem.properties[it, P[prop]] < minimum:
             return False
+        if it >= self.chem.n_base:
+            self._emit(dict(type="item_use", t=self.tick, gen=int(self.generation[s]),
+                            item=int(self.inv_item[s, slot]), agent=int(self.aid[s]), use="tool"))
         self.inventory[s, slot] = -1
+        self.inv_item[s, slot] = -1
         return True
+
+    def _new_item_id(self) -> int:
+        self._next_item += 1
+        return self._next_item - 1
+
+    def item_value(self, substance: int) -> float:
+        """Valutatore fisso (mai un agente o un LLM): utilita' vera di una sostanza secondo le leggi."""
+        pr = self.chem.properties[substance]
+        useful = sum(float(pr[P[k]]) for k in ("nutrition", "fuel", "preserve", "medicine", "hardness",
+                                               "insulation", "salt"))
+        return float(useful - 1.5 * float(pr[P["toxicity"]]))
 
     def _do_shelter(self, s, stage, args):
         y, x = int(self.y[s]), int(self.x[s])
@@ -924,9 +1012,13 @@ class VelWorld:
         if slot < 0:
             return False, {"full": 1}
         self.inventory[o, slot] = self.inventory[s, i]
+        self.inv_item[o, slot] = self.inv_item[s, i]
+        crafted = int(self.inventory[o, slot]) >= self.chem.n_base
         self.inventory[s, i] = -1
+        self.inv_item[s, i] = -1
         self._emit(dict(type="interaction", t=self.tick, gen=int(self.generation[s]), kind="gift",
-                        src=int(self.aid[s]), dst=int(self.aid[o]), ref=f"item/c{int(self.inventory[o, slot])}"))
+                        src=int(self.aid[s]), dst=int(self.aid[o]),
+                        ref=int(self.inv_item[o, slot]) if crafted else None))
         return True, {}
 
     def _do_attack(self, s, stage, args):
@@ -962,8 +1054,6 @@ class VelWorld:
             if t < 0 or not h.alive[t]:
                 continue
             if h.large[t]:
-                if len(hunters) < 2:
-                    continue
                 power = sum(float(self.pheno["strength"][k]) for k in hunters)
                 p = min(0.85, 0.12 * power)
                 meat = MEAT_LARGE
@@ -971,15 +1061,16 @@ class VelWorld:
                 power = float(self.pheno["strength"][hunters[0]])
                 p = min(0.9, 0.35 * power)
                 meat = MEAT_SMALL
-            if self.rng.random() < p:
+            joint = bool(h.large[t])
+            success = bool(self.rng.random() < p) and (not joint or len(hunters) >= 2)
+            if success:
                 h.alive[t] = False
                 self.eco.meat[y, x] += meat
-                for k in hunters:
-                    self._emit(dict(type="task", t=self.tick, gen=int(self.generation[k]),
-                                    id=f"hunt{self.tick}_{y}_{x}", kind="joint" if h.large[t] else "solo",
-                                    participants=[int(self.aid[q]) for q in hunters], success=True,
-                                    payoff=float(meat), min_participants=2 if h.large[t] else 1))
-                    break
+            self._emit(dict(type="task", t=self.tick, gen=int(self.generation[hunters[0]]),
+                            id=self._next_task, kind="joint" if joint else "solo",
+                            participants=[int(self.aid[q]) for q in hunters], success=success,
+                            payoff=float(meat if success else 0.0), min_participants=2 if joint else 1))
+            self._next_task += 1
 
     # ------------------------------------------------------------- fisiologia
     def _physiology(self, st: np.ndarray) -> None:
@@ -1023,6 +1114,19 @@ class VelWorld:
         para = self.parasite_load[idx] * (1.0 - ph["parasite_resistance"][idx])
         dmg = (cold * S.cold_damage + hot * S.heat_damage + starving * S.starvation_damage
                + saltless * S.salt_damage + para * c.ecology.parasite_damage_per_tick * 8)
+        for k, sl in enumerate(idx):
+            act = {}
+            if cold[k] > 0:
+                act["cold"] = float(cold[k] * S.cold_damage)
+            if hot[k] > 0:
+                act["heat"] = float(hot[k] * S.heat_damage)
+            if starving[k] > 0:
+                act["starvation"] = float(S.starvation_damage)
+            if saltless[k] > 0:
+                act["salt"] = float(S.salt_damage)
+            if para[k] > 0.05:
+                act["disease"] = float(para[k])
+            self._track_harm(int(sl), act)
         regen = np.where((dmg == 0) & (self.energy[idx] > 0.3), S.integrity_regen, 0.0)
         self.integrity[idx] = np.clip(self.integrity[idx] - dmg + regen, -0.5, 1.0)
         self.energy[idx] = np.maximum(self.energy[idx], 0.0)
@@ -1072,8 +1176,7 @@ class VelWorld:
                 dmg = c.species.predator_damage * (1.4 if self.stage_of(s) == LARVA else 1.0) / (
                     self.pheno["size"][s])
                 self.integrity[s] -= dmg
-                self._emit(dict(type="harm", t=self.tick, gen=int(self.generation[s]),
-                                agent=int(self.aid[s]), source="predator", amount=float(dmg)))
+                self._emit_harm(s, "predator", float(dmg), 1)
                 if self.integrity[s] <= 0:
                     self.deaths_pending.append((s, "predator"))
 
@@ -1090,7 +1193,9 @@ class VelWorld:
             self.id_to_slot.pop(aid, None)
             self.deaths_tick.append(aid)
             self.totals["deaths"] += 1
+            cause = self.CAUSE_MAP.get(cause, cause)
             self.death_causes[cause] = self.death_causes.get(cause, 0) + 1
+            self._close_harm(s, final=True)
             # il corpo diventa carcassa nutriente
             self.eco.meat[self.y[s], self.x[s]] += 0.6 * float(self.pheno["size"][s])
             self._emit(dict(type="death", t=self.tick, gen=int(self.generation[s]), agent=aid,
