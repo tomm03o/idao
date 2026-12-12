@@ -24,6 +24,11 @@ Uso::
     python kaggle/kaggle_run.py all --target t4 --user <utente_kaggle> --prior-from <utente_kaggle>/vel-tpu
     python kaggle/kaggle_run.py status --target tpu --user <utente_kaggle>
     python kaggle/kaggle_run.py pull --target tpu --user <utente_kaggle>
+    python kaggle/kaggle_run.py all --target tpu-jax --user <utente_kaggle>      # vel-jax, 8 run x 5 bracci
+    python kaggle/kaggle_run.py cleanup --target tpu-jax --user <utente_kaggle>  # cancella kernel e dataset
+
+Con ``all`` il kernel e il dataset vengono cancellati da Kaggle dopo che l'output è stato
+scaricato (``--keep`` per tenerli).
 """
 from __future__ import annotations
 
@@ -42,10 +47,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-ACCEL = {"t4": "NvidiaTeslaT4", "tpu": "TpuV5E8", "tpu6": "TpuV6E8"}
-NOTEBOOK = {"t4": "vel_t4x2.ipynb", "tpu": "vel_tpu_v5e8.ipynb", "tpu6": "vel_tpu_v5e8.ipynb"}
+ACCEL = {"t4": "NvidiaTeslaT4", "tpu": "TpuV5E8", "tpu6": "TpuV6E8", "tpu-jax": "TpuV5E8", "t4-jax": "NvidiaTeslaT4"}
+NOTEBOOK = {"t4": "vel_t4x2.ipynb", "tpu": "vel_tpu_v5e8.ipynb", "tpu6": "vel_tpu_v5e8.ipynb",
+            "tpu-jax": "vel_jax_tpu.ipynb", "t4-jax": "vel_jax_t4.ipynb"}
+SLUG = {"t4": "vel-t4", "tpu": "vel-tpu", "tpu6": "vel-tpu", "tpu-jax": "vel-jax-tpu", "t4-jax": "vel-jax-t4"}
+JAX_TARGETS = ("tpu-jax", "t4-jax")
 DATASET_SLUG = "vel-stack-code"
-PACKAGES = ("vel-world", "vel-mind", "emergence_lab", "kaggle")
+PACKAGES = ("vel-world", "vel-mind", "emergence_lab", "vel-jax", "kaggle")
 
 
 def sh(cmd: list[str], check: bool = True, capture: bool = False) -> subprocess.CompletedProcess:
@@ -152,7 +160,7 @@ def prepare_notebook(target: str, params: dict, dest: Path) -> Path:
 
 
 def kernel_slug(target: str) -> str:
-    return "vel-t4" if target == "t4" else "vel-tpu"
+    return SLUG[target]
 
 
 def push_kernel(user: str, target: str, dataset: str, params: dict, prior_from: str | None, work: Path) -> str:
@@ -161,7 +169,7 @@ def push_kernel(user: str, target: str, dataset: str, params: dict, prior_from: 
     ref = f"{user}/{kernel_slug(target)}"
     meta = {
         "id": ref, "title": kernel_slug(target), "code_file": nb.name, "language": "python",
-        "kernel_type": "notebook", "is_private": True, "enable_gpu": target == "t4",
+        "kernel_type": "notebook", "is_private": True, "enable_gpu": target in ("t4", "t4-jax"),
         "enable_tpu": target.startswith("tpu"), "enable_internet": True,
         "dataset_sources": [dataset], "competition_sources": [], "kernel_sources": [prior_from] if prior_from else [],
         "model_sources": [],
@@ -201,11 +209,17 @@ def pull(ref: str, target: str) -> Path:
     out = (REPO if (REPO / ".git").exists() else HERE) / "kaggle_out" / target
     out.mkdir(parents=True, exist_ok=True)
     kaggle("kernels", "output", ref, "-p", str(out), "-o", capture=False, check=False)
-    summ = next(iter(sorted(out.rglob("summary.json"))), None)
+    summ = next(iter(sorted(out.rglob("summary.json"), key=lambda p: len(p.parts))), None)
     if summ is None:
         print(f"summary.json non trovato in {out}: guarda il log del kernel ({out}/*.log)", flush=True)
         return out
     s = json.loads(summ.read_text())
+    if s.get("target") in JAX_TARGETS:
+        rep = next(iter(out.rglob("REPORT.md")), None)
+        print("\n=== RIASSUNTO (vel-jax) ===", f"bench rc {s.get('rc_bench')}, esperimento rc {s.get('rc_exp')}")
+        print(rep.read_text() if rep else "REPORT.md mancante")
+        print(f"\nfile in {out}")
+        return out
     sc = s.get("selfcheck") or {}
     print("\n=== RIASSUNTO ===")
     print("autoverifica:", "OK" if sc.get("ok") else sc.get("problems"), "| hardware:", json.dumps(sc.get("hardware", {}))[:400])
@@ -224,9 +238,38 @@ def pull(ref: str, target: str) -> Path:
     return out
 
 
+def cleanup(user: str, ref: str, target: str, force: bool) -> int:
+    """Cancella su Kaggle il kernel e il dataset del codice, ma solo dopo che l'output è sul disco
+    (summary.json scaricato) oppure con `force` (comando esplicito `cleanup`). Non tocca altro."""
+    out = (REPO if (REPO / ".git").exists() else HERE) / "kaggle_out" / target
+    have = any(out.rglob("summary.json")) if out.exists() else False
+    if not have and not force:
+        print(f"output non scaricato in {out}: NON cancello {ref} (riprova `pull`, poi `cleanup`)", flush=True)
+        return 1
+    if status(ref) in ("running", "queued"):
+        print(f"{ref} è ancora in esecuzione: la CLI non può fermarlo, lo cancello solo a fine run", flush=True)
+        if not force:
+            return 1
+    rc = 0
+    targets = [("kernels", ref)]
+    # il dataset del codice è condiviso: lo si cancella solo se nessun altro nostro kernel lo sta usando
+    others = [f"{user}/{SLUG[t]}" for t in SLUG if SLUG[t] != ref.split("/")[-1]]
+    busy = [o for o in dict.fromkeys(others) if status(o) in ("running", "queued")]
+    if busy:
+        print(f"dataset {DATASET_SLUG} tenuto: in uso da {busy}", flush=True)
+    else:
+        targets.append(("datasets", f"{user}/{DATASET_SLUG}"))
+    for what, name in targets:
+        r = kaggle(what, "delete", name, "--yes", check=False)
+        print(f"cancellato {what[:-1]} {name}" if r.returncode == 0 else f"{what} delete {name}: {r.stdout}{r.stderr}",
+              flush=True)
+        rc |= r.returncode
+    return rc
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="kaggle_run", description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=["all", "push", "status", "wait", "pull", "dataset"])
+    ap.add_argument("cmd", choices=["all", "push", "status", "wait", "pull", "dataset", "cleanup"])
     ap.add_argument("--target", choices=list(ACCEL), required=True)
     ap.add_argument("--user", default=None)
     ap.add_argument("--budget-h", type=float, default=None, help="default: 8.5 (TPU) / 11 (T4)")
@@ -234,6 +277,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seeds", type=int, default=None)
     ap.add_argument("--no-llm", action="store_true", help="TPU: salta vLLM-TPU (solo CPU)")
     ap.add_argument("--prior-from", default=None, help="kernel il cui output contiene prior.pt (es. utente/vel-tpu)")
+    ap.add_argument("--runs", type=int, default=8, help="tpu-jax: addestramenti indipendenti per braccio")
+    ap.add_argument("--keep", action="store_true", help="non cancellare kernel e dataset dopo il pull riuscito")
     a = ap.parse_args(argv)
     user = detect_user(a.user)
     ref = f"{user}/{kernel_slug(a.target)}"
@@ -246,6 +291,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "pull":
         pull(ref, a.target)
         return 0
+    if a.cmd == "cleanup":
+        return cleanup(user, ref, a.target, force=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         if (REPO / ".git").exists():
@@ -256,8 +303,12 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "dataset":
             return 0
         budget = a.budget_h or (11.0 if a.target == "t4" else 8.5)
-        params = {"TARGET": "t4" if a.target == "t4" else "tpu", "BUDGET_H": budget, "MODEL": a.model,
-                  "SEEDS": a.seeds or (8 if a.target == "t4" else 20), "NO_LLM": bool(a.no_llm), "REVISION": rev}
+        if a.target in JAX_TARGETS:
+            budget = a.budget_h or (8.0 if a.target == "tpu-jax" else 11.0)
+            params = {"TARGET": a.target, "BUDGET_H": budget, "RUNS": a.runs, "REVISION": rev}
+        else:
+            params = {"TARGET": "t4" if a.target == "t4" else "tpu", "BUDGET_H": budget, "MODEL": a.model,
+                      "SEEDS": a.seeds or (8 if a.target == "t4" else 20), "NO_LLM": bool(a.no_llm), "REVISION": rev}
         push_kernel(user, a.target, ds, params, a.prior_from, work)
     if a.cmd == "push":
         print(f"spinto {ref}: segui con `status`/`wait`, poi `pull`")
@@ -265,6 +316,8 @@ def main(argv: list[str] | None = None) -> int:
     s = wait(ref, budget + 1.5)
     print("stato finale:", s)
     pull(ref, a.target)
+    if not a.keep and s in ("complete", "error"):
+        cleanup(user, ref, a.target, force=False)
     return 0 if s == "complete" else 1
 
 

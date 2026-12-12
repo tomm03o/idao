@@ -227,6 +227,7 @@ class Trainer:
             drive = jnp.zeros(valid.shape)
             died = jnp.zeros(valid.shape, bool)
             cache_food = jnp.zeros(valid.shape)
+            hunt_ok = jnp.zeros(valid.shape)
             s, fs, keys, tick = env.s, env.fs, env.keys, env.tick
             for j in range(de):
                 first = j == 0
@@ -250,6 +251,7 @@ class Trainer:
                 drive = drive + jnp.where(alive_rec, tc.conceive_bonus * ag.conceived + tc.birth_bonus * ag.gave_birth
                                           + tc.care_per_energy * ag.care_to_larva, 0.0)
                 cache_food = cache_food + jnp.where(alive_rec, ag.ate_cache, 0.0)
+                hunt_ok = hunt_ok + jnp.where(alive_rec, ag.hunt_success, 0.0)
                 died = died | (valid & ag.died)
             own = r_acc + drive
             kin_mean, _ = _segment_mean_others(own, valid & ~died, jnp.clip(lin, 0, L - 1), L)
@@ -264,7 +266,7 @@ class Trainer:
             logp = act.pop("logp")
             rec = dict(tok=tok, valid=valid, reset=reset, lin=lin, act=act, logp=logp, value=value, reward=reward,
                        done=died,
-                       speak=speak, cache=cache_food, aid=v.aid)
+                       speak=speak, cache=cache_food, hunt=hunt_ok, aid=v.aid)
             return (env, rs), rec
 
         h_start = env.hid
@@ -446,6 +448,7 @@ class Trainer:
             "deaths": traj["done"].sum(),
             "speak_rate": (traj["speak"] * val).sum() / jnp.maximum(val.sum(), 1.0),
             "cache_food": traj["cache"].sum(),
+            "hunts_ok": traj["hunt"].sum(),
             "reward": (traj["reward"] * val).sum() / jnp.maximum(val.sum(), 1.0),
             "births_total": s.n_births.sum(),
             "deaths_total": s.n_deaths.sum(),
@@ -483,6 +486,7 @@ def train(tc: TrainConfig, out_dir: str, seeds_pool=None, log_every: int = 10, r
     log = open(out / "train.jsonl", "a")
     env = None
     total_dec = 0.0
+    u_done = start
     for u in range(start, tc.updates):
         if env is None or u % ups_per_episode == 0:
             key, ke = jax.random.split(key)
@@ -500,12 +504,13 @@ def train(tc: TrainConfig, out_dir: str, seeds_pool=None, log_every: int = 10, r
             log.flush()
             with open(ckpt, "wb") as f:
                 pickle.dump(dict(params=jax.device_get(params), opt_state=jax.device_get(opt_state), update=u + 1), f)
+        u_done = u + 1
         if deadline_s and time.time() - t0 > deadline_s:
             break
     with open(ckpt, "wb") as f:
-        pickle.dump(dict(params=jax.device_get(params), opt_state=jax.device_get(opt_state), update=u + 1), f)
+        pickle.dump(dict(params=jax.device_get(params), opt_state=jax.device_get(opt_state), update=u_done), f)
     log.close()
-    return dict(updates=u + 1, seconds=time.time() - t0)
+    return dict(updates=u_done, seconds=time.time() - t0)
 
 
 def train_multi(tc: TrainConfig, out_dir: str, runs: int, seeds_pool=None, log_every: int = 10,
@@ -549,7 +554,9 @@ def train_multi(tc: TrainConfig, out_dir: str, runs: int, seeds_pool=None, log_e
     ups_per_episode = max(1, int(round(tc.episode_days / days_per_update)))
     log = open(out / "train.jsonl", "a")
     env, total_dec, u = None, 0.0, start
+    t_last = t0
     key = jax.random.PRNGKey(tc.seed + 7)
+    u_done = start
     for u in range(start, tc.updates):
         if env is None or u % ups_per_episode == 0:
             envs = []
@@ -564,18 +571,25 @@ def train_multi(tc: TrainConfig, out_dir: str, runs: int, seeds_pool=None, log_e
         params, opt_state, env, rs, m = upd(params, opt_state, env, rs, shape(jax.random.split(ku, runs)))
         if (u + 1) % log_every == 0 or u == start:
             m = jax.tree.map(lambda x: np.asarray(x).reshape((runs,) + np.asarray(x).shape[2:]).tolist(), m)
-            total_dec += float(np.sum(m["agent_decisions"])) * (log_every if u != start else 1)
-            el = time.time() - t0
-            log.write(json.dumps(dict(update=u + 1, t=round(el, 1), decisions_per_s=round(total_dec / el, 1), **m)) + "\n")
+            dec_now = float(np.sum(m["agent_decisions"])) * (log_every if u != start else 1)
+            total_dec += dec_now
+            now = time.time()
+            el = now - t0
+            # decisions_per_s: dall'inizio (compilazione inclusa); window_dps: solo dall'ultimo log
+            wdps = dec_now / max(now - t_last, 1e-9) if u != start else 0.0
+            t_last = now
+            log.write(json.dumps(dict(update=u + 1, t=round(el, 1), decisions_per_s=round(total_dec / el, 1),
+                                      window_dps=round(wdps, 1), **m)) + "\n")
             log.flush()
             with open(ckpt, "wb") as f:
                 pickle.dump(dict(params=jax.device_get(params), opt_state=jax.device_get(opt_state), update=u + 1), f)
+        u_done = u + 1
         if deadline_s and time.time() - t0 > deadline_s:
             break
     with open(ckpt, "wb") as f:
-        pickle.dump(dict(params=jax.device_get(params), opt_state=jax.device_get(opt_state), update=u + 1), f)
+        pickle.dump(dict(params=jax.device_get(params), opt_state=jax.device_get(opt_state), update=u_done), f)
     log.close()
-    return dict(updates=u + 1, seconds=round(time.time() - t0, 1), runs=runs, devices=D)
+    return dict(updates=u_done, seconds=round(time.time() - t0, 1), runs=runs, devices=D)
 
 
 def main(argv=None) -> int:

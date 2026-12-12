@@ -1,4 +1,4 @@
-"""Genera i due notebook Kaggle (``notebooks/vel_t4x2.ipynb``, ``notebooks/vel_tpu_v5e8.ipynb``).
+"""Genera i notebook Kaggle (``vel_t4x2``, ``vel_tpu_v5e8`` e ``vel_jax_tpu`` in ``notebooks/``).
 
 I notebook sono sottili: ogni cella chiama una fase di ``vel_kaggle.py`` e ne
 mostra l'uscita in diretta. Una fase che fallisce NON solleva eccezioni (in un
@@ -197,6 +197,110 @@ if serve_proc is not None:
     return nb(cells)
 
 
+JAX_SETUP = r'''
+T_NB = time.time()
+
+def sh(*cmd, env=None, timeout=None):
+    """Esegue un comando mostrando l'uscita riga per riga; restituisce il codice (non solleva)."""
+    cmd = [str(c) for c in cmd]
+    print("$", " ".join(cmd), flush=True)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+                         env={**os.environ, **(env or {})})
+    for line in p.stdout:
+        print(line, end="", flush=True)
+    rc = p.wait(timeout=timeout)
+    print(f"--> codice di ritorno {rc}", flush=True)
+    return rc
+
+PROBE = ("import jax, json; d = jax.devices(); "
+         "print('JAXINFO', json.dumps([d[0].platform, len(d), jax.__version__, str(getattr(d[0], 'device_kind', ''))]))")
+
+def jax_info():
+    # in un processo figlio: il kernel del notebook non deve aprire la TPU (libtpu la blocca per un solo processo)
+    r = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, timeout=900)
+    for line in r.stdout.splitlines():
+        if line.startswith("JAXINFO "):
+            return json.loads(line[8:])
+    print(r.stdout[-2000:], r.stderr[-3000:])
+    return None
+
+PLATFORM, MIN_DEV = ("tpu", 8) if REQUIRE == "tpu" else ("gpu", 2)
+info = jax_info()
+print("JAX prima dell'installazione:", info)
+if not info or info[0] != PLATFORM or info[1] < MIN_DEV:
+    sh(sys.executable, "-m", "pip", "install", "-q", "-U", "jax[tpu]" if PLATFORM == "tpu" else "jax[cuda12]")
+    info = jax_info()
+    print("JAX dopo l'installazione:", info)
+# VERIFICA OBBLIGATORIA: senza l'acceleratore giusto il notebook si ferma qui (niente run silenziosi sulla CPU)
+if not info or info[0] != PLATFORM or info[1] < MIN_DEV:
+    (OUT / "summary.json").write_text(json.dumps({"target": TARGET, "aborted": f"{PLATFORM} x{MIN_DEV} non disponibile",
+                                                  "jax": info}))
+    raise SystemExit(f"INTERROTTO: serve {PLATFORM} x{MIN_DEV}, JAX vede {info}")
+jver = info[2]
+cons = Path("/tmp/jax_constraints.txt"); cons.write_text(f"jax=={jver}\n")
+sh(sys.executable, "-m", "pip", "install", "-q", "flax", "optax", "scipy", "-c", cons)
+sh(sys.executable, "-m", "pip", "install", "-q", "--no-deps", "-e", SRC / "vel-world", "-e", SRC / "vel-jax")
+assert jax_info()[0] == PLATFORM, "l'installazione di flax/optax ha cambiato JAX"
+'''
+
+
+def jax_nb(target: str) -> dict:
+    tpu = target == "tpu-jax"
+    cells = [
+        md("""
+# Vel in JAX su {HW}: la comunicazione paga quando l'informazione è asimmetrica?
+
+Mondo dei Vel (port JAX di vel-world, con depositi nascosti, sentinelle, caccia a tenaglia e cura ai parenti),
+canale di campo e reti di lignaggio addestrate con PPO, **tutto dentro un solo `jit`** sugli acceleratori:
+ogni dispositivo addestra run indipendenti (pmap), i mondi di ogni run vanno in parallelo (vmap).
+
+1. **verifica dell'acceleratore** (obbligatoria: se JAX non lo vede il notebook si ferma) e installazione;
+2. **banco** del solo mondo;
+3. **esperimento**: 5 bracci × 8 run, stesso numero di aggiornamenti per braccio, affermazioni fissate in
+   `claims.json` prima di addestrare;
+4. **valutazione causale** su mondi mai visti (canale vero / azzerato / rimescolato, CIC, sonda del referente);
+5. **report** (`REPORT.md`, `summary.json`). `kaggle_run.py` scarica l'output e poi cancella kernel e dataset.
+
+Acceleratore: **{HW}**, Internet: **on**. Input: dataset `vel-stack-code`.
+""".replace("{HW}", "TPU v5e-8" if tpu else "GPU T4 x2")),
+        code(f'''
+TARGET = "{target}"
+REQUIRE = "{"tpu" if tpu else "gpu"}"
+BUDGET_H = {8.0 if tpu else 11.0}
+RUNS = 8
+SEED = {0 if tpu else 1000}      # semi dei run diversi tra TPU e T4: repliche indipendenti
+WORLDS = {32 if tpu else 8}       # T4: 4 run per GPU da 15 GB
+ARMS = "field_asym,silent_asym,field_sym,scrambled_asym,field_asym_nokin"
+EVAL_WORLDS = 16
+EVAL_DAYS = 30
+REVISION = "?"
+''', tags=["parameters"]),
+        code(SETUP),
+        md("## 1. Verifica dell'acceleratore e installazione"),
+        code(JAX_SETUP),
+        md("## 2. Banco del mondo"),
+        code('rc_bench = sh(sys.executable, "-m", "veljax.bench", "--require", REQUIRE, "--batch", 64, "--days", 2, "--cap", 128, timeout=3600)'),
+        md("## 3-5. Esperimento, valutazione, report"),
+        code('''
+EXP = OUT / "exp"
+left_h = BUDGET_H - 0.4 - (time.time() - T_NB) / 3600
+rc_exp = sh(sys.executable, "-m", "veljax.experiment", "--out", EXP, "--require", REQUIRE, "--runs", RUNS,
+            "--worlds", WORLDS, "--arms", ARMS, "--budget-h", round(left_h, 2), "--eval-worlds", EVAL_WORLDS,
+            "--eval-days", EVAL_DAYS, "--seed", SEED)
+'''),
+        code('''
+for f in ("REPORT.md",):
+    p = EXP / f
+    print(p.read_text() if p.exists() else f"{p} mancante")
+summ = {"target": TARGET, "revision": REVISION, "rc_bench": rc_bench, "rc_exp": rc_exp,
+        "experiment": json.loads((EXP / "summary.json").read_text()) if (EXP / "summary.json").exists() else None}
+(OUT / "summary.json").write_text(json.dumps(summ, indent=1, default=str))
+print("Risultati in", OUT)
+'''),
+    ]
+    return nb(cells)
+
+
 def nb(cells: list[dict]) -> dict:
     return {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                                          "language_info": {"name": "python"}},
@@ -208,6 +312,8 @@ def main() -> None:
     d.mkdir(exist_ok=True)
     (d / "vel_t4x2.ipynb").write_text(json.dumps(t4(), indent=1, ensure_ascii=False) + "\n")
     (d / "vel_tpu_v5e8.ipynb").write_text(json.dumps(tpu(), indent=1, ensure_ascii=False) + "\n")
+    (d / "vel_jax_tpu.ipynb").write_text(json.dumps(jax_nb("tpu-jax"), indent=1, ensure_ascii=False) + "\n")
+    (d / "vel_jax_t4.ipynb").write_text(json.dumps(jax_nb("t4-jax"), indent=1, ensure_ascii=False) + "\n")
     print("notebook scritti in", d)
 
 
