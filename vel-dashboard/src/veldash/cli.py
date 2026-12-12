@@ -39,7 +39,7 @@ def build_settings(a: argparse.Namespace) -> Settings:
         scan_interval=a.scan_interval, stale_s=a.stale_min * 60.0, index_all=not a.no_index_all,
         kaggle=not a.no_kaggle, kaggle_interval=a.kaggle_interval, kaggle_pull=a.kaggle_pull,
         kaggle_filter=a.kaggle_filter, kaggle_refs=a.kaggle_ref or [], proc_patterns=a.proc_pattern or [],
-        allow_remote=a.allow_remote)
+        allow_remote=a.allow_remote, all_gpu_procs=a.all_gpu_procs)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -60,6 +60,8 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--stale-min", type=float, default=15.0, help="minuti senza scritture oltre i quali un run 'running' e' dato per fermo")
     ap.add_argument("--no-index-all", action="store_true", help="indicizza solo run vivi e run aperti (meno CPU all'avvio)")
     ap.add_argument("--proc-pattern", action="append", metavar="TESTO", help="altro testo che identifica i processi dei job")
+    ap.add_argument("--all-gpu-procs", action="store_true",
+                    help="nella vista Macchina elenca anche i processi non-job che usano la GPU (browser, VPN, launcher...)")
     ap.add_argument("--no-kaggle", action="store_true", help="non interrogare Kaggle")
     ap.add_argument("--kaggle-interval", type=float, default=120.0, help="secondi tra due controlli dello stato (default 120)")
     ap.add_argument("--kaggle-pull", choices=["auto", "off"], default="auto",

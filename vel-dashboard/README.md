@@ -20,7 +20,7 @@ Ogni grafico ha tooltip, legenda cliccabile e un pulsante **tabella** (stessi da
 pip install psutil kaggle        # psutil: dati macchina; kaggle: stato dei kernel (se non c'è già)
 cd <cartella del repository idao>
 python vel-dashboard\dashboard.py `
-  --root "C:\Users\deste\.gemini\antigravity\scratch\claude-work" `
+  --root "C:\Users\deste\claude-work" `
   --kaggle-out "<cartella del repository idao>\kaggle_out" `
   --external "gemini=C:\Users\deste\.gemini\antigravity\scratch\vel-specie" `
   --open
@@ -38,7 +38,7 @@ Opzioni utili:
 | `--log PATH` | file/cartelle di log in più |
 | `--gpu-lock FILE` | percorso di `GPU_LOCK` (altrimenti cerca `GPU_LOCK` nelle radici e nella cartella superiore) |
 | `--no-kaggle`, `--kaggle-pull off`, `--kaggle-interval S`, `--kaggle-filter vel-`, `--kaggle-ref utente/kernel` | controllo del polling Kaggle |
-| `--proc-pattern TESTO` | altro testo che identifica i processi dei job nella vista Macchina |
+| `--proc-pattern TESTO`, `--all-gpu-procs` | altro testo che identifica i processi dei job nella vista Macchina; con `--all-gpu-procs` si elencano anche i processi non-job che usano la GPU (di default solo i processi Python dei job) |
 | `--port N`, `--no-index-all`, `--stale-min M`, `--cache-dir DIR` | porta; indicizza solo run vivi/aperti; minuti senza scritture oltre i quali un run `running` è dato per fermo (default 15); cache degli indici |
 
 ## Come legge i dati
@@ -77,5 +77,5 @@ I test coprono lettura incrementale di gzip troncati, aggregazione, esperimenti/
 ## Limiti noti
 
 * Provata su Linux con run reali di `emergence_lab` e un run sintetico dal vivo; il percorso Windows (`FILE_SHARE_DELETE`, `nvidia-smi`, `psutil`) è scritto ma **non eseguito su Windows**: al primo avvio sul portatile va guardata la vista Macchina.
-* Il formato di `GPU_LOCK` non è fissato: si mostra il contenuto; se contiene un `pid` (JSON o testo) si verifica che il processo esista.
+* `GPU_LOCK` assente = GPU libera (la pagina Macchina lo dice e mostra dove ha cercato). Il formato non è fissato: si mostra il contenuto; se contiene un `pid` (JSON o testo) si verifica che il processo esista.
 * I dati di Gemini si leggono come JSON/JSONL/CSV/immagini generici (nessun parser dedicato al suo `all_phases_results.json`).

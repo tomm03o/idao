@@ -88,3 +88,24 @@ def test_nvidia_smi_parsing(tmp_path, monkeypatch):
     g = m._gpus()
     assert g[0]["name"].startswith("NVIDIA GeForce RTX 4060") and g[0]["util"] == 87 and g[0]["mem_total_mb"] == 8188 and g[0]["fan"] is None
     assert m._gpu_apps() == {4242: 1500.0}
+
+
+def test_absent_gpu_lock_reports_free_and_where_it_looked(tmp_path):
+    lock = tmp_path / "GPU_LOCK"
+    m = MachineSampler(Settings(roots=[tmp_path], gpu_lock=[lock], cache_dir=tmp_path / "c"))
+    info = m.gpu_lock()
+    assert info["locks"] == [] and info["held"] is False and info["explicit"] == [str(lock)]
+
+
+def test_gpu_process_list_is_limited_to_jobs_unless_asked(tmp_path, monkeypatch):
+    pytest.importorskip("psutil")
+    me = os.getpid()
+    for show_all, expected in ((False, False), (True, True)):
+        m = MachineSampler(Settings(roots=[tmp_path], cache_dir=tmp_path / "c", all_gpu_procs=show_all, proc_patterns=[]))
+        m.patterns = ["nessun-job-con-questo-testo"]  # il processo di test non e' un job
+        monkeypatch.setattr(m, "_gpu_apps", lambda: {me: 123.0})
+        assert (me in [p["pid"] for p in m._processes()]) is expected
+    m = MachineSampler(Settings(roots=[tmp_path], cache_dir=tmp_path / "c"))
+    m.patterns = ["pytest"]  # un job riconosciuto dal testo della riga di comando compare sempre
+    monkeypatch.setattr(m, "_gpu_apps", lambda: {})
+    assert me in [p["pid"] for p in m._processes()]

@@ -123,7 +123,8 @@ class MachineSampler:
                 name = (info.get("name") or "").lower()
                 low = (name + " " + cmd).lower()
                 is_py = "python" in name or name in ("py.exe", "uv.exe", "kaggle.exe", "kaggle")
-                if not (info["pid"] in gpu_mem or (is_py and any(pt in low for pt in self.patterns))):
+                is_job = is_py and any(pt in low for pt in self.patterns)
+                if not (is_job or (self.s.all_gpu_procs and info["pid"] in gpu_mem)):
                     continue
                 pid = info["pid"]
                 seen.add(pid)
@@ -198,7 +199,8 @@ class MachineSampler:
     # ---------------------------------------------------------------- GPU_LOCK
     def gpu_lock(self) -> dict[str, Any]:
         out: list[dict[str, Any]] = []
-        for p in self.s.lock_candidates():
+        cands = self.s.lock_candidates()
+        for p in cands:
             try:
                 st = p.stat()
             except OSError:
@@ -226,7 +228,9 @@ class MachineSampler:
             out.append({"path": str(p), "age_s": max(0.0, time.time() - st.st_mtime), "content": raw.strip()[:1000],
                         "holder_pid": holder_pid, "holder_alive": alive,
                         "stale": (alive is False)})
-        return {"locks": out, "held": any(not x["stale"] for x in out)}
+        explicit = [str(p) for p in self.s.gpu_lock]
+        return {"locks": out, "held": any(not x["stale"] for x in out), "explicit": explicit,
+                "searched": [str(p) for p in cands][:6]}
 
     # ---------------------------------------------------------------- lettura
     def snapshot(self, points: int = 300) -> dict[str, Any]:

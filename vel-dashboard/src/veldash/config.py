@@ -42,6 +42,7 @@ class Settings:
     machine_interval: float = 2.0
     proc_patterns: list[str] = field(default_factory=list)
     allow_remote: bool = False
+    all_gpu_procs: bool = False
 
     def sources(self) -> list[Source]:
         out: list[Source] = []
