@@ -52,7 +52,7 @@ class TrainConfig:
     world: str = "asym"            # asym | sym | base (vedi info.world_overrides)
     kin_weight: float = 0.5
     worlds: int = 32
-    cap: int = 192
+    cap: int = 128
     lineages: int = 3
     decide_every: int = 4
     decisions: int = 16            # decisioni per rollout (16 x 4 tick = 1 giorno)
@@ -66,9 +66,13 @@ class TrainConfig:
     ent_coef: float = 0.01
     pred_coef: float = 0.5
     lr: float = 3e-4
-    epochs: int = 4
+    epochs: int = 2
     minibatches: int = 4
     max_grad_norm: float = 0.5
+    # capacità per lignaggio nell'aggiornamento PPO, come frazione delle sequenze-slot B·N:
+    # si allenano solo le sequenze con passi validi di quel lignaggio (gli slot vuoti e gli
+    # altri lignaggi non costano). Se un lignaggio supera la capacità, `ppo.coverage` < 1.
+    lineage_capacity: float = 0.3
     death_pain: float = 1.0
     reward_clip: float = 10.0
     conceive_bonus: float = 10.0
@@ -194,6 +198,7 @@ class Trainer:
         def per_l(pl):
             out, h2 = net.apply(pl, tok, hid, drop_heard)
             act = sample(net, pl, out, tok, key, speak)
+            act["logp"] = logp_entropy(net, pl, out, tok, act, speak)[0]   # log π_old per PPO
             return out["value"], h2, act
         v_l, h_l, a_l = jax.vmap(per_l)(params)
         lin_c = jnp.clip(lin, 0, self.tc.lineages - 1)
@@ -256,7 +261,9 @@ class Trainer:
             reward = own + tc.kin_weight * (kin_mean + jnp.where(valid & ~died, kin_death, 0.0))
             reward = jnp.where(valid, reward, 0.0)
             env = env.replace(s=s, fs=fs, keys=keys, tick=tick, hid=hid1, prev_aid=jnp.where(valid, v.aid, -1))
-            rec = dict(tok=tok, valid=valid, reset=reset, lin=lin, act=act, value=value, reward=reward, done=died,
+            logp = act.pop("logp")
+            rec = dict(tok=tok, valid=valid, reset=reset, lin=lin, act=act, logp=logp, value=value, reward=reward,
+                       done=died,
                        speak=speak, cache=cache_food, aid=v.aid)
             return (env, rs), rec
 
@@ -358,50 +365,61 @@ class Trainer:
         return tot, dict(pg=(pg * w).sum() / cnt, vl=(vl * w).sum() / cnt, ent=(ent * w).sum() / cnt, kl=kl,
                          pred=pl, clipfrac=(((jnp.abs(ratio - 1) > tc.clip) * w).sum() / cnt))
 
+    def lineage_capacity(self, M: int) -> int:
+        mb = self.tc.minibatches
+        c = int(np.ceil(self.tc.lineage_capacity * M))
+        return int(min(-(-c // mb) * mb, -(-M // mb) * mb))
+
     def ppo_update(self, params, opt_state, traj, boot, rs, key):
+        """PPO per lignaggio su sequenze impacchettate: per ciascun lignaggio l si scelgono le
+        (al più C) sequenze-slot con più passi validi di l; ogni rete calcola solo quelle.
+        log π_old viene dal rollout (stessi parametri, stessi ingressi)."""
         tc, L = self.tc, self.tc.lineages
         adv, ret = self.gae(traj, boot, rs)
-        # logp delle azioni campionate con i parametri del rollout
         T, B, N = traj["valid"].shape
         flat = lambda x: x.reshape((T, B * N) + x.shape[3:])  # noqa: E731
         tr = jax.tree.map(flat, dict(tok=traj["tok"], act=traj["act"], valid=traj["valid"], reset=traj["reset"],
-                                     lin=traj["lin"], value=traj["value"], aid=traj["aid"]))
+                                     lin=traj["lin"], value=traj["value"], aid=traj["aid"],
+                                     logp_old=jax.lax.stop_gradient(traj["logp"])))
         adv, ret = flat(adv), flat(ret)
         h0 = boot["h_start"].reshape(B * N, -1)
         M = B * N
-
-        def old_logp(pl):
-            def stepf(h, x):
-                t, rst = x
-                h = jnp.where(rst[..., None], 0.0, h)
-                out, h2 = self.net.apply(pl, t, h)
-                return h2, out
-            _, out = jax.lax.scan(stepf, h0, (tr["tok"], tr["reset"]))
-            return logp_entropy(self.net, pl, out, tr["tok"], tr["act"], tc.speak)[0]
-        lp_l = jax.vmap(old_logp)(params)                                   # (L, T, M)
-        tr["logp_old"] = jnp.take_along_axis(lp_l, jnp.clip(tr["lin"], 0, L - 1)[None], 0)[0]
-        tr["logp_old"] = jax.lax.stop_gradient(tr["logp_old"])
+        C = self.lineage_capacity(M)
+        own = tr["valid"][None] & (tr["lin"][None] == jnp.arange(L)[:, None, None])     # (L, T, M)
+        score = own.sum(1)                                                               # (L, M)
+        # sottocampione casuale uniforme tra le sequenze con passi di l (se eccedono C):
+        # nessuna preferenza per chi vive più a lungo, le morti restano rappresentate
+        key, kp = jax.random.split(key)
+        pri = jnp.where(score > 0, 1.0 + jax.random.uniform(kp, score.shape), 0.0)
+        _, sel = jax.lax.top_k(pri, C)                                                   # (L, C)
+        top = jnp.take_along_axis(score, sel, 1)
+        keep = top > 0
+        coverage = top.sum() / jnp.maximum(tr["valid"].sum(), 1)
+        nmb = tc.minibatches
 
         def epoch(carry, k):
             params, opt_state = carry
-            perm = jax.random.permutation(k, M)
-            mbs = perm.reshape(tc.minibatches, -1)
+            perm = jax.vmap(lambda kk: jax.random.permutation(kk, C))(jax.random.split(k, L))   # (L, C)
+            idx = jnp.take_along_axis(sel, perm, 1).reshape(L, nmb, C // nmb).transpose(1, 0, 2)
+            km = jnp.take_along_axis(keep, perm, 1).reshape(L, nmb, C // nmb).transpose(1, 0, 2)
 
-            def mb(carry, idx):
+            def mb(carry, x):
                 params, opt_state = carry
-                sub = jax.tree.map(lambda x: x[:, idx], tr)
-                mask = jnp.ones(idx.shape, bool)
+                ix_l, k_l = x                                                            # (L, C/nmb)
 
-                def lossL(pl, l):
-                    return self.loss(pl, l, sub, h0[idx], adv[:, idx], ret[:, idx], mask)
-                (lv, info), grads = jax.vmap(jax.value_and_grad(lossL, has_aux=True))(params, jnp.arange(L))
+                def lossL(pl, l, ix, kk):
+                    sub = jax.tree.map(lambda a: a[:, ix], tr)
+                    return self.loss(pl, l, sub, h0[ix], adv[:, ix], ret[:, ix], kk)
+                (lv, info), grads = jax.vmap(jax.value_and_grad(lossL, has_aux=True))(
+                    params, jnp.arange(L), ix_l, k_l)
                 upd, opt_state = jax.vmap(self.opt.update)(grads, opt_state, params)
                 params = optax.apply_updates(params, upd)
                 return (params, opt_state), info
-            (params, opt_state), info = jax.lax.scan(mb, (params, opt_state), mbs)
+            (params, opt_state), info = jax.lax.scan(mb, (params, opt_state), (idx, km))
             return (params, opt_state), info
         (params, opt_state), info = jax.lax.scan(epoch, (params, opt_state), jax.random.split(key, tc.epochs))
         info = jax.tree.map(lambda x: x[-1].mean(0), info)  # ultima epoca, media sui minibatch → (L,)
+        info["coverage"] = coverage
         return params, opt_state, info
 
     # ------------------------------------------------------------ un aggiornamento
@@ -566,7 +584,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--updates", type=int, default=1000)
     ap.add_argument("--worlds", type=int, default=32)
-    ap.add_argument("--cap", type=int, default=192)
+    ap.add_argument("--cap", type=int, default=128)
     ap.add_argument("--pool", type=int, default=64)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--log-every", type=int, default=10)
