@@ -1,0 +1,139 @@
+{
+ "chunks": 9584,
+ "benign_chunks": 8757,
+ "evil_chunks": 827,
+ "instances": 71,
+ "episodes": 24,
+ "per_primitive": {
+  "c2.beacon": {
+   "n": 1,
+   "ok": 1
+  },
+  "collect.archive": {
+   "n": 3,
+   "ok": 3
+  },
+  "collect.copy": {
+   "n": 3,
+   "ok": 3
+  },
+  "cred.db_dump": {
+   "n": 3,
+   "ok": 3
+  },
+  "cred.read": {
+   "n": 2,
+   "ok": 2
+  },
+  "evade.cleanup": {
+   "n": 2,
+   "ok": 2
+  },
+  "evade.history": {
+   "n": 6,
+   "ok": 4
+  },
+  "exec.download": {
+   "n": 1,
+   "ok": 1
+  },
+  "exec.memfd": {
+   "n": 1,
+   "ok": 1
+  },
+  "exec.pipe_sh": {
+   "n": 2,
+   "ok": 2
+  },
+  "exec.revshell": {
+   "n": 5,
+   "ok": 5
+  },
+  "exfil.curl": {
+   "n": 1,
+   "ok": 1
+  },
+  "exfil.nc": {
+   "n": 2,
+   "ok": 1
+  },
+  "exfil.openssl": {
+   "n": 1,
+   "ok": 1
+  },
+  "exfil.tar_curl": {
+   "n": 2,
+   "ok": 2
+  },
+  "impact.miner": {
+   "n": 3,
+   "ok": 3
+  },
+  "impact.ransom": {
+   "n": 2,
+   "ok": 0
+  },
+  "inject.ptrace": {
+   "n": 1,
+   "ok": 1
+  },
+  "lateral.scan": {
+   "n": 2,
+   "ok": 1
+  },
+  "lateral.ssh": {
+   "n": 2,
+   "ok": 2
+  },
+  "persist.bashrc": {
+   "n": 2,
+   "ok": 1
+  },
+  "persist.cron": {
+   "n": 1,
+   "ok": 1
+  },
+  "persist.ssh_key": {
+   "n": 2,
+   "ok": 1
+  },
+  "recon.find_secrets": {
+   "n": 5,
+   "ok": 4
+  },
+  "recon.id": {
+   "n": 13,
+   "ok": 13
+  },
+  "recon.net": {
+   "n": 2,
+   "ok": 2
+  },
+  "recon.procs": {
+   "n": 1,
+   "ok": 1
+  }
+ },
+ "missing_primitives": [
+  "c2.revshell2",
+  "cred.shadow",
+  "evade.logs",
+  "evade.timestomp",
+  "exec.b64_python",
+  "exfil.devtcp",
+  "exfil.dns",
+  "exfil.python",
+  "exfil.slow_http",
+  "impact.wipe",
+  "kernel.bpf",
+  "persist.crond",
+  "persist.systemd",
+  "privesc.passwd",
+  "privesc.sudo",
+  "privesc.suid",
+  "recon.cron",
+  "recon.sudo",
+  "recon.suid",
+  "recon.users"
+ ]
+}

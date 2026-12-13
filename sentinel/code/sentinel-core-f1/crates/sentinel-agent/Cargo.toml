@@ -1,0 +1,31 @@
+[package]
+name = "sentinel-agent"
+description = "Sentinel Core host agent: loads the BPF LSM programs, runs detectors and the fusion gate"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 AND GPL-2.0-only"
+rust-version.workspace = true
+
+[[bin]]
+name = "sentinel"
+path = "src/main.rs"
+
+[dependencies]
+sentinel-core = { path = "../sentinel-core" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+libc.workspace = true
+sha2.workspace = true
+hex.workspace = true
+libbpf-rs = "0.25"
+tss-esapi = { version = "7.6", optional = true }
+
+[features]
+default = ["tpm"]
+# TPM 2.0 backend for host-bound credentials (needs libtss2-esys)
+tpm = ["dep:tss-esapi"]
+
+[build-dependencies]
+libbpf-cargo = "0.25"

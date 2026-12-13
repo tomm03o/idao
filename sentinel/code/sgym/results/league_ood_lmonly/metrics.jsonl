@@ -1,0 +1,5 @@
+{"phase": "eval", "round": 0, "n_benign_procs": 35077, "n_evil_procs": 4942, "auroc": 0.7832, "tpr@0.01": 0.1653, "tpr@0.001": 0.0067, "t": 1797176088.9}
+{"phase": "blue", "round": 1, "ablation": "lm_only", "lm": 2.6006, "t": 1797177204.3}
+{"phase": "eval", "round": 1, "n_benign_procs": 35077, "n_evil_procs": 4942, "auroc": 0.8096, "tpr@0.01": 0.2586, "tpr@0.001": 0.0271, "t": 1797177387.1}
+{"phase": "blue", "round": 2, "ablation": "lm_only", "lm": 2.1091, "t": 1797178151.2}
+{"phase": "eval", "round": 2, "n_benign_procs": 35077, "n_evil_procs": 4942, "auroc": 0.8229, "tpr@0.01": 0.2709, "tpr@0.001": 0.0283, "t": 1797178372.5}

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinel-MoE: roadmap e stato</title>
+<meta name="claude:search" content="Roadmap visiva del progetto Sentinel-MoE, un modello di sicurezza informatica contro attaccanti AI. Mostra una linea del tempo con milestone raggiunte, fase attuale di ricerca sul rilevamento e prossimi passi, più i numeri chiave e i limiti noti. Pagina di sola lettura in italiano, tipo dashboard di stato progetto.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mu:#5d6b7c;--bd:#dde2e8;--ok:#1f8a4c;--now:#d9731a;--next:#2f6fdb;--park:#8a94a3;--okbg:#e4f4ea;--nowbg:#fdebd9;--nextbg:#e3ecfb;--parkbg:#eceef1}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b222b;--tx:#e8edf3;--mu:#9aa6b5;--bd:#2c3642;--ok:#4cc77f;--now:#f0a050;--next:#6ea0f5;--park:#8d98a8;--okbg:#17321f;--nowbg:#3a2814;--nextbg:#172a47;--parkbg:#242b34}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:26px;margin:0 0 4px}
+.sub{color:var(--mu);margin:0 0 20px}
+.hero{background:var(--card);border:1px solid var(--bd);border-left:6px solid var(--now);border-radius:10px;padding:16px 18px;margin-bottom:24px}
+.hero b{color:var(--now)}
+.prog{display:flex;gap:4px;margin:12px 0 4px}
+.prog i{flex:1;height:10px;border-radius:5px;background:var(--parkbg)}
+.prog i.ok{background:var(--ok)}.prog i.now{background:var(--now)}.prog i.next{background:var(--next)}
+.leg{font-size:13px;color:var(--mu)}
+h2{font-size:18px;margin:32px 0 12px}
+.tl{position:relative;margin-left:14px;border-left:3px solid var(--bd);padding-left:22px}
+.ph{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.ph::before{content:"";position:absolute;left:-32px;top:16px;width:15px;height:15px;border-radius:50%;background:var(--c);border:3px solid var(--bg)}
+.ph.ok{--c:var(--ok)}.ph.now{--c:var(--now);border-color:var(--now)}.ph.next{--c:var(--next)}.ph.park{--c:var(--park);opacity:.85}
+.ph h3{margin:0 0 4px;font-size:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+.ok .tag{background:var(--okbg);color:var(--ok)}.now .tag{background:var(--nowbg);color:var(--now)}.next .tag{background:var(--nextbg);color:var(--next)}.park .tag{background:var(--parkbg);color:var(--park)}
+.ph p{margin:0 0 6px}.ph ul{margin:4px 0 0;padding-left:18px}.ph li{margin:2px 0}
+.m{color:var(--mu);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.k{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px}
+.k .n{font-size:26px;font-weight:700}.k .l{font-size:13px;color:var(--mu)}
+.bar{height:8px;background:var(--parkbg);border-radius:4px;margin-top:6px;overflow:hidden}.bar span{display:block;height:100%;background:var(--now)}
+.lim{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 18px}
+a{color:var(--next)}
+.links a{display:inline-block;margin:0 12px 6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Sentinel-MoE: dove siamo</h1>
+<p class="sub">Aggiornato al 13 dicembre 2026 · difesa continua neurale-formale contro attaccanti AI/LLM</p>
+
+<div class="hero">
+<b>Siamo in fase di ricerca sul rilevamento.</b>
+Le fondamenta sono fatte (Core nel kernel, palestre RL, prime pipeline ML) e abbiamo una svolta nel rilevare gli attacchi guardando la <i>sessione</i> invece del singolo processo. Il grande training è <b>volutamente rimandato</b> finché la ricerca non ha iterato di più.
+<div class="prog"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="now"></i><i class="next"></i><i></i><i></i></div>
+<div class="leg">4 fasi fatte · 1 in corso · 1 prossima · 2 in attesa</div>
+</div>
+
+<h2>Roadmap</h2>
+<div class="tl">
+
+<div class="ph ok"><h3>1. Architettura e piano dati <span class="tag">fatto</span></h3>
+<p>Architettura v5 con gate G1-G7, catalogo dataset con verdetti di licenza.</p></div>
+
+<div class="ph ok"><h3>2. Core F0 nel kernel <span class="tag">fatto</span></h3>
+<p>Sensore + enforcement eBPF, taint monotono, blocco egress, detector statistico.</p>
+<ul><li>48/48 test unit, 40/40 end-to-end, 77/77 telemetria</li>
+<li>Esfiltrazione da processo senza segreti messa in quarantena dal budget di egress</li></ul>
+<p class="m">Testato solo su QEMU, non su bare metal.</p></div>
+
+<div class="ph ok"><h3>3. Palestre RL (sgym) <span class="tag">fatto</span></h3>
+<p>Host Linux reali in sandbox, simulatore JAX, league red vs blue. Secondo batch di tracce: <b>744 episodi, 16 M eventi, 10 famiglie d'attacco</b>.</p>
+<p class="m">Misurato con 1 seed. Il guadagno viene dai dati d'attacco etichettati, non dal red (ancora da provare).</p></div>
+
+<div class="ph ok"><h3>4. Pipeline ML, Stage A "small" <span class="tag">fatto</span></h3>
+<p>Il modello impara la normalità benissimo (perplexity 1,024 contro 1,876 della baseline). Ma il rilevamento per processo resta fermo a ~0,77 AUROC a ogni scala: più modello non basta.</p></div>
+
+<div class="ph now"><h3>5. Ricerca sul rilevamento <span class="tag">ora</span></h3>
+<p><b>Svolta:</b> guardando l'intera sessione e i segnali di novità, su DARPA THEIA l'AUROC passa da <b>0,60 a 0,94</b> (88% degli attacchi all'1% di falsi positivi). Su BETH il guadagno è piccolo.</p>
+<ul><li>Rifare la league su libreria v2 con 3 seed</li>
+<li>Bonus di novità per il red (oggi collassa su poche catene)</li>
+<li>Contare le campagne d'attacco indipendenti prima di scaricare altri dati</li>
+<li>Attivare TPU o 2×T4 su Kaggle per Stage A sulla pipeline completa</li></ul>
+<p class="m">Collo di bottiglia: il numero di campagne indipendenti, non il volume di eventi.</p></div>
+
+<div class="ph next"><h3>6. Difesa contro attaccante LLM (classe Opus 5.5) <span class="tag">prossimo, approvato</span></h3>
+<p>Studio E1/E2 fatto: l'e-process per entità resiste ad attacchi sparsi, ma il padding di mimetismo perfetto lo batte. È un costo per l'attaccante, non un muro. Ordine approvato:</p>
+<ul><li>Credenziali legate all'host + allowlist execve</li>
+<li>E-process per entità dentro il Core</li>
+<li>Esperimenti X2 e X3</li>
+<li>Opus come red agent nelle palestre (X1)</li></ul></div>
+
+<div class="ph park"><h3>7. Grande training <span class="tag">in attesa</span></h3>
+<p>Pretrain, posttrain e RL completo. Decisione: <b>niente</b> finché il rilevamento non ha iterato molto di più.</p></div>
+
+<div class="ph park"><h3>8. Assemblaggio finale <span class="tag">in attesa</span></h3>
+<p>Pacchetto portabile: pipeline TPU, checkpoint, risultati league ed esperimenti di difesa. Piano in <code>docs/ASSEMBLAGGIO.md</code>.</p>
+<p class="m">Non esistono ancora: MoE neurale completo, Dual-VM, seL4, prove formali del gate, livello anonimato.</p></div>
+
+</div>
+
+<h2>Numeri chiave</h2>
+<div class="grid">
+<div class="k"><div class="n">0,94</div><div class="l">AUROC su THEIA per sessione (era 0,60)</div><div class="bar"><span style="width:94%"></span></div></div>
+<div class="k"><div class="n">88%</div><div class="l">attacchi rilevati all'1% di falsi positivi (THEIA)</div><div class="bar"><span style="width:88%"></span></div></div>
+<div class="k"><div class="n">94%</div><div class="l">TPR@1%FP league su famiglie mai viste (era 17%)</div><div class="bar"><span style="width:94%"></span></div></div>
+<div class="k"><div class="n">744</div><div class="l">episodi reali di tracce, 16 M eventi</div></div>
+</div>
+
+<h2>Limiti da tenere a mente</h2>
+<div class="lim"><ul>
+<li>Un solo seed quasi ovunque: differenze di pochi punti non contano.</li>
+<li>Le 577 tracce d'attacco vengono da 46 primitive scritte da noi: una grammatica, non 577 campagne reali.</li>
+<li>~14 statistiche provate sugli stessi dati e solo 3 campagne indipendenti in BETH: i numeri sono ottimistici.</li>
+<li>Traffico benigno generato: il tasso di falsi positivi reale sarà peggiore.</li>
+<li>Se il kernel viene compromesso, il Core si spegne (serve Dual-VM).</li>
+</ul></div>
+
+<h2>Approfondimenti</h2>
+<div class="links">
+<a href="https://claude.ai/artifact/32Xh4KjFTBG8B1pqPfDmJS">Piano dati</a>
+<a href="https://claude.ai/artifact/N6x39PrWcNrRBNy6jgBEpW">Report rilevamento</a>
+<a href="https://claude.ai/artifact/5TpSAjyKTAiQj8ZJtUMmRf">Difesa vs Opus</a>
+<a href="https://claude.ai/artifact/JVkLu92o842YM4SzfpFTSm">Architettura v5</a>
+</div>
+</main>
+</body>
+</html>

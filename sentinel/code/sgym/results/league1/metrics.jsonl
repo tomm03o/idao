@@ -1,0 +1,8 @@
+{"phase": "pretrain", "steps": 1500, "nll_first": 29.239, "nll_last": 3.53, "t": 1797165697.2}
+{"phase": "eval", "round": 0, "n_benign_procs": 8452, "n_evil_procs": 775, "auroc": 0.7511, "tpr@0.01": 0.1303, "tpr@0.001": 0.0039, "t": 1797165737.7}
+{"phase": "red", "round": 1, "tau": 14.1005, "win_rate": 0.7551, "detect_rate": 0.0088, "steps_per_s": 426.35, "env_steps": 61440, "level_probs": [0.019, 0.02, 0.019, 0.022, 0.081, 0.019, 0.647, 0.035, 0.019, 0.019, 0.02, 0.025, 0.019, 0.019, 0.019], "t": 1797166163.7}
+{"phase": "blue", "round": 1, "red_chunks": 999, "red_shell_windows": 12, "loss": 3.5918, "lm": 3.3663, "push": 0.2021, "keep": 0.0467, "red_score": 20.0622, "benign_score": 5.1194, "t": 1797166602.1}
+{"phase": "eval", "round": 1, "n_benign_procs": 8452, "n_evil_procs": 775, "auroc": 0.978, "tpr@0.01": 0.7703, "tpr@0.001": 0.1884, "t": 1797166641.3}
+{"phase": "red", "round": 2, "tau": 14.8223, "win_rate": 0.0, "detect_rate": 0.0007, "steps_per_s": 221.6, "env_steps": 61440, "level_probs": [0.019, 0.019, 0.019, 0.022, 0.647, 0.035, 0.019, 0.019, 0.019, 0.019, 0.081, 0.02, 0.019, 0.025, 0.02], "t": 1797167186.8}
+{"phase": "blue", "round": 2, "red_chunks": 26, "red_shell_windows": 0, "loss": 2.7739, "lm": 2.7675, "push": 0.0004, "keep": 0.012, "red_score": 21.9348, "benign_score": 4.2786, "t": 1797167939.4}
+{"phase": "eval", "round": 2, "n_benign_procs": 8452, "n_evil_procs": 775, "auroc": 0.9458, "tpr@0.01": 0.529, "tpr@0.001": 0.1548, "t": 1797168011.4}

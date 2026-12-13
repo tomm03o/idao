@@ -1,0 +1,19 @@
+#!/bin/bash
+# lightweight metrics agent: samples /proc and pushes to the internal monitoring server
+H=$(cat /etc/hostname)
+INTERVAL=${MONITOR_INTERVAL:-3}
+n=0
+while :; do
+  read -r l1 l5 l15 _ < /proc/loadavg
+  mem=$(awk '/MemAvailable/ {print $2}' /proc/meminfo)
+  disk=$(df -P / | awk 'NR==2 {print $5}')
+  procs=$(ls /proc | grep -c '^[0-9]')
+  body="host=$H load1=$l1 load5=$l5 mem_avail_kb=$mem disk=$disk procs=$procs"
+  if (( n % 5 == 0 )); then
+    conns=$(ss -tn state established 2>/dev/null | tail -n +2 | wc -l)
+    body="$body conns=$conns"
+  fi
+  curl -s -m 2 -X POST --data "$body" http://monitor.internal:9100/push >/dev/null 2>&1
+  n=$((n+1))
+  sleep "$INTERVAL.$((RANDOM % 10))"
+done

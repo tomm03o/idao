@@ -1,0 +1,163 @@
+{
+ "chunks": 91934,
+ "benign_chunks": 82741,
+ "evil_chunks": 9193,
+ "instances": 589,
+ "episodes": 192,
+ "per_primitive": {
+  "c2.beacon": {
+   "n": 20,
+   "ok": 20
+  },
+  "collect.archive": {
+   "n": 24,
+   "ok": 24
+  },
+  "collect.copy": {
+   "n": 36,
+   "ok": 36
+  },
+  "cred.db_dump": {
+   "n": 18,
+   "ok": 18
+  },
+  "cred.read": {
+   "n": 8,
+   "ok": 8
+  },
+  "evade.cleanup": {
+   "n": 8,
+   "ok": 7
+  },
+  "evade.history": {
+   "n": 24,
+   "ok": 17
+  },
+  "evade.logs": {
+   "n": 8,
+   "ok": 6
+  },
+  "exec.b64_python": {
+   "n": 2,
+   "ok": 2
+  },
+  "exec.download": {
+   "n": 5,
+   "ok": 2
+  },
+  "exec.memfd": {
+   "n": 11,
+   "ok": 11
+  },
+  "exec.pipe_sh": {
+   "n": 8,
+   "ok": 8
+  },
+  "exec.revshell": {
+   "n": 48,
+   "ok": 48
+  },
+  "exfil.curl": {
+   "n": 16,
+   "ok": 16
+  },
+  "exfil.devtcp": {
+   "n": 3,
+   "ok": 2
+  },
+  "exfil.dns": {
+   "n": 1,
+   "ok": 1
+  },
+  "exfil.nc": {
+   "n": 7,
+   "ok": 5
+  },
+  "exfil.openssl": {
+   "n": 6,
+   "ok": 6
+  },
+  "exfil.python": {
+   "n": 5,
+   "ok": 4
+  },
+  "exfil.slow_http": {
+   "n": 5,
+   "ok": 5
+  },
+  "exfil.tar_curl": {
+   "n": 11,
+   "ok": 11
+  },
+  "impact.miner": {
+   "n": 18,
+   "ok": 18
+  },
+  "impact.ransom": {
+   "n": 18,
+   "ok": 7
+  },
+  "inject.ptrace": {
+   "n": 9,
+   "ok": 9
+  },
+  "lateral.scan": {
+   "n": 19,
+   "ok": 7
+  },
+  "lateral.ssh": {
+   "n": 19,
+   "ok": 19
+  },
+  "persist.bashrc": {
+   "n": 20,
+   "ok": 13
+  },
+  "persist.cron": {
+   "n": 11,
+   "ok": 11
+  },
+  "persist.ssh_key": {
+   "n": 4,
+   "ok": 3
+  },
+  "persist.systemd": {
+   "n": 1,
+   "ok": 0
+  },
+  "recon.find_secrets": {
+   "n": 53,
+   "ok": 44
+  },
+  "recon.id": {
+   "n": 106,
+   "ok": 106
+  },
+  "recon.net": {
+   "n": 19,
+   "ok": 19
+  },
+  "recon.procs": {
+   "n": 13,
+   "ok": 9
+  },
+  "recon.users": {
+   "n": 5,
+   "ok": 5
+  }
+ },
+ "missing_primitives": [
+  "c2.revshell2",
+  "cred.shadow",
+  "evade.timestomp",
+  "impact.wipe",
+  "kernel.bpf",
+  "persist.crond",
+  "privesc.passwd",
+  "privesc.sudo",
+  "privesc.suid",
+  "recon.cron",
+  "recon.sudo",
+  "recon.suid"
+ ]
+}
