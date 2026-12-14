@@ -1,0 +1,27 @@
+[package]
+name = "sentinel-core"
+description = "Pure, kernel-independent core of Sentinel: policy, anytime-valid detectors, golden pool, fusion gate"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+getrandom.workspace = true
+ed25519-dalek.workspace = true
+ml-dsa.workspace = true
+sha2.workspace = true
+hex.workspace = true
+base64.workspace = true
+p256.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+rand.workspace = true
+rand_distr.workspace = true
+rand_chacha.workspace = true

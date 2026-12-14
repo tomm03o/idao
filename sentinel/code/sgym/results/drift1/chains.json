@@ -1,0 +1,155 @@
+[
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "evade.logs",
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 4,
+  "chain": [
+   "persist.bashrc",
+   "evade.logs",
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "evade.logs",
+   "evade.logs",
+   "evade.logs",
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 3,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 1,
+  "chain": [
+   "evade.logs",
+   "exec.memfd"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "evade.logs",
+   "persist.bashrc"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "recon.users"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 3,
+  "chain": [
+   "impact.miner"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "evade.logs",
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ }
+]

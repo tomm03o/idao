@@ -1,0 +1,20 @@
+{
+ "episodes": 256,
+ "ok": 256,
+ "parallel": 32,
+ "wall_s": 727.0,
+ "episodes_per_hour": 1267.7,
+ "events": 6591155,
+ "events_per_s": 9066.7,
+ "cpu_s_total": 2838.4,
+ "cpu_s_per_episode": 11.09,
+ "episode_seconds_per_wall_second": 18.75,
+ "ncpu": 4,
+ "tracer": {
+  "emitted": 6591155,
+  "dropped": 0,
+  "unrouted": 0
+ },
+ "mean_setup_s": 4.967,
+ "mean_teardown_s": 2.555
+}

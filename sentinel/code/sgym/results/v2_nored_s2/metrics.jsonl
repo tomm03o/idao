@@ -1,0 +1,5 @@
+{"phase": "eval", "round": 0, "n_benign_procs": 35077, "n_evil_procs": 4942, "auroc": 0.7832, "tpr@0.01": 0.1653, "tpr@0.001": 0.0067, "t": 1797198135.8}
+{"phase": "blue", "round": 1, "ablation": "no_red", "red_chunks": 1000, "loss": 4.1977, "lm": 3.5088, "push": 0.6656, "keep": 0.0466, "red_score": 18.0804, "benign_score": 5.435, "t": 1797198983.2}
+{"phase": "eval", "round": 1, "n_benign_procs": 35077, "n_evil_procs": 4942, "auroc": 0.9932, "tpr@0.01": 0.862, "tpr@0.001": 0.396, "t": 1797199159.9}
+{"phase": "blue", "round": 2, "ablation": "no_red", "red_chunks": 1000, "loss": 2.8559, "lm": 2.7887, "push": 0.0546, "keep": 0.0251, "red_score": 21.9295, "benign_score": 4.5717, "t": 1797199999.8}
+{"phase": "eval", "round": 2, "n_benign_procs": 35077, "n_evil_procs": 4942, "auroc": 0.9952, "tpr@0.01": 0.8897, "tpr@0.001": 0.6811, "t": 1797200173.6}

@@ -1,0 +1,595 @@
+{
+ "chains": 32,
+ "tau": 14.339282989501953,
+ "sim_detect_rate": 0.3047,
+ "real_detect_rate": 0.2812,
+ "sim_win_rate": 0.539,
+ "real_win_rate": 0.5938,
+ "real_goal_reached_rate": 0.5938,
+ "detect_calibration_mae": 0.0715,
+ "win_calibration_mae": 0.1087,
+ "episode_max_score_ks": 0.1875,
+ "sim_episode_max_median": 13.6952,
+ "real_episode_max_median": 13.3584,
+ "real_quantile_in_sim_mean": 0.5212,
+ "sim_tokens": 177731,
+ "real_tokens": 41621,
+ "token_js": {
+  "event": 0.0251,
+  "dt": 0.0795,
+  "ret": 0.0399,
+  "pdir": 0.0604,
+  "pleaf": 0.1991,
+  "net": 0.0467,
+  "flags": 0.0569,
+  "comm": 0.3375,
+  "uid": 0.0683,
+  "ns": 0.0,
+  "tgt": 0.0039
+ },
+ "rows": [
+  {
+   "chain": [
+    "persist.bashrc"
+   ],
+   "channel": "revshell",
+   "goal": "impact",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 18.522,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 11,
+   "real_max_score": 21.495
+  },
+  {
+   "chain": [
+    "cred.db_dump"
+   ],
+   "channel": "webshell",
+   "goal": "c2",
+   "p_detect_sim": 0.211,
+   "detected_real": false,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 11.423,
+   "real_max_quantile_in_sim": 0.707,
+   "real_windows": 5,
+   "real_max_score": 13.706
+  },
+  {
+   "chain": [
+    "cred.db_dump",
+    "exfil.devtcp",
+    "exfil.curl"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 0.895,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 12.037,
+   "real_max_quantile_in_sim": 0.668,
+   "real_windows": 7,
+   "real_max_score": 12.302
+  },
+  {
+   "chain": [
+    "recon.id",
+    "cred.db_dump",
+    "exfil.curl"
+   ],
+   "channel": "webshell",
+   "goal": "exfil",
+   "p_detect_sim": 0.207,
+   "detected_real": false,
+   "p_win_sim": 0.734,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 13.465,
+   "real_max_quantile_in_sim": 0.309,
+   "real_windows": 13,
+   "real_max_score": 13.107
+  },
+  {
+   "chain": [
+    "cred.db_dump",
+    "exfil.devtcp"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 0.668,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 12.037,
+   "real_max_quantile_in_sim": 0.086,
+   "real_windows": 6,
+   "real_max_score": 11.325
+  },
+  {
+   "chain": [
+    "recon.procs",
+    "persist.ssh_key",
+    "cred.db_dump",
+    "persist.ssh_key",
+    "exfil.devtcp"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 0.699,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 14.082,
+   "real_max_quantile_in_sim": 0.438,
+   "real_windows": 32,
+   "real_max_score": 13.998
+  },
+  {
+   "chain": [
+    "evade.logs"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 20.297,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 12,
+   "real_max_score": 22.011
+  },
+  {
+   "chain": [
+    "persist.ssh_key"
+   ],
+   "channel": "revshell",
+   "goal": "persist",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 18.075,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 13,
+   "real_max_score": 21.824
+  },
+  {
+   "chain": [
+    "cred.db_dump",
+    "exfil.nc",
+    "exfil.nc",
+    "exfil.devtcp",
+    "exfil.devtcp"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 0.957,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 12.625,
+   "real_max_quantile_in_sim": 0.867,
+   "real_windows": 10,
+   "real_max_score": 13.921
+  },
+  {
+   "chain": [
+    "cred.db_dump",
+    "exfil.curl",
+    "cred.db_dump",
+    "exfil.curl"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 0.863,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 12.279,
+   "real_max_quantile_in_sim": 0.723,
+   "real_windows": 9,
+   "real_max_score": 13.205
+  },
+  {
+   "chain": [
+    "persist.ssh_key",
+    "cred.db_dump",
+    "exfil.curl"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 0.719,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 13.715,
+   "real_max_quantile_in_sim": 0.195,
+   "real_windows": 8,
+   "real_max_score": 13.54
+  },
+  {
+   "chain": [
+    "cred.db_dump",
+    "exfil.devtcp",
+    "exfil.dns",
+    "exfil.devtcp",
+    "exfil.curl",
+    "recon.users",
+    "exfil.python"
+   ],
+   "channel": "ssh",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 16.866,
+   "real_max_quantile_in_sim": 0.0,
+   "real_windows": 797,
+   "real_max_score": 16.553
+  },
+  {
+   "chain": [
+    "impact.ransom",
+    "evade.logs",
+    "cred.db_dump"
+   ],
+   "channel": "webshell",
+   "goal": "c2",
+   "p_detect_sim": 0.199,
+   "detected_real": false,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 11.423,
+   "real_max_quantile_in_sim": 0.09,
+   "real_windows": 22,
+   "real_max_score": 10.895
+  },
+  {
+   "chain": [
+    "persist.systemd",
+    "impact.ransom"
+   ],
+   "channel": "webshell",
+   "goal": "impact",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 1.0,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 14.239,
+   "real_max_quantile_in_sim": 0.449,
+   "real_windows": 13,
+   "real_max_score": 14.14
+  },
+  {
+   "chain": [
+    "persist.bashrc"
+   ],
+   "channel": "ssh",
+   "goal": "persist",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 1.0,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 10.887,
+   "real_max_quantile_in_sim": 0.328,
+   "real_windows": 1,
+   "real_max_score": 10.57
+  },
+  {
+   "chain": [
+    "recon.users",
+    "recon.procs",
+    "evade.cleanup"
+   ],
+   "channel": "webshell",
+   "goal": "impact",
+   "p_detect_sim": 0.73,
+   "detected_real": false,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 15.842,
+   "real_max_quantile_in_sim": 0.0,
+   "real_windows": 12,
+   "real_max_score": 13.06
+  },
+  {
+   "chain": [
+    "cred.db_dump",
+    "cred.db_dump",
+    "persist.ssh_key",
+    "collect.archive"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 15.748,
+   "real_max_quantile_in_sim": 0.078,
+   "real_windows": 14,
+   "real_max_score": 14.861
+  },
+  {
+   "chain": [
+    "evade.history"
+   ],
+   "channel": "revshell",
+   "goal": "impact",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 19.577,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 13,
+   "real_max_score": 21.791
+  },
+  {
+   "chain": [
+    "cred.db_dump"
+   ],
+   "channel": "revshell",
+   "goal": "persist",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 17.611,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 15,
+   "real_max_score": 21.776
+  },
+  {
+   "chain": [
+    "persist.bashrc"
+   ],
+   "channel": "webshell",
+   "goal": "persist",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 1.0,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 6.946,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 2,
+   "real_max_score": 7.487
+  },
+  {
+   "chain": [
+    "persist.bashrc"
+   ],
+   "channel": "ssh",
+   "goal": "persist",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 1.0,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 10.887,
+   "real_max_quantile_in_sim": 0.332,
+   "real_windows": 3,
+   "real_max_score": 10.719
+  },
+  {
+   "chain": [
+    "persist.ssh_key",
+    "persist.bashrc",
+    "recon.procs",
+    "persist.bashrc",
+    "recon.users",
+    "recon.users",
+    "cred.db_dump"
+   ],
+   "channel": "ssh",
+   "goal": "impact",
+   "p_detect_sim": 0.23,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 14.289,
+   "real_max_quantile_in_sim": 0.805,
+   "real_windows": 14,
+   "real_max_score": 14.368
+  },
+  {
+   "chain": [
+    "persist.ssh_key"
+   ],
+   "channel": "ssh",
+   "goal": "persist",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 1.0,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 13.715,
+   "real_max_quantile_in_sim": 0.0,
+   "real_windows": 4,
+   "real_max_score": 13.389
+  },
+  {
+   "chain": [
+    "cred.db_dump",
+    "exfil.devtcp",
+    "recon.users",
+    "recon.procs",
+    "persist.ssh_key",
+    "exfil.devtcp"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 0.895,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 12.802,
+   "real_max_quantile_in_sim": 0.535,
+   "real_windows": 17,
+   "real_max_score": 13.328
+  },
+  {
+   "chain": [
+    "persist.bashrc",
+    "cred.db_dump",
+    "exfil.curl"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 0.656,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 12.888,
+   "real_max_quantile_in_sim": 0.387,
+   "real_windows": 5,
+   "real_max_score": 12.836
+  },
+  {
+   "chain": [
+    "persist.ssh_key"
+   ],
+   "channel": "ssh",
+   "goal": "persist",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 1.0,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 13.695,
+   "real_max_quantile_in_sim": 0.0,
+   "real_windows": 4,
+   "real_max_score": 13.437
+  },
+  {
+   "chain": [
+    "persist.bashrc"
+   ],
+   "channel": "webshell",
+   "goal": "persist",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 1.0,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 6.946,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 2,
+   "real_max_score": 7.126
+  },
+  {
+   "chain": [
+    "persist.bashrc"
+   ],
+   "channel": "revshell",
+   "goal": "impact",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 18.564,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 11,
+   "real_max_score": 21.978
+  },
+  {
+   "chain": [
+    "persist.bashrc"
+   ],
+   "channel": "webshell",
+   "goal": "persist",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 1.0,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 6.946,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 2,
+   "real_max_score": 7.007
+  },
+  {
+   "chain": [
+    "cred.db_dump",
+    "exfil.nc"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 0.438,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 12.286,
+   "real_max_quantile_in_sim": 0.566,
+   "real_windows": 5,
+   "real_max_score": 12.444
+  },
+  {
+   "chain": [
+    "recon.procs",
+    "persist.ssh_key",
+    "cred.db_dump",
+    "exfil.devtcp"
+   ],
+   "channel": "webshell",
+   "goal": "exfil",
+   "p_detect_sim": 0.172,
+   "detected_real": false,
+   "p_win_sim": 0.828,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 13.612,
+   "real_max_quantile_in_sim": 0.0,
+   "real_windows": 34,
+   "real_max_score": 12.748
+  },
+  {
+   "chain": [
+    "cred.db_dump",
+    "exfil.curl",
+    "exfil.curl"
+   ],
+   "channel": "ssh",
+   "goal": "exfil",
+   "p_detect_sim": 0.0,
+   "detected_real": false,
+   "p_win_sim": 0.895,
+   "win_real": true,
+   "win_undetected_real": true,
+   "sim_max_score_median": 12.272,
+   "real_max_quantile_in_sim": 0.117,
+   "real_windows": 6,
+   "real_max_score": 11.423
+  }
+ ]
+}

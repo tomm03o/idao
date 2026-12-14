@@ -1,0 +1,40 @@
+== E1. composition of EVIL EVENTS (what the event-level AUROC is made of)
+host 217: events=  188085 evil events= 157759 (94.1% of all evil events)
+host 105: events=  407904 evil events=   5575 (3.3% of all evil events)
+host 4: events=  482791 evil events=   4374 (2.6% of all evil events)
+host 95: events=  476720 evil events=      0 (0.0% of all evil events)
+evil events by type: {'connect': 144282, 'close': 5993, 'openat': 4145, 'fstat': 3281, 'stat': 2888}  (share top1 = 0.86)
+top evil processes by #events: [(np.str_('ip-10-100-1-217|7555'), 148557), (np.str_('ip-10-100-1-4|7644'), 3696), (np.str_('ip-10-100-1-105|7750'), 3449), (np.str_('ip-10-100-1-217|7426'), 1004), (np.str_('ip-10-100-1-217|7327'), 307)] -> top1 share 0.89, top5 share 0.94
+
+== E2. EVENT-level AUROC per host (v2 acat_dual / raw) vs pooled
+v1 raw         {'pooled': 0.973, '217': 0.935, '105': 0.843, '4': 0.751}
+v1 acat        {'pooled': 0.987, '217': 0.967, '105': 0.964, '4': 0.929}
+v2 raw         {'pooled': 0.975, '217': 0.902, '105': 0.958, '4': 0.916}
+v2 acat_dual   {'pooled': 0.986, '217': 0.947, '105': 0.978, '4': 0.951}
+
+== E3. paired bootstrap v2 - v1 (same resampled processes), AUROC difference with 95% CI; per host, same scorer
+v1_raw_max->v2_raw_max         host 217: dAUROC=+0.058 CI[+0.002,+0.119] (excludes 0)
+v1_raw_max->v2_raw_max         host 105: dAUROC=-0.034 CI[-0.101,+0.015] (includes 0)
+v1_raw_max->v2_raw_max         host   4: dAUROC=+0.144 CI[+0.058,+0.240] (excludes 0)
+v1_acat_dual_mean->v2_acat_dual_mean  host 217: dAUROC=+0.151 CI[+0.088,+0.216] (excludes 0)
+v1_acat_dual_mean->v2_acat_dual_mean  host 105: dAUROC=+0.044 CI[+0.013,+0.073] (excludes 0)
+v1_acat_dual_mean->v2_acat_dual_mean  host   4: dAUROC=+0.076 CI[+0.021,+0.128] (excludes 0)
+v1_eproc->v2_eproc           host 217: dAUROC=+0.079 CI[+0.048,+0.117] (excludes 0)
+v1_eproc->v2_eproc           host 105: dAUROC=+0.019 CI[+0.010,+0.030] (excludes 0)
+v1_eproc->v2_eproc           host   4: dAUROC=+0.026 CI[+0.008,+0.047] (excludes 0)
+
+== E4. host 217 without exact-duplicate evil (118... -> what's left), within-host AUROC
+evil left: 79 benign: 70
+   v1_raw_max           0.530
+   v1_eproc             0.625
+   v2_raw_max           0.569
+   v2_acat_dual_mean    0.660
+   v2_eproc             0.718
+   novelty_rate         0.579
+
+== E5. what distinguishes host-217 evil from host-217 benign descriptively
+evil n= 119 median len 73.0 share UNK comm Traceback (most recent call last):
+  File "/mnt/c/Users/deste/AppData/Local/Temp/claude/s/475491530833/scratchpad/extra.py", line 55, in <module>
+    print(round(float((dom[mm] == 3).mean()), 2), "novelty_rate mean", round(float(ps["novelty_rate"][mm].mean()), 3), "| top comms:", {CMN.get(int(i), int(i)): int(c) for i, c in zip(*np.unique(dom[mm], return_counts=True)) if c > 3})
+                       ~~~^^^^
+IndexError: boolean index did not match indexed array along axis 0; size of axis is 1555500 but size of corresponding boolean axis is 2563

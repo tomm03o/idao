@@ -1,0 +1,21 @@
+[package]
+name = "sentinel-sim"
+description = "Monte Carlo validation of the Sentinel statistical layer (quality gate G2)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "sentinel-sim"
+path = "src/main.rs"
+
+[dependencies]
+sentinel-core = { path = "../sentinel-core" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+rand.workspace = true
+rand_distr.workspace = true
+rand_chacha.workspace = true

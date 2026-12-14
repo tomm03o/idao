@@ -1,0 +1,137 @@
+== 1. Which FIELDS carry the attack signal? (-log p, max over events) process-level AUROC; pooled / host217 / host105
+v1 event     pooled=0.754  217=0.511  105=0.877
+v1 dt        pooled=0.368  217=0.382  105=0.408
+v1 ret       pooled=0.749  217=0.523  105=0.901
+v1 pdir      pooled=0.774  217=0.570  105=0.852
+v1 pleaf     pooled=0.722  217=0.560  105=0.833
+v1 net       pooled=0.800  217=0.638  105=0.939
+v1 flags     pooled=0.759  217=0.526  105=0.894
+v1 comm      pooled=0.794  217=0.541  105=0.837
+v1 uid       pooled=0.619  217=0.649  105=0.941
+v1 ns        pooled=0.870  217=0.558  105=0.500
+v1 tgt       pooled=0.673  217=0.541  105=0.948
+v2 event     pooled=0.793  217=0.610  105=0.853
+v2 dt        pooled=0.460  217=0.452  105=0.285
+v2 ret       pooled=0.797  217=0.522  105=0.908
+v2 pdir      pooled=0.718  217=0.569  105=0.719
+v2 pleaf     pooled=0.707  217=0.562  105=0.739
+v2 net_fam   pooled=0.445  217=0.398  105=0.549
+v2 net_port  pooled=0.462  217=0.420  105=0.593
+v2 flags     pooled=0.808  217=0.610  105=0.886
+v2 comm      pooled=0.814  217=0.614  105=0.878
+v2 uid       pooled=0.775  217=0.777  105=0.993
+v2 ns        pooled=0.859  217=0.672  105=0.500
+v2 tgt       pooled=0.798  217=0.505  105=0.732
+
+== 2. field that triggers the max-ACAT event of each process (v2 dual). counts: top-8 evil | top-8 benign FP-ish
+evil {'flags': 48, 'event': 37, 'pleaf': 30, 'pdir': 15, 'uid': 11, 'comm': 5}
+benign {'pdir': 643, 'pleaf': 626, 'dt': 325, 'event': 288, 'flags': 199, 'net_fam': 146}
+
+== 3. contribution of each field to the raw v1 score (mean weighted NLL share), benign vs evil events
+v1 benign {'event': 0.135, 'dt': 0.256, 'ret': 0.045, 'pdir': 0.094, 'pleaf': 0.221, 'flags': 0.053, 'comm': 0.191}
+v1 evil {'event': 0.326, 'dt': 0.112, 'ret': 0.329, 'net': 0.107, 'comm': 0.089}
+v2 benign {'event': 0.157, 'dt': 0.199, 'ret': 0.038, 'pdir': 0.086, 'pleaf': 0.234, 'flags': 0.089, 'comm': 0.163}
+v2 evil {'event': 0.259, 'dt': 0.04, 'ret': 0.259, 'net_fam': 0.056, 'net_port': 0.095, 'flags': 0.022, 'comm': 0.171, 'ns': 0.057}
+
+== 4. host effect on SCORE among BENIGN processes (eta^2 = share of variance explained by host)
+v1_raw_max           eta2(host)=0.035   benign mean per host: {'105': 2.3, '217': 5.29, '1-4': 3.62, '-95': 3.65}  evil mean: 6.75
+v1_acat_dual_mean    eta2(host)=0.116   benign mean per host: {'105': 1.76, '217': 4.7, '1-4': 2.29, '-95': 5.23}  evil mean: 5.49
+v1_eproc             eta2(host)=0.010   benign mean per host: {'105': -37.57, '217': 319.53, '1-4': 20.92, '-95': 77.8}  evil mean: 2729.87
+v2_raw_max           eta2(host)=0.023   benign mean per host: {'105': 2.54, '217': 4.29, '1-4': 2.79, '-95': 3.28}  evil mean: 5.82
+v2_acat_dual_mean    eta2(host)=0.060   benign mean per host: {'105': 1.48, '217': 3.66, '1-4': 1.77, '-95': 2.83}  evil mean: 5.56
+v2_eproc             eta2(host)=0.011   benign mean per host: {'105': -55.54, '217': 243.13, '1-4': -3.47, '-95': 37.01}  evil mean: 2730.63
+
+== 5. cross-host exchangeability: global benign 1% threshold -> per-host FPR / TPR
+v1_raw_max           (FPR,TPR) per host: {'105': (0.008, 0.0), '217': (0.043, 0.017), '1-4': (0.011, 0.0), '-95': (0.009, None)}
+v1_eproc             (FPR,TPR) per host: {'105': (0.006, 0.043), '217': (0.043, 0.008), '1-4': (0.008, 0.167), '-95': (0.012, None)}
+v2_raw_max           (FPR,TPR) per host: {'105': (0.006, 0.174), '217': (0.029, 0.034), '1-4': (0.009, 0.5), '-95': (0.012, None)}
+v2_acat_dual_mean    (FPR,TPR) per host: {'105': (0.004, 0.174), '217': (0.0, 0.042), '1-4': (0.004, 0.333), '-95': (0.019, None)}
+v2_eproc             (FPR,TPR) per host: {'105': (0.004, 0.043), '217': (0.043, 0.017), '1-4': (0.008, 0.167), '-95': (0.013, None)}
+
+== 6. detection by dominant comm of EVIL processes (primary score v2_eproc; rank = share of benign procs scoring higher; <=0.05 means caught at 5% FPR)
+-- v2_eproc overall evil median benign-tail rank: 0.134 caught@5%: 0.135 caught@1%: 0.027
+   host 217 comm=#3               n= 84 median_rank=0.109 caught@5%=0.12
+   host 217 comm=sshd             n= 23 median_rank=0.175 caught@5%=0.04
+   host 105 comm=#3               n= 14 median_rank=0.077 caught@5%=0.21
+   host 105 comm=sshd             n=  6 median_rank=0.099 caught@5%=0.17
+   host 217 comm=sh               n=  4 median_rank=0.347 caught@5%=0.00
+   host 217 comm=sleep            n=  4 median_rank=0.138 caught@5%=0.00
+   host 1-4 comm=#3               n=  4 median_rank=0.046 caught@5%=0.50
+   host 217 comm=bash             n=  3 median_rank=0.115 caught@5%=0.33
+   host 105 comm=systemd          n=  1 median_rank=0.004 caught@5%=1.00
+   host 105 comm=(sd-pam)         n=  1 median_rank=0.298 caught@5%=0.00
+   MISSED @5%: 128 of 148; of those exact-duplicates of benign: 41; short (<20 ev): 19; median len 62 vs caught 271
+     ip-10-100-1-105|7742     n= 708 comm=sshd           rank=0.06 dup=False top=closex165, openatx129, fstatx123
+     ip-10-100-1-217|7307     n= 707 comm=sshd           rank=0.05 dup=True top=closex163, openatx130, fstatx123
+     ip-10-100-1-105|7861     n= 152 comm=#3             rank=0.06 dup=False top=closex41, openatx33, security_file_openx33
+     ip-10-100-1-105|7860     n= 145 comm=#3             rank=0.06 dup=False top=openatx37, fstatx33, security_file_openx31
+     ip-10-100-1-217|7417     n= 144 comm=#3             rank=0.06 dup=False top=openatx39, closex35, security_file_openx33
+     ip-10-100-1-217|7422     n= 140 comm=#3             rank=0.06 dup=False top=closex35, openatx32, fstatx31
+     ip-10-100-1-217|7345     n= 135 comm=#3             rank=0.07 dup=True top=closex41, openatx29, fstatx23
+     ip-10-100-1-217|7336     n= 114 comm=#3             rank=0.09 dup=True top=openatx29, closex28, fstatx24
+-- v2_acat_dual_mean overall evil median benign-tail rank: 0.236 caught@5%: 0.115 caught@1%: 0.074
+   host 217 comm=#3               n= 84 median_rank=0.236 caught@5%=0.08
+   host 217 comm=sshd             n= 23 median_rank=0.247 caught@5%=0.00
+   host 105 comm=#3               n= 14 median_rank=0.172 caught@5%=0.14
+   host 105 comm=sshd             n=  6 median_rank=0.259 caught@5%=0.33
+   host 217 comm=sh               n=  4 median_rank=0.124 caught@5%=0.00
+   host 217 comm=sleep            n=  4 median_rank=0.273 caught@5%=0.00
+   host 1-4 comm=#3               n=  4 median_rank=0.060 caught@5%=0.50
+   host 217 comm=bash             n=  3 median_rank=0.251 caught@5%=0.00
+   host 105 comm=systemd          n=  1 median_rank=0.265 caught@5%=0.00
+   host 105 comm=(sd-pam)         n=  1 median_rank=0.005 caught@5%=1.00
+-- v1_raw_max overall evil median benign-tail rank: 0.245 caught@5%: 0.074 caught@1%: 0.014
+   host 217 comm=#3               n= 84 median_rank=0.239 caught@5%=0.10
+   host 217 comm=sshd             n= 23 median_rank=0.244 caught@5%=0.00
+   host 105 comm=#3               n= 14 median_rank=0.226 caught@5%=0.00
+   host 105 comm=sshd             n=  6 median_rank=0.129 caught@5%=0.17
+   host 217 comm=sh               n=  4 median_rank=0.410 caught@5%=0.00
+   host 217 comm=sleep            n=  4 median_rank=0.354 caught@5%=0.00
+   host 1-4 comm=#3               n=  4 median_rank=0.170 caught@5%=0.00
+   host 217 comm=bash             n=  3 median_rank=0.316 caught@5%=0.00
+   host 105 comm=systemd          n=  1 median_rank=0.034 caught@5%=1.00
+   host 105 comm=(sd-pam)         n=  1 median_rank=0.323 caught@5%=0.00
+
+== 7. top FALSE POSITIVES (benign, highest v2_eproc and v1_raw_max): what are they?
+-- v2_eproc
+   ip-10-100-1-4|506        n= 5985 comm=rs:main Q:Reg    sus=False score=12107.91 top=cap_capablex1599, killx1568, socketx944
+   ip-10-100-1-95|8005      n= 6641 comm=#3               sus=True score=7856.07 top=statx2498, fstatx1332, closex798
+   ip-10-100-1-4|8046       n= 6641 comm=#3               sus=True score=7855.42 top=statx2498, fstatx1332, closex798
+   ip-10-100-1-95|8505      n= 5765 comm=#3               sus=True score=7763.71 top=statx3766, fstatx494, closex443
+   ip-10-100-1-217|7342     n= 5581 comm=#3               sus=True score=7196.58 top=statx1493, fstatx1306, closex895
+   ip-10-100-1-105|7776     n= 5598 comm=#3               sus=True score=6951.00 top=statx1493, fstatx1311, closex899
+   ip-10-100-1-4|7671       n= 5598 comm=#3               sus=True score=6935.08 top=statx1493, fstatx1311, closex899
+   ip-10-100-1-95|8479      n= 4477 comm=#3               sus=True score=6088.25 top=statx1962, fstatx639, closex571
+   ip-10-100-1-217|7316     n= 3949 comm=systemd          sus=True score=3860.76 top=statx1150, closex792, openatx750
+   ip-10-100-1-95|8129      n= 2663 comm=#3               sus=True score=3857.34 top=statx980, closex337, openatx332
+   ip-10-100-1-95|159       n=25183 comm=systemd-journal  sus=False score=2895.15 top=openatx8727, cap_capablex7455, killx2154
+   ip-10-100-1-95|8500      n= 2003 comm=#3               sus=True score=2434.72 top=statx799, fstatx369, closex263
+   comm of benign above own 1% threshold: {'#3': 19, 'systemd': 2, 'systemd-journal': 2, 'rs:main Q:Reg': 2} | of which sus-labelled: 19 / 25
+-- v1_raw_max
+   ip-10-100-1-4|7718       n=   61 comm=#3               sus=True score=13.63 top=closex14, openatx10, security_file_openx10
+   ip-10-100-1-105|7792     n=  665 comm=#3               sus=True score=13.47 top=statx241, fstatx137, closex87
+   ip-10-100-1-105|7824     n=   61 comm=#3               sus=True score=13.25 top=closex14, openatx10, security_file_openx10
+   ip-10-100-1-4|7788       n=  665 comm=#3               sus=True score=12.67 top=statx241, fstatx137, closex87
+   ip-10-100-1-4|7687       n=  665 comm=#3               sus=True score=12.65 top=statx241, fstatx137, closex87
+   ip-10-100-1-217|7342     n= 5581 comm=#3               sus=True score=12.60 top=statx1493, fstatx1306, closex895
+   ip-10-100-1-217|7381     n= 1549 comm=#3               sus=False score=12.52 top=statx580, fstatx293, closex214
+   ip-10-100-1-4|7710       n= 1549 comm=#3               sus=True score=12.31 top=statx580, fstatx293, closex214
+   ip-10-100-1-105|7816     n= 1549 comm=#3               sus=True score=12.04 top=statx580, fstatx293, closex214
+   ip-10-100-1-4|7815       n=   61 comm=#3               sus=True score=12.02 top=closex14, openatx10, security_file_openx10
+   ip-10-100-1-95|8096      n=   65 comm=#3               sus=True score=11.96 top=statx28, closex15, clonex8
+   ip-10-100-1-95|8480      n=  725 comm=#3               sus=True score=11.90 top=statx288, fstatx137, closex89
+   comm of benign above own 1% threshold: {'#3': 25} | of which sus-labelled: 23 / 25
+
+== 8. event-level: where do evil events sit? mean field NLL evil vs benign events (v2 next), top fields by gap
+   uid       evil=0.887 benign=0.057 event-AUROC=0.983
+   comm      evil=6.818 benign=0.542 event-AUROC=0.981
+   ret       evil=8.274 benign=0.102 event-AUROC=0.970
+   ns        evil=2.602 benign=0.029 event-AUROC=0.969
+   net_port  evil=3.013 benign=0.005 event-AUROC=0.964
+   net_fam   evil=2.238 benign=0.004 event-AUROC=0.963
+   event     evil=4.129 benign=0.209 event-AUROC=0.946
+   tgt       evil=0.003 benign=0.021 event-AUROC=0.945
+   flags     evil=0.586 benign=0.196 event-AUROC=0.902
+   dt        evil=2.563 benign=1.056 event-AUROC=0.882
+   pleaf     evil=0.309 benign=0.518 event-AUROC=0.619
+   pdir      evil=0.247 benign=0.191 event-AUROC=0.582

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinel.local/schema/sentinel_event_v1.schema.json",
+  "title": "Sentinel canonical host event, version 1",
+  "description": "Record evento neutro rispetto alla sorgente. BETH, DongTing, DARPA TC e la telemetria dell'agente Sentinel (Rust/eBPF) vengono tutti convertiti in questo formato, una riga JSON per evento (JSON Lines) oppure una riga Parquet con le stesse colonne. I campi sotto 'labels' e 'source_meta' non entrano MAI nell'input del modello: servono solo per valutazione e split. 'host' serve solo per lo split per host.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "source", "host", "ts_ns", "event_name"],
+  "properties": {
+    "schema": {"const": "sentinel.event.v1"},
+    "source": {
+      "type": "string",
+      "description": "Sorgente del record: beth | dongting | darpa_tc_e3 | sentinel_agent | ...",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "host": {
+      "type": "string",
+      "description": "Identificativo dell'host. Usato solo per lo split train/val/test per host. Mai input del modello."
+    },
+    "ts_ns": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Timestamp monotono in nanosecondi (dal boot o da epoch), confrontabile solo all'interno dello stesso host."
+    },
+    "seq_key": {
+      "type": ["string", "null"],
+      "description": "Chiave di sequenza quando la sorgente non ha pid (es. DongTing: un file = una sequenza). Se null la sequenza è (host, pid)."
+    },
+    "cgroup": {"type": ["string", "null"], "description": "Percorso o id del cgroup v2."},
+    "pid": {"type": ["integer", "null"], "description": "tgid in termini kernel."},
+    "tid": {"type": ["integer", "null"], "description": "pid del thread in termini kernel."},
+    "ppid": {"type": ["integer", "null"]},
+    "uid": {"type": ["integer", "null"]},
+    "mnt_ns": {"type": ["integer", "null"], "description": "Inode del mount namespace. 4026531840 = init_mnt_ns."},
+    "comm": {"type": ["string", "null"], "description": "task->comm (max 16 byte nel kernel)."},
+    "exe_identity": {
+      "type": ["string", "null"],
+      "description": "Identità dell'eseguibile nel formato dell'agente Sentinel: 'exe:dev:ino'.",
+      "pattern": "^[^:]*:[0-9]+:[0-9]+$"
+    },
+    "event_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Nome della syscall o dell'hook LSM/tracepoint (openat, connect, security_file_open, sched_process_exit, ...). Per l'agente Sentinel: il campo 'type' dell'evento."
+    },
+    "return_value": {"type": ["integer", "null"], "description": "Valore di ritorno; negativo = -errno."},
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": ["string", "null"]},
+        "addr_family": {"type": ["string", "null"], "description": "AF_INET, AF_INET6, AF_UNIX, AF_NETLINK, ..."},
+        "addr": {"type": ["string", "null"], "description": "Indirizzo IP o sun_path."},
+        "port": {"type": ["integer", "null"], "minimum": 0, "maximum": 65535},
+        "flags": {"type": ["string", "null"], "description": "Flag simbolici così come li riporta la sorgente (O_RDONLY|O_CLOEXEC, CLONE_VM|..., CAP_SETUID, PR_SET_NO_NEW_PRIVS)."},
+        "target_pid": {"type": ["integer", "null"], "description": "pid bersaglio (kill, ptrace) o peer_tgid dell'agente."},
+        "signal": {"type": ["integer", "null"]},
+        "argv0": {"type": ["string", "null"], "description": "Solo per execve: argv[0]. Gli altri argomenti non vengono conservati."}
+      }
+    },
+    "verdict": {
+      "type": ["string", "null"],
+      "description": "Solo agente Sentinel: allow | hold | cut. Etichetta del sistema di enforcement, non input del modello di default.",
+      "enum": [null, "allow", "hold", "cut"]
+    },
+    "taint": {"type": ["integer", "null"], "minimum": 0, "description": "Solo agente Sentinel: bitmask di taint del processo."},
+    "labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Solo etichette di valutazione. Mai input del modello.",
+      "properties": {
+        "sus": {"type": ["integer", "null"], "enum": [null, 0, 1]},
+        "evil": {"type": ["integer", "null"], "enum": [null, 0, 1]},
+        "attack_family": {"type": ["string", "null"]}
+      }
+    },
+    "source_meta": {
+      "type": "object",
+      "description": "Campi grezzi della sorgente conservati per audit (es. eventId BETH). Mai input del modello."
+    }
+  }
+}

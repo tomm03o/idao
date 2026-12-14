@@ -1,0 +1,290 @@
+[
+ {
+  "channel": "webshell",
+  "goal": 3,
+  "chain": [
+   "persist.systemd"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "evade.history"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "persist.cron"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 2,
+  "chain": [
+   "recon.users"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "cred.db_dump"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 0,
+  "chain": [
+   "recon.users"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 2,
+  "chain": [
+   "evade.history"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "recon.id"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 4,
+  "chain": [
+   "evade.cleanup"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 3,
+  "chain": [
+   "evade.cleanup"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 3,
+  "chain": [
+   "evade.history"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "evade.cleanup"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 4,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 3,
+  "chain": [
+   "c2.beacon"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 3,
+  "chain": [
+   "recon.users"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 3,
+  "chain": [
+   "evade.cleanup"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "exec.pipe_sh"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 0,
+  "chain": [
+   "evade.cleanup"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "recon.users"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 3,
+  "chain": [
+   "c2.beacon"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 4,
+  "chain": [
+   "recon.users"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 1,
+  "chain": [
+   "evade.history"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "cred.db_dump"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 4,
+  "chain": [
+   "persist.cron"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "cred.db_dump"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 0,
+  "chain": [
+   "persist.cron"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 2,
+  "chain": [
+   "persist.cron"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "recon.users"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 0,
+  "chain": [
+   "cred.db_dump"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 2,
+  "chain": [
+   "evade.history"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "persist.cron"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "recon.find_secrets"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ }
+]

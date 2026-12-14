@@ -1,0 +1,9 @@
+{"phase": "eval", "round": 0, "n_benign_procs": 35077, "n_evil_procs": 4942, "auroc": 0.7832, "tpr@0.01": 0.1653, "tpr@0.001": 0.0067, "t": 1797186206.7}
+{"phase": "red", "round": 1, "tau": 14.3393, "win_rate": 0.5284, "detect_rate": 0.4032, "steps_per_s": 325.3, "env_steps": 40960, "mean_reward": 0.1989, "entropy": 2.4489, "level_probs": [0.091, 0.062, 0.037, 0.05, 0.127, 0.038, 0.236, 0.073, 0.034, 0.043, 0.055, 0.035, 0.04, 0.046, 0.033], "t": 1797186752.1}
+{"phase": "red_diversity", "round": 1, "episodes": 1274, "distinct_chains": 460, "distinct_primitives": 23, "win_chains_distinct": 207, "t": 1797186774.1}
+{"phase": "blue", "round": 1, "red_chunks": 3686, "red_shell_windows": 3591, "loss": 3.7918, "lm": 3.3584, "push": 0.412, "keep": 0.0428, "red_score": 20.7947, "benign_score": 5.2136, "t": 1797187222.4}
+{"phase": "eval", "round": 1, "n_benign_procs": 35077, "n_evil_procs": 4942, "auroc": 0.9922, "tpr@0.01": 0.8533, "tpr@0.001": 0.4446, "t": 1797187813.3}
+{"phase": "red", "round": 2, "tau": 15.0507, "win_rate": 0.0, "detect_rate": 0.9992, "steps_per_s": 405.8, "env_steps": 40960, "mean_reward": -6.5574, "entropy": 2.3829, "level_probs": [0.062, 0.043, 0.073, 0.05, 0.04, 0.038, 0.033, 0.034, 0.035, 0.236, 0.046, 0.127, 0.091, 0.037, 0.055], "t": 1797188485.5}
+{"phase": "red_diversity", "round": 2, "episodes": 4400, "distinct_chains": 229, "distinct_primitives": 15, "win_chains_distinct": 0, "t": 1797188508.0}
+{"phase": "blue", "round": 2, "red_chunks": 3983, "red_shell_windows": 3931, "loss": 2.7879, "lm": 2.7293, "push": 0.0457, "keep": 0.0257, "red_score": 23.8825, "benign_score": 4.4395, "t": 1797188918.2}
+{"phase": "eval", "round": 2, "n_benign_procs": 35077, "n_evil_procs": 4942, "auroc": 0.9958, "tpr@0.01": 0.9112, "tpr@0.001": 0.5951, "t": 1797189100.5}

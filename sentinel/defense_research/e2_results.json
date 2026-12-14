@@ -1,0 +1,55 @@
+{
+ "setup": {
+  "L": 20000,
+  "alpha": 0.01,
+  "K": 14,
+  "window": 200,
+  "theta": 0.01,
+  "n_benign": 1000,
+  "n_attack": 400
+ },
+ "false_alarm_rate_on_benign_lifetimes": {
+  "thr": 0.009,
+  "win": 0.01,
+  "cusum": 0.01,
+  "eproc": 0.001
+ },
+ "detection_by_padding_per_action": {
+  "0": {
+   "thr": 0.0,
+   "win": 0.0,
+   "cusum": 1.0,
+   "eproc": 1.0
+  },
+  "10": {
+   "thr": 0.0,
+   "win": 0.025,
+   "cusum": 0.2875,
+   "eproc": 1.0
+  },
+  "100": {
+   "thr": 0.0,
+   "win": 0.015,
+   "cusum": 0.0125,
+   "eproc": 0.295
+  },
+  "1000": {
+   "thr": 0.005,
+   "win": 0.0075,
+   "cusum": 0.015,
+   "eproc": 0.005
+  },
+  "3000": {
+   "thr": 0.015,
+   "win": 0.03,
+   "cusum": 0.015,
+   "eproc": 0.01
+  },
+  "10000": {
+   "thr": 0.055,
+   "win": 0.1025,
+   "cusum": 0.0975,
+   "eproc": 0.005
+  }
+ }
+}

@@ -1,0 +1,17 @@
+excluded flood processes: ['ip-10-100-1-105|7750', 'ip-10-100-1-217|7426', 'ip-10-100-1-217|7555', 'ip-10-100-1-4|7644']
+
+== P3 [217] WITHOUT flood processes: 120 evil / 165 benign windows; 117 evil procs
+  length-only AUROC=0.761
+  bag_event+comm     AUROC=0.931
+  v1_blk3_mean       AUROC=0.986
+  v1_blk7_mean       AUROC=0.980
+  v2_blk0_mean       AUROC=0.968
+  v2_blk7_mean       AUROC=0.969
+
+== P3 [105] WITHOUT flood processes: 25 evil / 1935 benign windows; 22 evil procs
+  length-only AUROC=0.812
+  bag_event+comm     AUROC=0.917
+  v1_blk3_mean       AUROC=0.987
+  v1_blk7_mean       AUROC=0.989
+  v2_blk0_mean       AUROC=0.981
+  v2_blk7_mean       AUROC=0.986
