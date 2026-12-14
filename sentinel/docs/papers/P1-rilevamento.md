@@ -69,3 +69,11 @@ Per sessione BETH: AUROC 0,941 (max sorpresa) → 0,955 (ACAT); 5-6 sessioni su 
 ## 5. Prossimi passi
 
 1. Calibrare sempre per host, online. 2. Allarmare per sessione. 3. Dare alla rete i segnali d'identità (uid, eseguibile, coppia padre-figlio) come campi con peso proprio. 4. Testa supervisionata leggera su pochi incidenti. 5. Più campagne indipendenti (DARPA TC E5, QUT-DV25, tracce sgym): ~100 per famiglia per TPR ±0,08.
+
+---
+
+## Aggiornamento 14 dicembre: trasferimento dalla palestra
+
+Codice: `code/sentinel_tpu_research/research/` (`gym_canon.py`, `gym_canon_merge.py`, `transfer_head.py`). Una testa a pesi non negativi su -log p conformal, addestrata sugli episodi sgym (palestra locale + real4) e valutata su THEIA, dà **AUROC 0,856, TPR 40,8% all'1% FPR, FPR reale 0,56%**. Non ha visto THEIA in training (addestrata su THEIA stessa avrebbe troppi pochi attacchi veri). È inferiore all'AUROC 0,937 di ACAT + novità, che però usa componenti scelti guardando gli stessi dati.
+
+Con il background da server realistico (sshd PAM+motd, apt, rumore SSH) la palestra riproduce il problema di BETH: sugli host con quel background il FPR reale sale al **5,2%** con soglia all'1%. Il trasferimento a THEIA non cambia. Conclusione: la calibrazione per host (quantile tracking online) non è opzionale.

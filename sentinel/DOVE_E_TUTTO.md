@@ -38,6 +38,7 @@ NON nel repo (troppo grandi): lotto tracce real4 `sgym_traces_batch2.zip` (63 MB
 | Cosa | Percorso |
 |---|---|
 | Pipeline TPU/JAX (stpu: schema, tokenizer, modello, `research/`) | `C:\Users\deste\.gemini\antigravity\scratch\vel-specie\sentinel_tpu` |
+| Estratto del codice di ricerca nel repo | `sentinel/code/sentinel_tpu_research/` (research/, test, modifiche a stpu; senza pipeline stpu né checkpoint) |
 | Codice di ricerca rilevamento (`audit_labels.py`, `score_events.py`, `detect.py`, `per_host.py`, `baseline_iforest.py`, `prepare_canonical.py`) | `...\sentinel_tpu\research\` |
 | Test ricerca (`test_research.py`) | `...\sentinel_tpu\tests\` |
 | Schema `sentinel.event.v1` | `...\sentinel_tpu\schema\sentinel_event_v1.schema.json` (copia canonica anche in `sentinel/code/sgym/schema/`) |
