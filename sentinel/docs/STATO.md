@@ -78,5 +78,6 @@ Altri thread stanno ancora producendo codice, modelli ed esperimenti. Questo doc
 
 ### Registro
 - 2026-12-13: prima stesura (README, STATO, paper P1-P5).
+- 2026-12-14: codice ricerca rilevamento + trasferimento THEIA 0,856 aggiunti (P1).
 - 2026-12-14: aggiornamento da tutti i thread (league v2, real4, probe P6, X3, forgia v3); PR aggiornata.
 - 2026-12-13: docs e codice importati in tomm03o/idao/sentinel/ (PR); aggiunto core F1 e DOVE_E_TUTTO.md.

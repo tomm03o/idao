@@ -44,7 +44,7 @@ NON nel repo (troppo grandi): lotto tracce real4 `sgym_traces_batch2.zip` (63 MB
 | **Checkpoint migliore** (Stage A small, 135 MB decompresso) | `...\sentinel_tpu\runs\sentinel-stage-a-gpu\final\export\sentinel_stageA_small_v1.zip` |
 | Cartelle già approvate per accesso | `C:\Users\deste\Documents`, `C:\Users\deste\Downloads\Nuova cartella (2)`, `...\vel-specie` |
 
-Da portare nel repo (serve un passaggio dal PC): `sentinel_tpu` senza `runs/`. Il checkpoint va con Git LFS o come Release GitHub.
+Da portare nel repo (serve un passaggio dal PC): il resto di `sentinel_tpu` (stpu: schema, tokenizer, modello) senza `runs/`; `research/` è già nel repo. Il checkpoint va con Git LFS o come Release GitHub.
 
 | Altro nel PC | Lab verifica modello: `C:\Users\deste\.gemini\antigravity\scratch\sentinel-stage-a-lab` (v1/v2, probe) |
 | Forgia dati v3 (WSL Ubuntu) | `~/sentinel_forge_v3_data_fixed` (run overnight, valido), `~/sentinel_forge_v3_data` (bug parser, scartare), codice `~/sentinel_forge_v3_fixed`, log `~/forge_overnight_fixed.log`, venv `~/forge_venv` |
