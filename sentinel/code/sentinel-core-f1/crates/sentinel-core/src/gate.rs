@@ -165,6 +165,11 @@ pub struct GateConfig {
     pub entity_alarm_revokes_session: bool,
     /// an entity ALARM also strikes the identity of the session's binary
     pub entity_alarm_strikes_identity: bool,
+    /// act on an entity ALARM (revoke / strike) only if its threshold comes
+    /// from a verified entity-level calibration. Experiment X3: on real traces
+    /// the Ville threshold alone alarmed on 0.70 % of benign sessions (61 % of
+    /// hosts), 70× its nominal rate.
+    pub entity_revoke_requires_calibration: bool,
 }
 
 impl Default for GateConfig {
@@ -179,6 +184,7 @@ impl Default for GateConfig {
             strike_on_exec_allow: false,
             entity_alarm_revokes_session: true,
             entity_alarm_strikes_identity: false,
+            entity_revoke_requires_calibration: true,
         }
     }
 }
@@ -336,6 +342,12 @@ impl FusionGate {
                         out.push(Action::Alert { severity: Severity::Medium, message: format!("divert: {desc}") });
                         out.push(Action::Divert { tgid: *tgid, entity: report.entity.clone(), log_e: report.log_e });
                     }
+                    EntityLevel::Alarm if !report.calibrated && self.cfg.entity_revoke_requires_calibration => {
+                        out.push(Action::Alert {
+                            severity: Severity::High,
+                            message: format!("uncalibrated alarm (no revocation without entity calibration): {desc}"),
+                        });
+                    }
                     EntityLevel::Alarm => {
                         self.evidence.insert(cgroup.clone(), *ts_ns);
                         out.push(Action::Alert { severity: Severity::Critical, message: format!("alarm: {desc}") });
@@ -458,14 +470,41 @@ mod tests {
         fs::remove_dir_all(&dir).unwrap();
     }
 
-    fn ent(level: EntityLevel) -> Observation {
+    fn ent_cal(level: EntityLevel, calibrated: bool) -> Observation {
         Observation::Entity {
             ts_ns: 10,
             cgroup: "/user.slice/s1".into(),
             tgid: 77,
             identity: "exe:8:300".into(),
-            report: EntityReport { entity: "sess:77".into(), level, log_e: 9.3, actions: 40, rare_actions: 14 },
+            report: EntityReport {
+                entity: "sess:77".into(),
+                level,
+                log_e: 9.3,
+                actions: 40,
+                rare_actions: 14,
+                calibrated,
+            },
         }
+    }
+
+    fn ent(level: EntityLevel) -> Observation {
+        ent_cal(level, true)
+    }
+
+    #[test]
+    fn uncalibrated_entity_alarm_does_not_revoke() {
+        let cfg = GateConfig { k_max: 1, entity_alarm_strikes_identity: true, ..GateConfig::default() };
+        let mut g = FusionGate::new(cfg, GateState::default());
+        let a = g.observe(&ent_cal(EntityLevel::Divert, false));
+        assert!(a.iter().any(|x| matches!(x, Action::Divert { .. })), "divert is cheap and still acts");
+        let a = g.observe(&ent_cal(EntityLevel::Alarm, false));
+        assert!(!a.iter().any(|x| matches!(x, Action::RevokeSession { .. } | Action::RevokeTask { .. })));
+        assert!(a.iter().any(|x| matches!(x, Action::Alert { severity: Severity::High, .. })));
+        assert_eq!(g.identity_state("exe:8:300"), RevState::Clear);
+        // the operator can opt out explicitly
+        let cfg = GateConfig { entity_revoke_requires_calibration: false, ..GateConfig::default() };
+        let mut g = FusionGate::new(cfg, GateState::default());
+        assert!(g.observe(&ent_cal(EntityLevel::Alarm, false)).iter().any(|x| matches!(x, Action::RevokeSession { .. })));
     }
 
     #[test]

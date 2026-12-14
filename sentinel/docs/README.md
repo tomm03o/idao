@@ -12,7 +12,7 @@ Ultimo aggiornamento: 13 dicembre 2026. Stato dettagliato: [STATO.md](STATO.md).
 | Componente | Cos'è | Dove |
 |---|---|---|
 | **Sentinel Core F0** | Sensore + enforcement eBPF LSM (C + Rust), taint monotono, DLP di provenienza, strato statistico per cgroup (e-detector firmati), gate di fusione | `../archives/sentinel-core-f0.zip` (`sentinel/README.md`, `docs/ARCHITECTURE.md`, `docs/ASSESSMENT.md`) |
-| **sgym** | Palestre RL: host Linux reali in sandbox + tracer eBPF, simulatore JAX distillato, league red vs blue | `../archives/sgym-rl-gyms.zip` (`sgym/README.md`, `docs/RESULTS.md`) |
+| **sgym** | Palestre RL: host Linux reali in sandbox + tracer eBPF, simulatore JAX distillato, league red vs blue | `../archives/sgym-rl-gyms-v2.zip (v1 accanto)` (`sgym/README.md`, `docs/RESULTS.md`) |
 | **sgym_traces** | 744 episodi reali (16,07 M eventi, 10 famiglie d'attacco) in formato `sentinel.event.v1` | `../traces/` (solo README+manifest; dati in cartella condivisa, vedi DOVE_E_TUTTO) (README incluso) |
 | **Pipeline ML (stpu)** | Tokenizer + modello a eventi (Stage A, next-event) in JAX/TPU | PC dell'utente: `vel-specie/sentinel_tpu` (non in questo repo) |
 | **Ricerca difesa** | Esperimenti E1/E2 contro un attaccante LLM forte | `../defense_research/` |
@@ -26,6 +26,8 @@ Ultimo aggiornamento: 13 dicembre 2026. Stato dettagliato: [STATO.md](STATO.md).
 - [papers/P3-palestre-rl.md](papers/P3-palestre-rl.md): palestre RL e league red vs blue.
 - [papers/P4-core-f0.md](papers/P4-core-f0.md): Sentinel Core F0 (kernel + statistica).
 - [papers/P5-dati.md](papers/P5-dati.md): piano dati e licenze.
+- [papers/P6-verifica-modello-e-probe.md](papers/P6-verifica-modello-e-probe.md): verifica v2 e probe su stati congelati.
+- `forensics/`: report grezzi della verifica.
 - [ASSEMBLAGGIO.md](ASSEMBLAGGIO.md): piano per il pacchetto finale portabile.
 
 Artifact esistenti:

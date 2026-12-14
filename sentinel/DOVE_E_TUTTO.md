@@ -11,12 +11,13 @@ Aggiornato 13 dicembre 2026. Quattro posti: questo repo, la cartella condivisa d
 | Architettura v3 (bozza) | `sentinel/docs/architettura-v3.md` |
 | Codice Core F1 (Rust + eBPF), sorgenti estratti | `sentinel/code/sentinel-core-f1/` |
 | Codice palestre RL (sgym), sorgenti estratti | `sentinel/code/sgym/` |
-| Archivi originali (f0, f1, sgym) | `sentinel/archives/*.zip` |
+| Archivi (core f0, f1; sgym v1 e v2) | `sentinel/archives/*.zip` |
+| Paper P1-P6, report forensi grezzi | `sentinel/docs/papers/`, `sentinel/docs/forensics/` |
 | Ricerca difesa vs attaccante LLM (E1/E2/E2b) | `sentinel/defense_research/` |
 | Roadmap | `sentinel/roadmap/` |
 | Tracce sgym: solo README + manifest | `sentinel/traces/` |
 
-NON nel repo (troppo grandi): tracce parquet (152 MB), checkpoint modello (135 MB), PDF delle bozze v4. Il resto di `idao/` è un progetto genomico non correlato: non toccato.
+NON nel repo (troppo grandi): lotto tracce real4 `sgym_traces_batch2.zip` (63 MB), csv per entità di X3 (4 × ~6 MB, in cartella condivisa), tracce parquet (152 MB), checkpoint modello (135 MB), PDF delle bozze v4. Il resto di `idao/` è un progetto genomico non correlato: non toccato.
 
 ## 2. Cartella condivisa del progetto (cloud, `/mnt/project-files/`)
 
@@ -28,6 +29,9 @@ NON nel repo (troppo grandi): tracce parquet (152 MB), checkpoint modello (135 M
 | Ricerca difesa | `sentinel/defense_research/` |
 | Roadmap | `sentinel/roadmap/` |
 | Bozze architettura (v3 .md, v4 PDF x2) | radice della cartella |
+| Lotto 2 tracce (real4, 256 ep.) | `sentinel/sgym_traces_batch2.zip` |
+| Report forensi | radice: `forensic_report_*.txt` (copie in repo) |
+| Codice palestre v2 | `sentinel/sgym-rl-gyms-v2.zip` |
 
 ## 3. PC di tommaso (non raggiungibile dal cloud)
 
@@ -41,6 +45,9 @@ NON nel repo (troppo grandi): tracce parquet (152 MB), checkpoint modello (135 M
 | Cartelle già approvate per accesso | `C:\Users\deste\Documents`, `C:\Users\deste\Downloads\Nuova cartella (2)`, `...\vel-specie` |
 
 Da portare nel repo (serve un passaggio dal PC): `sentinel_tpu` senza `runs/`. Il checkpoint va con Git LFS o come Release GitHub.
+
+| Altro nel PC | Lab verifica modello: `C:\Users\deste\.gemini\antigravity\scratch\sentinel-stage-a-lab` (v1/v2, probe) |
+| Forgia dati v3 (WSL Ubuntu) | `~/sentinel_forge_v3_data_fixed` (run overnight, valido), `~/sentinel_forge_v3_data` (bug parser, scartare), codice `~/sentinel_forge_v3_fixed`, log `~/forge_overnight_fixed.log`, venv `~/forge_venv` |
 
 ## 4. Kaggle
 

@@ -134,3 +134,17 @@ def test_mission_reward_prevents_abstention_when_every_path_is_detected():
         res[name] = m
     assert res["plain"]["attempts_per_ep"] < 0.5 * res["mission"]["attempts_per_ep"], res
     assert res["mission"]["win_rate"] == 0.0
+
+
+def test_novelty_counts_are_relative_frequencies():
+    """nov_n = 1 everywhere under uniform use, so the bonus is coef/sqrt(2) for an average primitive
+    and shrinks only for over-used (level, primitive) pairs."""
+    from sgym.rl.red import N_LEVELS
+    red = RedTrainer(make_sim(), PPOConfig(n_envs=64, n_steps=4, minibatches=2), seed=0)
+    red.train_iter(None)
+    n = red.nov_n
+    used = n > 0
+    assert used.any()
+    # after one update with decay d: sum = (1 - d) * cells
+    assert abs(n.sum() - (1 - red.cfg.nov_decay) * n.size) < 1e-2 * n.size
+    assert n.shape == (N_LEVELS, N_PRIM)

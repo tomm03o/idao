@@ -89,3 +89,32 @@ def test_webshell_injection_is_labelled_by_cgroup(tmp_path, tracer, keypool):
     parents = {p["ppid"] for p in evil} - evil_pids   # roots of the injected trees
     by_pid = {p["pid"]: p for p in procs}
     assert parents and all(q in by_pid and not by_pid[q]["evil"] for q in parents)
+
+
+def test_server_background_and_dns_exfil(tmp_path, tracer, keypool):
+    """Stock-server background that dominates false positives on real hosts (pam_motd at every ssh
+    session, periodic apt, internet ssh guessing) runs and stays benign, and a DNS-tunnel exfil is
+    reassembled from its datagrams and verified by content."""
+    from sgym.real import runner
+    from sgym.real.scenarios import ssh_noise_plan
+    from sgym.real.world import generate
+    seed = next(s for s in range(770000, 771000)
+                if (w := generate(s, keypool)).ssh_pam and w.apt_period_min and
+                any(b["kind"] == "password" for b in ssh_noise_plan({"seed": s, "users": [{"name": u.name} for u in w.users]}, 45)))
+    spec = {"seed": seed, "family": None, "channel": "ssh", "role": generate(seed, keypool).role,
+            "chain": ["recon.find_secrets", "collect.copy", "collect.archive", "exfil.dns"]}
+    r = runner.run_one(spec, tmp_path, tracer, keypool, 45.0)
+    assert r["ok"], r.get("error")
+    ep = tmp_path / r["episode"]
+    _validate(ep)
+    execs = {}
+    for line in open(ep / "events.jsonl"):
+        e = json.loads(line)
+        if e["event_name"] == "execve":
+            execs.setdefault(e["args"].get("path"), set()).add(e["labels"]["evil"])
+    assert 0 in execs.get("/usr/bin/run-parts", set()) or 0 in execs.get("/usr/sbin/run-parts", set())  # pam_motd
+    assert execs.get("/usr/lib/apt/methods/http") == {0}                                                  # apt
+    op = json.loads((ep / "operator.json").read_text())
+    assert any(n["kind"] == "password" and n["tries"] > 0 for n in op["ssh_noise"])
+    assert "Connection closed by" in (ep / "sandbox-var-log" / "auth.log").read_text()
+    assert r["goals"]["exfil_external"], op["steps"]

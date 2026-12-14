@@ -22,7 +22,7 @@ import numpy as np
 import optax
 
 from ..real.scenarios import CHANNELS
-from ..sim.env import GOALS, N_ACT, SimState, Simulator
+from ..sim.env import GOALS, N_ACT, N_PRIM, SimState, Simulator
 
 N_LEVELS = len(GOALS) * len(CHANNELS)
 
@@ -52,9 +52,16 @@ class PPOConfig:
     vf_coef: float = 0.5
     lr: float = 3e-4
     max_grad_norm: float = 0.5
-    plr_beta: float = 0.3      # rank temperature
+    # rank temperature. 0.3 (h ~ rank^-3.3) is fine with thousands of levels, but with 15 levels it put
+    # 65% of the episodes on one level (persist/ssh) and the exported chains collapsed on it.
+    plr_beta: float = 1.0
     plr_rho: float = 0.2       # staleness mix
     plr_eps: float = 0.1       # uniform floor (keeps every level visited)
+    # count-based novelty on (level, primitive): bonus coef / sqrt(1 + n), n = decayed relative frequency
+    # (1.0 = uniform use). Keeps the red exploring primitives other than the first quiet one it finds,
+    # so blue sees a broad adversarial set. Small next to goal/detection (10).
+    nov_coef: float = 0.3
+    nov_decay: float = 0.5
 
 
 class Traj(NamedTuple):
@@ -91,6 +98,7 @@ class RedTrainer:
         self.opt = self.tx.init(self.params)
         self.plr_score = np.ones(N_LEVELS, np.float32)
         self.plr_seen = np.zeros(N_LEVELS, np.int64)
+        self.nov_n = np.zeros((N_LEVELS, N_PRIM), np.float32)
         self.iter = 0
         self.state = None
         self._build()
@@ -120,7 +128,7 @@ class RedTrainer:
             lv = jax.random.choice(k1, N_LEVELS, (N,), p=probs)
             return sim.reset(k2, N, goal=lv // len(CHANNELS), channel=lv % len(CHANNELS))
 
-        def rollout(pparams, dparams, st: SimState, key, probs):
+        def rollout(pparams, dparams, st: SimState, key, probs, nov):
             def body(carry, _):
                 st, key = carry
                 key, ka, kr = jax.random.split(key, 3)
@@ -132,6 +140,8 @@ class RedTrainer:
                 logp = jax.nn.log_softmax(logits)[jnp.arange(N), a]
                 st2, r, info = sim.step(dparams, st, a)
                 lvl = level_of(st.goal, st.channel)
+                ex = (info.inst >= 0) & (a < N_PRIM)
+                r = r + jnp.where(ex, cfg.nov_coef / jnp.sqrt(1.0 + nov[lvl, jnp.minimum(a, N_PRIM - 1)]), 0.0)
                 tr = Traj(obs, mask, a, logp, v, r, st2.done, lvl, info.detected, info.goal_reached, info.inst,
                           info.score, info.new_chunks, st2.shell, st2.shell_len)
                 fresh = reset_levels(kr, probs)
@@ -191,9 +201,9 @@ class RedTrainer:
             (pparams, opt), stats = jax.lax.scan(epoch, (pparams, opt), jax.random.split(key, cfg.epochs))
             return pparams, opt, jax.tree_util.tree_map(lambda x: x.mean(), stats)
 
-        def iteration(pparams, opt, dparams, st, key, probs):
+        def iteration(pparams, opt, dparams, st, key, probs, nov):
             k1, k2 = jax.random.split(key)
-            st, traj, last_v = rollout(pparams, dparams, st, k1, probs)
+            st, traj, last_v = rollout(pparams, dparams, st, k1, probs, nov)
             adv, ret = gae(traj, last_v)
             pparams, opt, stats = update(pparams, opt, traj, adv, ret, k2)
             return pparams, opt, st, traj, adv, stats
@@ -215,16 +225,28 @@ class RedTrainer:
         self.key, k = jax.random.split(self.key)
         t0 = time.perf_counter()
         self.params, self.opt, self.state, traj, adv, stats = self._iteration(self.params, self.opt, dparams,
-                                                                              self.state, k, probs)
+                                                                              self.state, k, probs,
+                                                                              jnp.asarray(self.nov_n))
         jax.block_until_ready(self.params)
         dt = time.perf_counter() - t0
         self.iter += 1
+        self._update_novelty(traj)
         lv = np.asarray(traj.level).ravel()
         pa = np.maximum(np.asarray(adv), 0).ravel()
         for l in np.unique(lv):
             self.plr_score[l] = float(pa[lv == l].mean())
             self.plr_seen[l] = self.iter
         return self._metrics(traj, stats, dt)
+
+    def _update_novelty(self, traj: Traj):
+        act, inst, lv = np.asarray(traj.act).ravel(), np.asarray(traj.inst).ravel(), np.asarray(traj.level).ravel()
+        m = (inst >= 0) & (act < N_PRIM)
+        cnt = np.zeros_like(self.nov_n)
+        np.add.at(cnt, (lv[m], act[m]), 1.0)
+        tot = cnt.sum()
+        if tot > 0:
+            cnt *= cnt.size / tot      # relative frequency; 1.0 everywhere = uniform
+        self.nov_n = (self.cfg.nov_decay * self.nov_n + (1 - self.cfg.nov_decay) * cnt).astype(np.float32)
 
     def _metrics(self, traj: Traj, stats, dt: float) -> dict:
         done = np.asarray(traj.done)
@@ -251,7 +273,7 @@ class RedTrainer:
             st = self._reset(k, probs)
         for _ in range(n_iters):
             self.key, k = jax.random.split(self.key)
-            st, traj, _ = self._rollout(self.params, dparams, st, k, probs)
+            st, traj, _ = self._rollout(self.params, dparams, st, k, probs, jnp.asarray(self.nov_n))
             out.append(traj)
         self.state = st
         return out

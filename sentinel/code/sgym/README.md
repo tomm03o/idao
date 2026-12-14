@@ -31,7 +31,8 @@ Ambienti per addestrare il detector di Sentinel (blue) e un agente attaccante
 | Simulatore su CPU, detector transformer piccolo | 220-440 step/s (collo di bottiglia: forward del detector) | `results/league*/metrics.jsonl` |
 | League, fuori distribuzione (famiglie mai viste) | AUROC 0,78 → 0,996; TPR@1% FP 17% → 94% in 2 round | `docs/RESULTS.md` |
 | Controllo senza red / solo training extra | TPR@1% 91% / 27% | `docs/RESULTS.md` |
-| Drift sim→reale (16 catene) | errore sul rilevamento 0,07, score calibrato (quantile medio 0,50) | `results/drift1/drift.json` |
+| Drift sim→reale (32 catene, 27 distinte) | errore sul rilevamento 0,07, sul successo 0,11, score calibrato (quantile 0,52) | `results/drift3/drift.json` |
+| Red contro controllo senza red, 3 seed | pareggio (TPR@1% 91,4 contro 87,6; @0,1% 52,7 contro 61,6) | `docs/RESULTS.md` 4b |
 
 Vedi `docs/RESULTS.md` per la league red-vs-blue e il drift.
 
@@ -74,7 +75,8 @@ trace/            tracer eBPF (CO-RE) + loader C: 87 syscall + fork/exit, path r
                   pid visti dal pid namespace del task, filtro per cgroup v2
 native/           sgym-cron (cron reale a tempo compresso, etichetta i job piantati),
                   snt-attack (primitive d'attacco native, dal Core F0)
-sgym/real/        world.py (host procedurale), sandbox.py (namespace + overlay + cgroup
+sgym/real/        export.py (Parquet stpu per la ricerca), reverify.py (ri-verifica exfil dalle catture),
+                  world.py (host procedurale), sandbox.py (namespace + overlay + cgroup
                   + veth), stage2.py, operator.py (sink C2/internet, client benigni,
                   sessioni admin, attaccante), scenarios.py (46 primitive, 9 famiglie,
                   piani benigni con hard negative), canon.py (eventi canonici + etichette),
@@ -137,8 +139,8 @@ legittimo dell'endpoint diag, ssh in uscita, base64, compilatori, dump sqlite).
   (es. un profile.d di nix) che finiscono nei dati.
 * Il red va addestrato con `--mission`: senza, contro un detector che prende
   tutto smette di attaccare e il blue peggiora (misurato, vedi RESULTS).
-* Contro un controllo senza red (attacchi noti a caso) il red per ora pareggia
-  (un seed). Il suo valore va ancora dimostrato con più seed.
+* Contro un controllo senza red (attacchi noti a caso) il red pareggia anche
+  con 3 seed: nel simulatore l'RL sceglie combinazioni ma non crea comportamenti.
 * Il simulatore ricombina pezzi reali (più aumentazioni di nomi file, tempi e
   comm): non genera comportamenti nuovi. La novità arriva solo allargando la
   libreria con nuovi episodi reali, guidati dal drift.

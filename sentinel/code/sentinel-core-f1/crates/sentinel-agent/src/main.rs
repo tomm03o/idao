@@ -84,6 +84,11 @@ enum Cmd {
         #[command(subcommand)]
         cmd: CredCmd,
     },
+    /// Entity-level calibration of the per-entity e-process thresholds
+    Entity {
+        #[command(subcommand)]
+        cmd: EntityCmd,
+    },
     /// Forward score lines from stdin to the per-entity e-process
     /// (one JSON object per line: {"entity":..,"p":..,"tgid":..} or {"entity":..,"end":true})
     Score,
@@ -142,6 +147,38 @@ enum CredCmd {
         access_token: Option<String>,
         #[arg(long, default_value_t = 60)]
         max_age: u64,
+    },
+}
+
+#[derive(Subcommand)]
+enum EntityCmd {
+    /// Build and sign entity-level thresholds from benign sessions of a window
+    /// the operator attests clean. Input: the agent's own log (`entity_end`
+    /// records) and/or score streams replayed offline (same NDJSON as
+    /// `sentinel score`). Only ended entities count.
+    Calibrate {
+        #[arg(long, default_value = "/etc/sentinel/policy.toml")]
+        policy: PathBuf,
+        /// agent log(s) (JSON lines) with entity_end records
+        #[arg(long)]
+        log: Vec<PathBuf>,
+        /// score stream(s) to replay through the e-process
+        #[arg(long)]
+        scores: Vec<PathBuf>,
+        #[arg(long)]
+        secret: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// operator's note stored in the signed payload (host, window)
+        #[arg(long, default_value = "")]
+        note: String,
+    },
+    /// Verify a signed entity calibration and print its thresholds
+    Verify {
+        #[arg(long)]
+        calibration: PathBuf,
+        #[arg(long)]
+        pubkey: PathBuf,
     },
 }
 
@@ -374,6 +411,85 @@ fn real_main() -> Result<()> {
                 req.validate()?;
                 let v = cred_broker::request_proof(&req, std::time::Duration::from_millis(hold_ms))?;
                 println!("{}", v["dpop"].as_str().unwrap_or_default());
+                Ok(())
+            }
+        },
+        Cmd::Entity { cmd } => match cmd {
+            EntityCmd::Calibrate { policy, log, scores, secret, out, note } => {
+                use sentinel_core::detector::entity::{EntityCalibration, EntityMonitor, EntityParams};
+                use std::io::BufRead;
+                let policy = Policy::load(&policy)?;
+                let params = policy.entity.params.clone();
+                if log.is_empty() && scores.is_empty() {
+                    bail!("give at least one --log or --scores");
+                }
+                let mut sups = Vec::new();
+                let (mut from_log, mut from_replay, mut unended) = (0usize, 0usize, 0usize);
+                for path in &log {
+                    let f = std::fs::File::open(path).with_context(|| format!("opening {}", path.display()))?;
+                    for (i, line) in std::io::BufReader::new(f).lines().enumerate() {
+                        let line = line?;
+                        let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
+                        if v["type"] != "entity_end" {
+                            continue;
+                        }
+                        let x = v["sup_log_e"]
+                            .as_f64()
+                            .with_context(|| format!("{}:{}: entity_end without sup_log_e", path.display(), i + 1))?;
+                        sups.push(x);
+                        from_log += 1;
+                    }
+                }
+                for path in &scores {
+                    // unbounded table: a replay must not evict
+                    let mut m = EntityMonitor::new(EntityParams { max_entities: usize::MAX, ..params.clone() });
+                    let f = std::fs::File::open(path).with_context(|| format!("opening {}", path.display()))?;
+                    for (i, line) in std::io::BufReader::new(f).lines().enumerate() {
+                        let line = line?;
+                        if line.trim().is_empty() {
+                            continue;
+                        }
+                        match score::parse_line(&line) {
+                            score::Input::Score { entity, p, .. } => {
+                                m.observe(&entity, p);
+                            }
+                            score::Input::End { entity } => {
+                                if let Some(e) = m.end(&entity) {
+                                    sups.push(e.sup_log_e);
+                                    from_replay += 1;
+                                }
+                            }
+                            score::Input::Bad(msg) => bail!("{}:{}: {msg}", path.display(), i + 1),
+                        }
+                    }
+                    unended += m.len();
+                }
+                let created = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
+                let cal = EntityCalibration::from_sups(&params, &sups, created, note)?;
+                let sk = SecretKey::load(&secret)?;
+                cal.sign(&sk)?.save(&out)?;
+                if !cal.alarm_calibrated {
+                    eprintln!(
+                        "warning: {} benign entities cannot certify alpha = {} (needs {}): the alarm level stays on the \
+                         Ville threshold and the gate will not revoke on it",
+                        cal.n, params.alpha, cal.n_needed_for_alarm
+                    );
+                }
+                print(&json!({"ok": true, "out": out, "n": cal.n, "from_log": from_log, "from_replay": from_replay,
+                              "unended_ignored": unended,
+                              "ln_divert": cal.log_divert, "divert_calibrated": cal.divert_calibrated,
+                              "ln_alarm": cal.log_alarm, "alarm_calibrated": cal.alarm_calibrated,
+                              "q_divert": cal.q_divert, "q_alarm": cal.q_alarm}));
+                Ok(())
+            }
+            EntityCmd::Verify { calibration, pubkey } => {
+                use sentinel_core::detector::entity::SignedEntityCalibration;
+                let pk = PublicKey::load(&pubkey)?;
+                let cal = SignedEntityCalibration::load(&calibration)?.verify(&pk)?;
+                print(&json!({"ok": true, "n": cal.n, "ln_divert": cal.log_divert, "divert_calibrated": cal.divert_calibrated,
+                              "ln_alarm": cal.log_alarm, "alarm_calibrated": cal.alarm_calibrated,
+                              "n_needed_for_alarm": cal.n_needed_for_alarm, "params": cal.params,
+                              "created_unix": cal.created_unix, "note": cal.note}));
                 Ok(())
             }
         },

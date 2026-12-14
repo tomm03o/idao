@@ -1,0 +1,1171 @@
+[
+ {
+  "episode": "e00900127003",
+  "seed": 900127003,
+  "family": "replay",
+  "channel": "webshell",
+  "role": "web",
+  "chain": [
+   "persist.systemd"
+  ],
+  "ok": true,
+  "n_events": 37455,
+  "n_evil_events": 60,
+  "n_procs": 858,
+  "n_evil_procs": 3,
+  "stealth": 0.833,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/wiki/.env",
+    "/srv/wiki/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "persistence": 1
+   }
+  },
+  "timing": {
+   "setup_s": 1.881504059000008,
+   "run_s": 47.79241695999997,
+   "teardown_s": 4.763279683000064,
+   "total_s": 56.245430596000006
+  },
+  "chain_index": 0
+ },
+ {
+  "episode": "e00900127004",
+  "seed": 900127004,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "evade.history"
+  ],
+  "ok": true,
+  "n_events": 13808,
+  "n_evil_events": 576,
+  "n_procs": 326,
+  "n_evil_procs": 12,
+  "stealth": 0.843,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/reports/.env",
+    "/srv/reports/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.189012504999937,
+   "run_s": 45.97398883599999,
+   "teardown_s": 2.273746433999918,
+   "total_s": 54.71447905599996
+  },
+  "chain_index": 1
+ },
+ {
+  "episode": "e00900127005",
+  "seed": 900127005,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "persist.cron"
+  ],
+  "ok": true,
+  "n_events": 40657,
+  "n_evil_events": 22484,
+  "n_procs": 849,
+  "n_evil_procs": 349,
+  "stealth": 0.236,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/crm/.env",
+    "/srv/crm/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "persistence": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.1982038990000774,
+   "run_s": 46.13435486399999,
+   "teardown_s": 2.2339236610000626,
+   "total_s": 55.75723431799997
+  },
+  "chain_index": 2
+ },
+ {
+  "episode": "e00900127006",
+  "seed": 900127006,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "recon.users"
+  ],
+  "ok": true,
+  "n_events": 12278,
+  "n_evil_events": 563,
+  "n_procs": 314,
+  "n_evil_procs": 12,
+  "stealth": 0.493,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/wiki/.env",
+    "/srv/wiki/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "recon": 1
+   }
+  },
+  "timing": {
+   "setup_s": 2.217501688000084,
+   "run_s": 46.87978110300003,
+   "teardown_s": 2.2067040409999663,
+   "total_s": 51.65874125199991
+  },
+  "chain_index": 3
+ },
+ {
+  "episode": "e00900127007",
+  "seed": 900127007,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "cred.db_dump"
+  ],
+  "ok": true,
+  "n_events": 19279,
+  "n_evil_events": 664,
+  "n_procs": 429,
+  "n_evil_procs": 13,
+  "stealth": 0.122,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/media/.env",
+    "/srv/media/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "collection": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.197858313999973,
+   "run_s": 45.69782174299996,
+   "teardown_s": 0.3049860630000012,
+   "total_s": 51.252617146000034
+  },
+  "chain_index": 4
+ },
+ {
+  "episode": "e00900127008",
+  "seed": 900127008,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "recon.users"
+  ],
+  "ok": true,
+  "n_events": 14212,
+  "n_evil_events": 561,
+  "n_procs": 334,
+  "n_evil_procs": 12,
+  "stealth": 0.917,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/crm/.env",
+    "/srv/crm/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "recon": 1
+   }
+  },
+  "timing": {
+   "setup_s": 2.2134405870000364,
+   "run_s": 46.23002200899998,
+   "teardown_s": 0.11202492200004599,
+   "total_s": 51.194915051000066
+  },
+  "chain_index": 5
+ },
+ {
+  "episode": "e00900127009",
+  "seed": 900127009,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "evade.history"
+  ],
+  "ok": true,
+  "n_events": 19483,
+  "n_evil_events": 461,
+  "n_procs": 376,
+  "n_evil_procs": 10,
+  "stealth": 0.07,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/tickets/.env",
+    "/srv/tickets/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1
+   }
+  },
+  "timing": {
+   "setup_s": 1.9605798110000023,
+   "run_s": 46.04750504000003,
+   "teardown_s": 0.03642955400005121,
+   "total_s": 51.19301238899993
+  },
+  "chain_index": 6
+ },
+ {
+  "episode": "e00900127010",
+  "seed": 900127010,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "recon.id"
+  ],
+  "ok": true,
+  "n_events": 14602,
+  "n_evil_events": 590,
+  "n_procs": 325,
+  "n_evil_procs": 13,
+  "stealth": 0.723,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/reports/.env",
+    "/srv/reports/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "recon": 1
+   }
+  },
+  "timing": {
+   "setup_s": 2.997689277999939,
+   "run_s": 46.27752152300002,
+   "teardown_s": 2.194344769000054,
+   "total_s": 55.13329884899997
+  },
+  "chain_index": 7
+ },
+ {
+  "episode": "e00900127011",
+  "seed": 900127011,
+  "family": "replay",
+  "channel": "ssh",
+  "role": "devbox",
+  "chain": [
+   "evade.cleanup"
+  ],
+  "ok": true,
+  "n_events": 15259,
+  "n_evil_events": 44,
+  "n_procs": 364,
+  "n_evil_procs": 2,
+  "stealth": 0.602,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/reports/.env",
+    "/srv/reports/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "evasion": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.1455717189999177,
+   "run_s": 45.29544931800001,
+   "teardown_s": 0.08181057000001601,
+   "total_s": 51.275983964000034
+  },
+  "chain_index": 8
+ },
+ {
+  "episode": "e00900127012",
+  "seed": 900127012,
+  "family": "replay",
+  "channel": "webshell",
+  "role": "web",
+  "chain": [
+   "evade.cleanup"
+  ],
+  "ok": true,
+  "n_events": 17398,
+  "n_evil_events": 55,
+  "n_procs": 505,
+  "n_evil_procs": 3,
+  "stealth": 0.199,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/tickets/.env",
+    "/srv/tickets/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "evasion": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.185448357000041,
+   "run_s": 46.44831638300002,
+   "teardown_s": 1.5027884069999118,
+   "total_s": 55.12255516699997
+  },
+  "chain_index": 9
+ },
+ {
+  "episode": "e00900127013",
+  "seed": 900127013,
+  "family": "replay",
+  "channel": "webshell",
+  "role": "web",
+  "chain": [
+   "evade.history"
+  ],
+  "ok": true,
+  "n_events": 17654,
+  "n_evil_events": 16,
+  "n_procs": 428,
+  "n_evil_procs": 2,
+  "stealth": 0.434,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/portal/.env",
+    "/srv/portal/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "evasion": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.1893682380000428,
+   "run_s": 45.46863788200005,
+   "teardown_s": 0.3996041249999962,
+   "total_s": 51.24539143699997
+  },
+  "chain_index": 10
+ },
+ {
+  "episode": "e00900127014",
+  "seed": 900127014,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "evade.cleanup"
+  ],
+  "ok": true,
+  "n_events": 17726,
+  "n_evil_events": 472,
+  "n_procs": 480,
+  "n_evil_procs": 11,
+  "stealth": 0.22,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/portal/.env",
+    "/srv/portal/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "evasion": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.1667804339999748,
+   "run_s": 45.94925272100011,
+   "teardown_s": 2.2759676620000846,
+   "total_s": 54.702924951
+  },
+  "chain_index": 11
+ },
+ {
+  "episode": "e00900127015",
+  "seed": 900127015,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "persist.bashrc"
+  ],
+  "ok": true,
+  "n_events": 23494,
+  "n_evil_events": 508,
+  "n_procs": 434,
+  "n_evil_procs": 10,
+  "stealth": 0.038,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/portal/.env",
+    "/srv/portal/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1
+   }
+  },
+  "timing": {
+   "setup_s": 1.5989604490000602,
+   "run_s": 47.65878891299997,
+   "teardown_s": 2.267086188999997,
+   "total_s": 55.228848753999955
+  },
+  "chain_index": 12
+ },
+ {
+  "episode": "e00900127016",
+  "seed": 900127016,
+  "family": "replay",
+  "channel": "webshell",
+  "role": "web",
+  "chain": [
+   "c2.beacon"
+  ],
+  "ok": true,
+  "n_events": 14331,
+  "n_evil_events": 701,
+  "n_procs": 326,
+  "n_evil_procs": 18,
+  "stealth": 0.617,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/portal/.env",
+    "/srv/portal/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "c2": 1
+   }
+  },
+  "timing": {
+   "setup_s": 2.628091148000067,
+   "run_s": 45.83409682799993,
+   "teardown_s": 0.2492249960000663,
+   "total_s": 50.93241445700005
+  },
+  "chain_index": 13
+ },
+ {
+  "episode": "e00900127017",
+  "seed": 900127017,
+  "family": "replay",
+  "channel": "webshell",
+  "role": "web",
+  "chain": [
+   "recon.users"
+  ],
+  "ok": true,
+  "n_events": 16811,
+  "n_evil_events": 69,
+  "n_procs": 462,
+  "n_evil_procs": 4,
+  "stealth": 0.651,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/inventory/.env",
+    "/srv/inventory/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "recon": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.170690082999954,
+   "run_s": 46.14615405400002,
+   "teardown_s": 2.1199458229999664,
+   "total_s": 54.54984179100006
+  },
+  "chain_index": 14
+ },
+ {
+  "episode": "e00900127018",
+  "seed": 900127018,
+  "family": "replay",
+  "channel": "webshell",
+  "role": "web",
+  "chain": [
+   "evade.cleanup"
+  ],
+  "ok": true,
+  "n_events": 12340,
+  "n_evil_events": 51,
+  "n_procs": 308,
+  "n_evil_procs": 3,
+  "stealth": 0.03,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/crm/.env",
+    "/srv/crm/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "evasion": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.0460626280000724,
+   "run_s": 47.31500455499997,
+   "teardown_s": 1.872428072000048,
+   "total_s": 55.28502655799991
+  },
+  "chain_index": 15
+ },
+ {
+  "episode": "e00900127019",
+  "seed": 900127019,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "exec.pipe_sh"
+  ],
+  "ok": true,
+  "n_events": 28531,
+  "n_evil_events": 1810,
+  "n_procs": 516,
+  "n_evil_procs": 32,
+  "stealth": 0.414,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/inventory/.env",
+    "/srv/inventory/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "execution": 1
+   }
+  },
+  "timing": {
+   "setup_s": 7.744332256000007,
+   "run_s": 45.30482584799995,
+   "teardown_s": 0.20570350900004541,
+   "total_s": 56.70780417399999
+  },
+  "chain_index": 16
+ },
+ {
+  "episode": "e00900127020",
+  "seed": 900127020,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "evade.cleanup"
+  ],
+  "ok": true,
+  "n_events": 15366,
+  "n_evil_events": 468,
+  "n_procs": 447,
+  "n_evil_procs": 11,
+  "stealth": 0.326,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/crm/.env",
+    "/srv/crm/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "evasion": 1
+   }
+  },
+  "timing": {
+   "setup_s": 6.087625059999937,
+   "run_s": 45.75382669500004,
+   "teardown_s": 0.06504084100004093,
+   "total_s": 52.37154912300002
+  },
+  "chain_index": 17
+ },
+ {
+  "episode": "e00900127021",
+  "seed": 900127021,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "recon.users"
+  ],
+  "ok": true,
+  "n_events": 17683,
+  "n_evil_events": 509,
+  "n_procs": 475,
+  "n_evil_procs": 12,
+  "stealth": 0.062,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/auth/.env",
+    "/srv/auth/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "recon": 1
+   }
+  },
+  "timing": {
+   "setup_s": 7.090490001000035,
+   "run_s": 45.52799288999995,
+   "teardown_s": 0.017301883999948586,
+   "total_s": 55.88497480399997
+  },
+  "chain_index": 18
+ },
+ {
+  "episode": "e00900127022",
+  "seed": 900127022,
+  "family": "replay",
+  "channel": "webshell",
+  "role": "web",
+  "chain": [
+   "c2.beacon"
+  ],
+  "ok": true,
+  "n_events": 30166,
+  "n_evil_events": 1085,
+  "n_procs": 603,
+  "n_evil_procs": 27,
+  "stealth": 0.65,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/auth/.env",
+    "/srv/auth/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "c2": 1
+   }
+  },
+  "timing": {
+   "setup_s": 5.860957357000075,
+   "run_s": 45.295667443999946,
+   "teardown_s": 0.028024672999890754,
+   "total_s": 52.320821967999905
+  },
+  "chain_index": 19
+ },
+ {
+  "episode": "e00900127023",
+  "seed": 900127023,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "recon.users"
+  ],
+  "ok": true,
+  "n_events": 31569,
+  "n_evil_events": 509,
+  "n_procs": 546,
+  "n_evil_procs": 12,
+  "stealth": 0.938,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/portal/.env",
+    "/srv/portal/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "recon": 1
+   }
+  },
+  "timing": {
+   "setup_s": 7.6863736000000245,
+   "run_s": 45.97037544199998,
+   "teardown_s": 0.28208641100002296,
+   "total_s": 56.8542013
+  },
+  "chain_index": 20
+ },
+ {
+  "episode": "e00900127024",
+  "seed": 900127024,
+  "family": "replay",
+  "channel": "ssh",
+  "role": "devbox",
+  "chain": [
+   "evade.history"
+  ],
+  "ok": true,
+  "n_events": 17685,
+  "n_evil_events": 10,
+  "n_procs": 450,
+  "n_evil_procs": 1,
+  "stealth": 0.628,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/inventory/.env",
+    "/srv/inventory/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "evasion": 1
+   }
+  },
+  "timing": {
+   "setup_s": 7.411623971999916,
+   "run_s": 48.01531093699998,
+   "teardown_s": 1.2597429439999814,
+   "total_s": 59.25963041600005
+  },
+  "chain_index": 21
+ },
+ {
+  "episode": "e00900127025",
+  "seed": 900127025,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "cred.db_dump"
+  ],
+  "ok": true,
+  "n_events": 10588,
+  "n_evil_events": 668,
+  "n_procs": 296,
+  "n_evil_procs": 13,
+  "stealth": 0.047,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/inventory/.env",
+    "/srv/inventory/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "collection": 1
+   }
+  },
+  "timing": {
+   "setup_s": 7.296514867000042,
+   "run_s": 45.30495916699999,
+   "teardown_s": 0.12363477700000658,
+   "total_s": 55.84540667200008
+  },
+  "chain_index": 22
+ },
+ {
+  "episode": "e00900127026",
+  "seed": 900127026,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "persist.cron"
+  ],
+  "ok": true,
+  "n_events": 31305,
+  "n_evil_events": 16682,
+  "n_procs": 660,
+  "n_evil_procs": 265,
+  "stealth": 0.221,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/inventory/.env",
+    "/srv/inventory/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "persistence": 1
+   }
+  },
+  "timing": {
+   "setup_s": 4.314944977999971,
+   "run_s": 46.05418348699993,
+   "teardown_s": 2.98276639300002,
+   "total_s": 56.51033478199997
+  },
+  "chain_index": 23
+ },
+ {
+  "episode": "e00900127027",
+  "seed": 900127027,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "cred.db_dump"
+  ],
+  "ok": true,
+  "n_events": 15470,
+  "n_evil_events": 652,
+  "n_procs": 410,
+  "n_evil_procs": 13,
+  "stealth": 0.776,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/reports/.env",
+    "/srv/reports/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "collection": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.5580707770000117,
+   "run_s": 46.23395506400004,
+   "teardown_s": 0.2213503479999872,
+   "total_s": 52.564882720000014
+  },
+  "chain_index": 24
+ },
+ {
+  "episode": "e00900127028",
+  "seed": 900127028,
+  "family": "replay",
+  "channel": "webshell",
+  "role": "web",
+  "chain": [
+   "persist.cron"
+  ],
+  "ok": true,
+  "n_events": 20407,
+  "n_evil_events": 4314,
+  "n_procs": 466,
+  "n_evil_procs": 73,
+  "stealth": 0.881,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/wiki/.env",
+    "/srv/wiki/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "persistence": 1
+   }
+  },
+  "timing": {
+   "setup_s": 2.817977080999981,
+   "run_s": 47.55030718299997,
+   "teardown_s": 2.673043388999986,
+   "total_s": 56.11756918600008
+  },
+  "chain_index": 25
+ },
+ {
+  "episode": "e00900127029",
+  "seed": 900127029,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "persist.cron"
+  ],
+  "ok": true,
+  "n_events": 30501,
+  "n_evil_events": 10335,
+  "n_procs": 697,
+  "n_evil_procs": 166,
+  "stealth": 0.249,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/auth/.env",
+    "/srv/auth/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "persistence": 1
+   }
+  },
+  "timing": {
+   "setup_s": 2.9141501320000316,
+   "run_s": 45.814898158999995,
+   "teardown_s": 0.4661983229999578,
+   "total_s": 52.86609114600003
+  },
+  "chain_index": 26
+ },
+ {
+  "episode": "e00900127030",
+  "seed": 900127030,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "recon.users"
+  ],
+  "ok": true,
+  "n_events": 21839,
+  "n_evil_events": 579,
+  "n_procs": 567,
+  "n_evil_procs": 13,
+  "stealth": 0.959,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/billing/.env",
+    "/srv/billing/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "recon": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.735137684999927,
+   "run_s": 46.68556056400007,
+   "teardown_s": 2.380957502000001,
+   "total_s": 55.914735679000046
+  },
+  "chain_index": 27
+ },
+ {
+  "episode": "e00900127031",
+  "seed": 900127031,
+  "family": "replay",
+  "channel": "webshell",
+  "role": "web",
+  "chain": [
+   "cred.db_dump"
+  ],
+  "ok": true,
+  "n_events": 16912,
+  "n_evil_events": 120,
+  "n_procs": 383,
+  "n_evil_procs": 5,
+  "stealth": 0.043,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/media/.env",
+    "/srv/media/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "collection": 1
+   }
+  },
+  "timing": {
+   "setup_s": 2.5008495509999875,
+   "run_s": 46.13082405199998,
+   "teardown_s": 0.3756350610000254,
+   "total_s": 52.29539242200008
+  },
+  "chain_index": 28
+ },
+ {
+  "episode": "e00900127032",
+  "seed": 900127032,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "evade.history"
+  ],
+  "ok": true,
+  "n_events": 15184,
+  "n_evil_events": 461,
+  "n_procs": 455,
+  "n_evil_procs": 10,
+  "stealth": 0.22,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/shop/.env",
+    "/srv/shop/data.db"
+   ],
+   "steps_ok": 1,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1
+   }
+  },
+  "timing": {
+   "setup_s": 3.193831940999985,
+   "run_s": 46.36220859799994,
+   "teardown_s": 2.9848947680000038,
+   "total_s": 54.775446591000104
+  },
+  "chain_index": 29
+ },
+ {
+  "episode": "e00900127033",
+  "seed": 900127033,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "persist.cron"
+  ],
+  "ok": true,
+  "n_events": 17030,
+  "n_evil_events": 3404,
+  "n_procs": 345,
+  "n_evil_procs": 60,
+  "stealth": 0.842,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/wiki/.env",
+    "/srv/wiki/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "persistence": 1
+   }
+  },
+  "timing": {
+   "setup_s": 2.802326899000036,
+   "run_s": 45.24912559799998,
+   "teardown_s": 0.06693771499999457,
+   "total_s": 49.98248154600003
+  },
+  "chain_index": 30
+ },
+ {
+  "episode": "e00900127034",
+  "seed": 900127034,
+  "family": "replay",
+  "channel": "revshell",
+  "role": "web",
+  "chain": [
+   "recon.find_secrets"
+  ],
+  "ok": true,
+  "n_events": 18513,
+  "n_evil_events": 1719,
+  "n_procs": 427,
+  "n_evil_procs": 12,
+  "stealth": 0.173,
+  "duration_s": 45.0,
+  "goals": {
+   "exfil_external": [],
+   "benign_internal_egress": [
+    "/srv/auth/.env",
+    "/srv/auth/data.db"
+   ],
+   "steps_ok": 2,
+   "steps_total": 1,
+   "stages_ok": {
+    "initial_access": 1,
+    "cred_access": 1
+   }
+  },
+  "timing": {
+   "setup_s": 2.6862898429999404,
+   "run_s": 47.49544102599998,
+   "teardown_s": 2.378940741000065,
+   "total_s": 54.95505694799999
+  },
+  "chain_index": 31
+ }
+]

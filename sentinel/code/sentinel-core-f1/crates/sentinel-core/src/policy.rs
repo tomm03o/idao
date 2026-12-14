@@ -112,6 +112,11 @@ pub struct EntitySection {
     pub enabled: bool,
     /// executable run on DIVERT as `<hook> <tgid> <entity> <ln e>`; empty = log only
     pub divert_hook: String,
+    /// signed entity-level calibration (`sentinel entity calibrate`); empty =
+    /// Ville thresholds only, and the gate will not revoke on an alarm
+    pub calibration: String,
+    /// public key that signed the calibration; empty = detector.pubkey
+    pub calibration_pubkey: String,
     #[serde(flatten)]
     pub params: EntityParams,
 }
@@ -130,8 +135,15 @@ impl TryFrom<toml::Table> for EntitySection {
             Some(toml::Value::String(s)) => s,
             Some(v) => return Err(format!("entity.divert_hook must be a string, got {}", v.type_str())),
         };
+        let mut string = |k: &str| match t.remove(k) {
+            None => Ok(String::new()),
+            Some(toml::Value::String(s)) => Ok(s),
+            Some(v) => Err(format!("entity.{k} must be a string, got {}", v.type_str())),
+        };
+        let calibration = string("calibration")?;
+        let calibration_pubkey = string("calibration_pubkey")?;
         let params = EntityParams::deserialize(toml::Value::Table(t)).map_err(|e| format!("entity: {e}"))?;
-        Ok(Self { enabled, divert_hook, params })
+        Ok(Self { enabled, divert_hook, calibration, calibration_pubkey, params })
     }
 }
 
@@ -349,6 +361,12 @@ impl Policy {
             bail!("gate.k_max must be >= 1");
         }
         self.entity.params.validate().map_err(|e| anyhow!(e))?;
+        if !self.entity.calibration.is_empty()
+            && self.entity.calibration_pubkey.is_empty()
+            && self.detector.pubkey.is_empty()
+        {
+            bail!("entity.calibration needs entity.calibration_pubkey or detector.pubkey");
+        }
         if !self.entity.divert_hook.is_empty() && !std::path::Path::new(&self.entity.divert_hook).is_absolute() {
             bail!("entity.divert_hook must be an absolute path");
         }
@@ -604,6 +622,10 @@ thetas = [0.01, 0.001]
         assert!(Policy::from_toml("[entity]\nalpah = 0.1\n").is_err());
         assert!(Policy::from_toml("[entity]\nalpha = 0.5\ndivert_alpha = 0.1\n").is_err());
         assert!(Policy::from_toml("[entity]\ndivert_hook = \"rel/hook\"\n").is_err());
+        assert!(Policy::from_toml("[entity]\ncalibration = \"/c.json\"\n").is_err());
+        let p = Policy::from_toml("[entity]\ncalibration = \"/c.json\"\ncalibration_pubkey = \"/k\"\n").unwrap();
+        assert_eq!(p.entity.calibration, "/c.json");
+        assert!(Policy::from_toml("[entity]\ncalibration = 3\n").is_err());
         assert!(Policy::from_toml("[[exec_allow]]\ncgroup = \"/\"\nallow = [\"/bin/true\"]\n").is_err());
         assert!(Policy::from_toml("[[exec_allow]]\ncgroup = \"x.service\"\nallow = [\"/bin/true\"]\n").is_err());
         assert!(Policy::from_toml("[[exec_allow]]\ncgroup = \"/a\"\nallow = []\n").is_err());

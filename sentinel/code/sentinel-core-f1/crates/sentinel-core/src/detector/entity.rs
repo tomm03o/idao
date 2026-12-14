@@ -36,12 +36,30 @@
 //! expected number of false alarms per day is ≤ N · α (union bound), so set
 //! `alpha` = tolerated false alarms per day / expected entities per day.
 //!
+//! **Measured limit of the guarantee (experiment X3, real sgym traces).** The
+//! conditional super-uniformity above is what Ville needs, and a real scorer
+//! gives only *marginal* validity: its p-values were super-uniform one by one
+//! (P(p ≤ 1e-3) = 0.16 %), but surprising actions of a benign session come in
+//! clusters, and 0.70 % of benign sessions crossed 1/α = 1e4 instead of
+//! ≤ 0.01 %. So the 1/α threshold alone must not revoke anything. The fix is a
+//! second, entity-level conformal step: record sup_t ln M_t of benign entities
+//! of this host, and set each threshold to the conformal upper quantile of
+//! those sups, never below the Ville threshold ([`EntityCalibration`]). That
+//! needs only exchangeability of whole benign sessions, which is far weaker,
+//! and restored 0.02 % at α = 1e-4 on held-out hosts. A level whose
+//! calibration is missing or too small reports `calibrated = false`, and the
+//! gate does not revoke on it.
+//!
 //! Memory is bounded: when `max_entities` is reached, the entities with the
 //! least evidence are evicted first, so spraying fresh entities cannot push
 //! an entity that is accumulating evidence out of the table.
 
+use crate::keys::{HybridSignature, PublicKey, SecretKey};
+use anyhow::{bail, Context, Result};
+use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -114,10 +132,25 @@ pub struct EntityReport {
     pub actions: u64,
     /// actions with p ≤ max θ so far
     pub rare_actions: u64,
+    /// the threshold of this level comes from a verified entity-level
+    /// calibration (false = Ville threshold only, not valid on its own for
+    /// real scorers: see the module doc)
+    pub calibrated: bool,
+}
+
+/// What is left of an entity when the scorer ends it: the calibration sample.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EntityEnd {
+    pub entity: String,
+    /// sup over the entity's life of ln M_t (0 at start, so ≥ 0)
+    pub sup_log_e: f64,
+    pub actions: u64,
+    pub rare_actions: u64,
 }
 
 #[derive(Debug, Clone)]
 struct EntityState {
+    sup: f64,
     log_m: Vec<f64>,
     actions: u64,
     rare: u64,
@@ -143,6 +176,8 @@ pub struct EntityMonitor {
     theta_of: Vec<f64>,
     log_divert: f64,
     log_alarm: f64,
+    divert_calibrated: bool,
+    alarm_calibrated: bool,
     max_theta: f64,
     entities: HashMap<String, EntityState>,
     clock: u64,
@@ -164,6 +199,8 @@ impl EntityMonitor {
         Self {
             log_divert: (1.0 / p.divert_alpha).ln(),
             log_alarm: (1.0 / p.alpha).ln(),
+            divert_calibrated: false,
+            alarm_calibrated: false,
             steps,
             theta_of,
             max_theta,
@@ -176,6 +213,24 @@ impl EntityMonitor {
 
     pub fn params(&self) -> &EntityParams {
         &self.p
+    }
+
+    /// Install entity-level thresholds. The calibration must have been built
+    /// with exactly these parameters (same grid, same levels).
+    pub fn apply_calibration(&mut self, c: &EntityCalibration) -> Result<()> {
+        if c.params != self.p {
+            bail!("entity calibration was built with different [entity] parameters");
+        }
+        self.log_divert = c.log_divert;
+        self.divert_calibrated = c.divert_calibrated;
+        self.log_alarm = c.log_alarm;
+        self.alarm_calibrated = c.alarm_calibrated;
+        Ok(())
+    }
+
+    /// (ln threshold, calibrated) of the divert and alarm levels.
+    pub fn thresholds(&self) -> ((f64, bool), (f64, bool)) {
+        ((self.log_divert, self.divert_calibrated), (self.log_alarm, self.alarm_calibrated))
     }
 
     pub fn len(&self) -> usize {
@@ -196,8 +251,14 @@ impl EntityMonitor {
     }
 
     /// The scorer says the entity is over (session closed, process exited).
-    pub fn end(&mut self, entity: &str) -> bool {
-        self.entities.remove(entity).is_some()
+    /// Returns its calibration sample.
+    pub fn end(&mut self, entity: &str) -> Option<EntityEnd> {
+        self.entities.remove(entity).map(|s| EntityEnd {
+            entity: entity.to_string(),
+            sup_log_e: s.sup,
+            actions: s.actions,
+            rare_actions: s.rare,
+        })
     }
 
     /// Feed one p-value. Returns the crossings that happened at this step
@@ -210,6 +271,7 @@ impl EntityMonitor {
         }
         let ncomp = self.steps.len();
         let st = self.entities.entry(entity.to_string()).or_insert_with(|| EntityState {
+            sup: 0.0,
             log_m: vec![0.0; ncomp],
             actions: 0,
             rare: 0,
@@ -226,8 +288,11 @@ impl EntityMonitor {
             *lm += if p <= t { *hit } else { *miss };
         }
         let le = log_mean_exp(&st.log_m);
+        st.sup = st.sup.max(le);
         let mut out = Vec::new();
-        if !st.divert_sent && le >= self.log_divert {
+        // strict: the conformal bound is P(sup_new > q) ≤ a; Ville's bound for
+        // ≥ implies it for > as well
+        if !st.divert_sent && le > self.log_divert {
             st.divert_sent = true;
             out.push(EntityReport {
                 entity: entity.to_string(),
@@ -235,9 +300,10 @@ impl EntityMonitor {
                 log_e: le,
                 actions: st.actions,
                 rare_actions: st.rare,
+                calibrated: self.divert_calibrated,
             });
         }
-        if !st.alarm_sent && le >= self.log_alarm {
+        if !st.alarm_sent && le > self.log_alarm {
             st.alarm_sent = true;
             out.push(EntityReport {
                 entity: entity.to_string(),
@@ -245,6 +311,7 @@ impl EntityMonitor {
                 log_e: le,
                 actions: st.actions,
                 rare_actions: st.rare,
+                calibrated: self.alarm_calibrated,
             });
         }
         out
@@ -269,6 +336,130 @@ impl EntityMonitor {
             self.entities.remove(&k);
             self.evicted += 1;
         }
+    }
+}
+
+pub const ENTITY_CAL_DOMAIN: &[u8] = b"sentinel/entity-calibration/v1";
+pub const ENTITY_CAL_VERSION: u32 = 1;
+
+/// Entity-level conformal thresholds, built from the sup ln M of benign
+/// entities recorded on this host during a window the operator attests clean.
+///
+/// For a level with false-alarm target a and n exchangeable benign sups,
+/// k = ⌈(n + 1)(1 − a)⌉ and q = the k-th smallest sup. A new benign entity
+/// then has P(sup > q) ≤ a (marginally over the calibration draw). The
+/// threshold used is max(ln(1/a), q): never below Ville. If k > n the sample
+/// is too small to certify a, and the level stays on the Ville threshold with
+/// `calibrated = false` (the gate then does not revoke on it).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntityCalibration {
+    pub version: u32,
+    pub params: EntityParams,
+    /// number of benign entities in the sample
+    pub n: usize,
+    pub log_divert: f64,
+    pub divert_calibrated: bool,
+    pub log_alarm: f64,
+    pub alarm_calibrated: bool,
+    /// raw conformal quantiles (None = sample too small for that level)
+    pub q_divert: Option<f64>,
+    pub q_alarm: Option<f64>,
+    /// smallest n that certifies the alarm level: ⌈1/alpha⌉ − 1
+    pub n_needed_for_alarm: usize,
+    pub created_unix: u64,
+    /// free text from the operator (host, window)
+    pub note: String,
+}
+
+/// k-th smallest of the sorted sample with k = ⌈(n+1)(1−a)⌉, None if k > n.
+pub fn conformal_upper(sorted: &[f64], a: f64) -> Option<f64> {
+    let n = sorted.len();
+    let k = ((n as f64 + 1.0) * (1.0 - a)).ceil() as usize;
+    if k == 0 {
+        return sorted.first().copied();
+    }
+    if k > n {
+        return None;
+    }
+    Some(sorted[k - 1])
+}
+
+impl EntityCalibration {
+    pub fn from_sups(params: &EntityParams, sups: &[f64], created_unix: u64, note: String) -> Result<Self> {
+        params.validate().map_err(|e| anyhow::anyhow!(e))?;
+        if sups.is_empty() {
+            bail!("no benign entities in the calibration sample");
+        }
+        if let Some(x) = sups.iter().find(|x| !x.is_finite() || **x < 0.0) {
+            bail!("invalid sup ln e {x} in the calibration sample");
+        }
+        let mut v = sups.to_vec();
+        v.sort_by(f64::total_cmp);
+        let ville_d = (1.0 / params.divert_alpha).ln();
+        let ville_a = (1.0 / params.alpha).ln();
+        let q_divert = conformal_upper(&v, params.divert_alpha);
+        let q_alarm = conformal_upper(&v, params.alpha);
+        Ok(Self {
+            version: ENTITY_CAL_VERSION,
+            params: params.clone(),
+            n: v.len(),
+            log_divert: q_divert.map_or(ville_d, |q| q.max(ville_d)),
+            divert_calibrated: q_divert.is_some(),
+            log_alarm: q_alarm.map_or(ville_a, |q| q.max(ville_a)),
+            alarm_calibrated: q_alarm.is_some(),
+            q_divert,
+            q_alarm,
+            n_needed_for_alarm: ((1.0 / params.alpha).ceil() as usize).saturating_sub(1),
+            created_unix,
+            note,
+        })
+    }
+
+    pub fn sign(&self, sk: &SecretKey) -> Result<SignedEntityCalibration> {
+        let payload = serde_json::to_vec(self)?;
+        let signature = sk.sign(ENTITY_CAL_DOMAIN, &payload)?;
+        Ok(SignedEntityCalibration {
+            payload: base64::engine::general_purpose::STANDARD.encode(&payload),
+            signature,
+        })
+    }
+}
+
+/// On-disk form: the exact signed bytes (base64) plus the hybrid signature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignedEntityCalibration {
+    pub payload: String,
+    pub signature: HybridSignature,
+}
+
+impl SignedEntityCalibration {
+    pub fn verify(&self, pk: &PublicKey) -> Result<EntityCalibration> {
+        let payload = base64::engine::general_purpose::STANDARD
+            .decode(&self.payload)
+            .context("entity calibration payload is not base64")?;
+        pk.verify(ENTITY_CAL_DOMAIN, &payload, &self.signature)
+            .context("entity calibration signature verification failed")?;
+        let c: EntityCalibration = serde_json::from_slice(&payload)?;
+        if c.version != ENTITY_CAL_VERSION {
+            bail!("unsupported entity calibration version {}", c.version);
+        }
+        let ville_d = (1.0 / c.params.divert_alpha).ln();
+        let ville_a = (1.0 / c.params.alpha).ln();
+        if !(c.log_divert >= ville_d && c.log_alarm >= ville_a) || !c.log_divert.is_finite() || !c.log_alarm.is_finite() {
+            bail!("entity calibration has thresholds below the Ville thresholds");
+        }
+        Ok(c)
+    }
+
+    pub fn save(&self, path: &Path) -> Result<()> {
+        std::fs::write(path, serde_json::to_string(self)? + "\n").with_context(|| format!("writing {}", path.display()))
+    }
+
+    pub fn load(path: &Path) -> Result<Self> {
+        let s = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        Ok(serde_json::from_str(&s)?)
     }
 }
 
@@ -398,9 +589,85 @@ mod tests {
     #[test]
     fn end_forgets_entity() {
         let mut m = mon(1e-4);
-        m.observe("s", 0.3);
-        assert!(m.end("s"));
+        m.observe("s", 1e-3);
+        m.observe("s", 0.9);
+        let end = m.end("s").unwrap();
+        assert_eq!(end.actions, 2);
+        assert!(end.sup_log_e > 0.0, "sup keeps the peak, not the last value");
         assert!(m.log_e("s").is_none());
+        assert!(m.end("s").is_none());
+    }
+
+    /// The X3 failure mode in miniature: benign sessions whose surprising
+    /// actions come in bursts (marginally valid p, conditionally not). The
+    /// Ville threshold over-alarms; the entity-level calibration restores the
+    /// target on fresh sessions from the same process.
+    #[test]
+    fn calibration_restores_false_alarm_rate_under_bursty_null() {
+        let mut rng = ChaCha20Rng::seed_from_u64(42);
+        let params = EntityParams { alpha: 1e-3, divert_alpha: 1e-2, ..Default::default() };
+        // marginally uniform p (mixture of U(0,1) and bursts that are rare in
+        // aggregate), with a per-session regime: 5 % of sessions are "novel"
+        // and emit bursts of small p — like developer sessions on a devbox
+        let session = |rng: &mut ChaCha20Rng| -> Vec<f64> {
+            let novel = rng.gen::<f64>() < 0.05;
+            (0..200)
+                .map(|_| if novel && rng.gen::<f64>() < 0.08 { rng.gen::<f64>() * 2e-3 } else { rng.gen::<f64>() })
+                .collect()
+        };
+        let sup_of = |ps: &[f64]| -> f64 {
+            let mut m = EntityMonitor::new(params.clone());
+            for &p in ps {
+                m.observe("e", p);
+            }
+            m.end("e").unwrap().sup_log_e
+        };
+        let cal: Vec<f64> = (0..5000).map(|_| sup_of(&session(&mut rng))).collect();
+        let c = EntityCalibration::from_sups(&params, &cal, 0, String::new()).unwrap();
+        assert!(c.divert_calibrated && c.alarm_calibrated);
+        let test: Vec<f64> = (0..20000).map(|_| sup_of(&session(&mut rng))).collect();
+        let ville = test.iter().filter(|s| **s > (1.0 / params.alpha).ln()).count() as f64 / test.len() as f64;
+        let calib = test.iter().filter(|s| **s > c.log_alarm).count() as f64 / test.len() as f64;
+        assert!(ville > 5.0 * params.alpha, "the bursty null should break Ville here ({ville})");
+        // binomial sd at 1e-3 over 2e4 ≈ 2.2e-4; allow the calibration-draw slack
+        assert!(calib <= params.alpha + 1e-3, "calibrated rate {calib}");
+    }
+
+    #[test]
+    fn calibration_too_small_stays_uncalibrated_and_signed_roundtrip() {
+        let params = EntityParams::default(); // alpha 1e-4 needs 9999 sessions
+        let sups: Vec<f64> = (0..500).map(|i| i as f64 / 100.0).collect();
+        let c = EntityCalibration::from_sups(&params, &sups, 1, "t".into()).unwrap();
+        assert!(c.divert_calibrated);
+        assert!(!c.alarm_calibrated);
+        assert_eq!(c.n_needed_for_alarm, 9999);
+        assert_eq!(c.log_alarm, (1e4f64).ln());
+        assert!(c.log_divert >= (100f64).ln());
+        let sk = SecretKey::generate().unwrap();
+        let signed = c.sign(&sk).unwrap();
+        assert_eq!(signed.verify(&sk.public()).unwrap(), c);
+        let other = SecretKey::generate().unwrap();
+        assert!(signed.verify(&other.public()).is_err());
+        let mut m = EntityMonitor::new(params.clone());
+        m.apply_calibration(&c).unwrap();
+        let mut seen = Vec::new();
+        for _ in 0..40 {
+            seen.extend(m.observe("x", 1e-5));
+        }
+        assert_eq!(seen.len(), 2);
+        assert!(seen[0].calibrated && !seen[1].calibrated);
+        let mut wrong = EntityMonitor::new(EntityParams { alpha: 1e-3, ..Default::default() });
+        assert!(wrong.apply_calibration(&c).is_err());
+        assert!(EntityCalibration::from_sups(&params, &[], 0, String::new()).is_err());
+        assert!(EntityCalibration::from_sups(&params, &[f64::NAN], 0, String::new()).is_err());
+    }
+
+    #[test]
+    fn conformal_upper_index() {
+        let v: Vec<f64> = (1..=99).map(|i| i as f64).collect();
+        assert_eq!(conformal_upper(&v, 0.1), Some(90.0)); // k = ceil(100*0.9) = 90
+        assert_eq!(conformal_upper(&v, 0.01), Some(99.0)); // k = 99
+        assert_eq!(conformal_upper(&v, 0.005), None); // k = 100 > 99
     }
 
     #[test]

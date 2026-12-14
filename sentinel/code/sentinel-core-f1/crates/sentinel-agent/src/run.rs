@@ -13,7 +13,7 @@ use crate::sig;
 use anyhow::{bail, Context, Result};
 use libbpf_rs::RingBufferBuilder;
 use crate::telemetry::Telemetry;
-use sentinel_core::detector::entity::EntityMonitor;
+use sentinel_core::detector::entity::{EntityMonitor, SignedEntityCalibration};
 use sentinel_core::detector::tracker::{CgroupTracker, OsUniform};
 use sentinel_core::gate::{Action, FusionGate, GateState, Observation, Severity};
 use sentinel_core::keys::PublicKey;
@@ -198,6 +198,7 @@ impl Agent {
         let ts = now_ns();
         let mut obs = Vec::new();
         let mut errors = Vec::new();
+        let mut ends = Vec::new();
         for inp in inputs {
             match inp {
                 Input::Score { entity, p, tgid } => {
@@ -212,7 +213,10 @@ impl Agent {
                     }
                 }
                 Input::End { entity } => {
-                    l.mon.end(&entity);
+                    if let Some(end) = l.mon.end(&entity) {
+                        // the calibration sample for `sentinel entity calibrate`
+                        ends.push(end);
+                    }
                     l.tgid.remove(&entity);
                 }
                 Input::Bad(m) => errors.push(m),
@@ -227,10 +231,15 @@ impl Agent {
         for m in errors.into_iter().take(10) {
             self.log.write(&json!({"type": "error", "message": m, "source": "score_socket"}));
         }
+        for e in ends {
+            self.log.write(&json!({"type": "entity_end", "entity": e.entity, "sup_log_e": e.sup_log_e,
+                                   "actions": e.actions, "rare_actions": e.rare_actions}));
+        }
         for o in obs {
             if let Observation::Entity { report, tgid, cgroup, .. } = &o {
                 self.log.write(&json!({"type": "entity", "entity": report.entity, "level": format!("{:?}", report.level).to_lowercase(),
                                        "log_e": report.log_e, "actions": report.actions, "rare_actions": report.rare_actions,
+                                       "calibrated": report.calibrated,
                                        "tgid": tgid, "cgroup": cgroup}));
             }
             let acts = self.gate.observe(&o);
@@ -359,8 +368,23 @@ pub fn run(policy: &Policy, policy_path: &Path) -> Result<()> {
         None
     };
     let entity = if policy.entity.enabled {
+        let mut mon = EntityMonitor::new(policy.entity.params.clone());
+        if !policy.entity.calibration.is_empty() {
+            let pk_path = if policy.entity.calibration_pubkey.is_empty() {
+                &policy.detector.pubkey
+            } else {
+                &policy.entity.calibration_pubkey
+            };
+            let pk = PublicKey::load(Path::new(pk_path))?;
+            let cal = SignedEntityCalibration::load(Path::new(&policy.entity.calibration))?.verify(&pk)?;
+            mon.apply_calibration(&cal)?;
+        }
+        let ((ld, dc), (la, ac)) = mon.thresholds();
+        log.write(&json!({"type": "entity_thresholds", "ln_divert": ld, "divert_calibrated": dc,
+                          "ln_alarm": la, "alarm_calibrated": ac,
+                          "revoke_requires_calibration": policy.gate.entity_revoke_requires_calibration}));
         Some(EntityLayer {
-            mon: EntityMonitor::new(policy.entity.params.clone()),
+            mon,
             sock: ScoreSocket::bind(Path::new(SCORE_SOCKET))?,
             tgid: HashMap::new(),
             divert_hook: policy.entity.divert_hook.clone(),

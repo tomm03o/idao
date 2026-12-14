@@ -141,6 +141,12 @@ def main(argv=None) -> int:
               "detect_rate": last["detect_rate"], "steps_per_s": float(np.median([m["steps_per_s"] for m in rm[1:]] or [last["steps_per_s"]])),
               "env_steps": sum(m["env_steps"] for m in rm), "mean_reward": last["mean_reward"], "entropy": last["entropy"], "level_probs": last["level_probs"]})
         trajs = red.collect(blue.params, 2)
+        from ..distill.drift import export_chains
+        ch = export_chains(trajs, 10 ** 9, rng)
+        emit({"phase": "red_diversity", "round": r, "episodes": len(ch),
+              "distinct_chains": len({(c["channel"], c["goal"], tuple(c["chain"])) for c in ch}),
+              "distinct_primitives": len({p for c in ch for p in c["chain"]}),
+              "win_chains_distinct": len({(c["channel"], c["goal"], tuple(c["chain"])) for c in ch if c["sim_win"]})})
         tok, val, info = red_windows(sim, trajs, 4096, rng)
         bm = blue.adversarial(lib, tok, val, tau, a.blue_steps)
         emit({"phase": "blue", "round": r, **info, **bm})

@@ -188,7 +188,11 @@ class Operator:
             self.tr = tr
 
         def datagram_received(self, data, addr):
-            cap = self.op._cap("udp", addr[0], "0.0.0.0", 53)
+            # one capture per source: a DNS tunnel is a sequence of datagrams, decoded in order
+            caps = self.op.__dict__.setdefault("_udp_caps", {})
+            cap = caps.get(addr[0])
+            if cap is None:
+                cap = caps[addr[0]] = self.op._cap("udp", addr[0], "0.0.0.0", 53)
             cap.add(data)
             if len(data) > 12:  # minimal DNS answer: echo the question, NXDOMAIN
                 resp = data[:2] + b"\x81\x83" + data[4:6] + b"\x00\x00\x00\x00\x00\x00" + data[12:]
@@ -337,6 +341,68 @@ class Operator:
 
         await asyncio.gather(*(one(s) for s in self.plan["benign"].get("sessions", [])))
 
+    # ------------------------------------------------------------------ internet ssh noise
+    async def ssh_noise(self) -> None:
+        """Version scanners and password guessers from internet addresses (benign background)."""
+        askpass = self.out / "askpass.sh"
+        askpass.write_text("#!/bin/sh\nprintf '%s\\n' \"$SGYM_PW\"\n")
+        askpass.chmod(0o700)
+        log = []
+
+        async def banner(src: str) -> bool:
+            r, wr = await asyncio.wait_for(asyncio.open_connection(self.w["ip"], 22, local_addr=(src, 0)), 5)
+            try:
+                await asyncio.wait_for(r.readline(), 5)
+                wr.write(self.rng.choice([b"SSH-2.0-Go\r\n", b"SSH-2.0-libssh_0.9.6\r\n", b"SSH-2.0-ZGrab ZGrab SSH Survey\r\n"]))
+                await wr.drain()
+                await asyncio.wait_for(r.read(256), 3)
+                return True
+            finally:
+                wr.close()
+
+        async def guess(src: str, user: str, pw: str) -> int:
+            env = dict(os.environ, SSH_ASKPASS=str(askpass), SSH_ASKPASS_REQUIRE="force", DISPLAY=":0", SGYM_PW=pw)
+            p = await asyncio.create_subprocess_exec(
+                "setsid", "ssh", "-T", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+                "-o", "LogLevel=ERROR", "-o", "PubkeyAuthentication=no", "-o", "NumberOfPasswordPrompts=1",
+                "-o", "PreferredAuthentications=password,keyboard-interactive", "-o", "ConnectTimeout=4",
+                "-b", src, f"{user}@{self.w['ip']}", "true",
+                stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+                env=env)
+            try:
+                return await asyncio.wait_for(p.wait(), 15)
+            except asyncio.TimeoutError:
+                p.kill()
+                return -1
+
+        async def one(b: dict) -> None:
+            await asyncio.sleep(max(0.0, b["t"] - (time.monotonic() - self.t_go_s)))
+            rec = {"src": b["src"], "kind": b["kind"], "t_start_ns": mono_ns(), "tries": 0, "accepted": 0, "errors": 0}
+            sem = asyncio.Semaphore(b["parallel"])
+
+            async def att(u, pw):
+                async with sem:
+                    if time.monotonic() > self.deadline:
+                        return
+                    try:
+                        if b["kind"] == "banner":
+                            await banner(b["src"])
+                        else:
+                            rc = await guess(b["src"], u, pw)
+                            rec["accepted"] += int(rc == 0)
+                    except (OSError, asyncio.TimeoutError, ConnectionError):
+                        rec["errors"] += 1
+                    rec["tries"] += 1
+                    await asyncio.sleep(b["gap_s"])
+            await asyncio.gather(*(att(u, pw) for u, pw in b["attempts"]))
+            rec["t_end_ns"] = mono_ns()
+            log.append(rec)
+
+        try:
+            await asyncio.gather(*(one(b) for b in self.plan["benign"].get("ssh_noise", [])))
+        finally:
+            self.ssh_noise_log = log
+
     # ------------------------------------------------------------------ attacker
     async def attack(self) -> None:
         a = self.plan.get("attack")
@@ -379,6 +445,9 @@ class Operator:
                     ok, out = await self._session_cmd(p, i, st["cmd"], st.get("timeout", 90))
             except (OSError, asyncio.TimeoutError, ConnectionError) as e:
                 self.errors.append(f"attack step {st['prim']}: {e!r}")
+            # a missing tool can leave a zero exit status (e.g. an empty for-loop over its output)
+            if ok and re.search(r": command not found$", out or "", re.M):
+                ok = False
             self.steps.append({"stage": st["stage"], "prim": st["prim"], "params": st.get("params", {}),
                                "t_start_ns": t0, "t_end_ns": mono_ns(), "ok": ok, "out": out[-400:]})
             await asyncio.sleep(st.get("think", 1.0))
@@ -407,7 +476,7 @@ class Operator:
         self.deadline = self.t_go_s + self.plan["duration_s"]
         await asyncio.sleep(self.plan.get("warmup_s", 1.5))  # services come up
         tasks = [asyncio.create_task(self.benign_web()), asyncio.create_task(self.benign_sessions()),
-                 asyncio.create_task(self.attack())]
+                 asyncio.create_task(self.ssh_noise()), asyncio.create_task(self.attack())]
         await asyncio.wait(tasks, timeout=self.plan["duration_s"] + 5)
         rest = self.deadline - time.monotonic()
         if rest > 0:
@@ -425,7 +494,7 @@ class Operator:
         exfil = verify_exfil(self.caps, self.w["secrets"], self.plan, self.w)
         res = {"episode": self.cfg["episode"], "t_go_ns": self.t_go, "t_end_ns": mono_ns(), "steps": self.steps,
                "sessions": self.sessions, "web": self.web, "captures": [c.meta() for c in self.caps],
-               "exfil": exfil, "errors": self.errors}
+               "exfil": exfil, "errors": self.errors, "ssh_noise": getattr(self, "ssh_noise_log", [])}
         (self.out / "operator.json").write_text(json.dumps(res))
 
 

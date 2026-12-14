@@ -51,3 +51,26 @@ Limite: 16 catene, 7 distinte, 9 `persist.bashrc`; il red collassa su poche cate
 ## Prossimi passi
 
 League su lib v2 con 3 seed; bonus di novità; catene con drift alto rientrano come episodi reali; rootfs debootstrap; tier Firecracker su hardware con KVM.
+
+---
+
+## Aggiornamento 14 dicembre 2026 (league v2, real4, drift v2)
+
+Fonte: `code/sgym/docs/RESULTS.md` sezioni 4b-4d, zip `archives/sgym-rl-gyms-v2.zip`.
+
+**League v2** (libreria corretta con attribuzione per albero, PLR temperatura 1,0, bonus di novità, 3 seed). Diversità del red: 419-460 catene distinte per round (prima 9/16 identiche).
+
+| Variante | Round | AUROC | TPR@1% FP | TPR@0,1% FP |
+|---|---|---|---|---|
+| red (missione + novità) | 2 | 0,9956 ± 0,0005 | 91,4% ± 0,3 | 52,7% ± 7,9 |
+| senza red | 2 | 0,9951 ± 0,0007 | 87,6% ± 4,0 | 61,6% ± 8,9 |
+
+**Verdetto: il red agent non batte il controllo senza red** (nessuna differenza significativa con 3 seed). Il simulatore ricombina esecuzioni reali; al round 2 il detector chiude tutte le combinazioni. Il collo di bottiglia è la libreria reale, non l'RL.
+
+**real4**: 256 episodi con falsi positivi realistici (sshd PAM+motd su 199 host, apt periodico su 207, rumore SSH internet su 174, 4.219 tentativi): 6,59 M eventi, 0 persi, 11,1 CPU-s/episodio (con league in parallelo, non confrontabile con 3,2).
+
+**Due bug di verifica exfil corretti**: DNS (mancava `xxd`, datagrammi non riassemblati) e chiavi SSH (ago di due righe PEM). Dopo `sgym.real.reverify`: 17 chiavi verificate, 7 episodi con exfil prima non riconosciuta. Test kernel 4/4, unit 13/13.
+
+**Drift v2** (32 catene rieseguite nel reale, 32/32 ok): con detector che non prende tutto, rilevamento sim 30,5% vs reale 28,1%, errore per catena 0,07, quantile del reale nel sim 0,52. Resta alta la divergenza JS sul campo `comm` (0,34): da indagare prima di fidarsi del sim su detector che pesano `comm`.
+
+**Raccomandazione del thread**: niente altri round RL; servono nuove catene eseguite davvero che entrino nella libreria, più diversità reale (primitive senza nuovi processi, systemd, installazioni di pacchetti, logrotate).

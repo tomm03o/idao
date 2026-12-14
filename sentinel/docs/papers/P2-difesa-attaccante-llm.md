@@ -39,3 +39,22 @@ Falsi allarmi su vite benigne: soglia 0,9%, finestra 1%, CUSUM 1%, e-process 0,1
 ## Esperimenti proposti X1-X6 (Opus red agent in sgym)
 
 Priorità: (1) credenziali legate all'host + allowlist execve, (2) e-process per entità, poi X2/X3, poi X1. Non ancora eseguiti.
+
+---
+
+## Aggiornamento 14 dicembre: X3 (e-process per entità su tracce reali)
+
+Codice e risultati: `defense_research/x3_entity_eprocess.py`, `x3_results.json`, `x3_log.txt`, `x3_*_attacks.csv` (i csv per entità, ~6 MB l'uno, sono nella cartella condivisa e non nel repo). Catene dell'agente red di X1: `defense_research/x1_chains/`.
+
+Setup A_mixed: 300 episodi di test, 49.580 entità (45.902 benigne, 3.678 evil), 230 episodi d'attacco.
+
+| Metrica | Valore |
+|---|---|
+| Entità benigne in allarme | 0,80% |
+| Episodi d'attacco con allarme | 97,4% |
+| Allarme prima dell'obiettivo (episodi con goal, n=122) | 77,0% |
+| Exfil verificate in allarme | 100% |
+| Host con almeno un allarme benigno | 65% |
+| Benigni deviati per radice | sshd 282, cron 146, python3 24, nginx 2 |
+
+Per famiglia, l'allarme prima dell'obiettivo è 0% per backdoor, fileless e lateral, 87% per ransomware. Caveat: il 65% degli host ha almeno un falso allarme; gruppi di calibrazione piccoli non permettono p <= 1e-4 (servono >= 1e4 azioni); la scena benigna è generata. Variante con Mondrian per ruolo in `x3_*_mondrian_role_*`.

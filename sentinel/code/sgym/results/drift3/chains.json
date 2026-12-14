@@ -1,0 +1,341 @@
+[
+ {
+  "channel": "revshell",
+  "goal": 1,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 3,
+  "chain": [
+   "cred.db_dump"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "cred.db_dump",
+   "exfil.devtcp",
+   "exfil.curl"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "webshell",
+  "goal": 0,
+  "chain": [
+   "recon.id",
+   "cred.db_dump",
+   "exfil.curl"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "cred.db_dump",
+   "exfil.devtcp"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "recon.procs",
+   "persist.ssh_key",
+   "cred.db_dump",
+   "persist.ssh_key",
+   "exfil.devtcp"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "revshell",
+  "goal": 3,
+  "chain": [
+   "evade.logs"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 2,
+  "chain": [
+   "persist.ssh_key"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "cred.db_dump",
+   "exfil.nc",
+   "exfil.nc",
+   "exfil.devtcp",
+   "exfil.devtcp"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "cred.db_dump",
+   "exfil.curl",
+   "cred.db_dump",
+   "exfil.curl"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "persist.ssh_key",
+   "cred.db_dump",
+   "exfil.curl"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 3,
+  "chain": [
+   "cred.db_dump",
+   "exfil.devtcp",
+   "exfil.dns",
+   "exfil.devtcp",
+   "exfil.curl",
+   "recon.users",
+   "exfil.python"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 3,
+  "chain": [
+   "impact.ransom",
+   "evade.logs",
+   "cred.db_dump"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 1,
+  "chain": [
+   "persist.systemd",
+   "impact.ransom"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "webshell",
+  "goal": 1,
+  "chain": [
+   "recon.users",
+   "recon.procs",
+   "evade.cleanup"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "cred.db_dump",
+   "cred.db_dump",
+   "persist.ssh_key",
+   "collect.archive"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 1,
+  "chain": [
+   "evade.history"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "revshell",
+  "goal": 2,
+  "chain": [
+   "cred.db_dump"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 1,
+  "chain": [
+   "persist.ssh_key",
+   "persist.bashrc",
+   "recon.procs",
+   "persist.bashrc",
+   "recon.users",
+   "recon.users",
+   "cred.db_dump"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "persist.ssh_key"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "cred.db_dump",
+   "exfil.devtcp",
+   "recon.users",
+   "recon.procs",
+   "persist.ssh_key",
+   "exfil.devtcp"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "persist.bashrc",
+   "cred.db_dump",
+   "exfil.curl"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 2,
+  "chain": [
+   "persist.ssh_key"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "webshell",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "revshell",
+  "goal": 1,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": true,
+  "sim_win": false
+ },
+ {
+  "channel": "webshell",
+  "goal": 2,
+  "chain": [
+   "persist.bashrc"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "cred.db_dump",
+   "exfil.nc"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "webshell",
+  "goal": 0,
+  "chain": [
+   "recon.procs",
+   "persist.ssh_key",
+   "cred.db_dump",
+   "exfil.devtcp"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ },
+ {
+  "channel": "ssh",
+  "goal": 0,
+  "chain": [
+   "cred.db_dump",
+   "exfil.curl",
+   "exfil.curl"
+  ],
+  "sim_detected": false,
+  "sim_win": true
+ }
+]

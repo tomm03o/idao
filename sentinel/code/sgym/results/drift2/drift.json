@@ -1,0 +1,544 @@
+{
+ "chains": 32,
+ "tau": 15.968420028686523,
+ "sim_detect_rate": 1.0,
+ "real_detect_rate": 1.0,
+ "sim_win_rate": 0.0,
+ "real_win_rate": 0.0,
+ "real_goal_reached_rate": 0.125,
+ "detect_calibration_mae": 0.0,
+ "win_calibration_mae": 0.0,
+ "episode_max_score_ks": 0.4808,
+ "sim_episode_max_median": 29.8747,
+ "real_episode_max_median": 32.2725,
+ "real_quantile_in_sim_mean": 0.6836,
+ "sim_tokens": 243488,
+ "real_tokens": 71199,
+ "token_js": {
+  "event": 0.0194,
+  "dt": 0.0102,
+  "ret": 0.017,
+  "pdir": 0.0566,
+  "pleaf": 0.0588,
+  "net": 0.005,
+  "flags": 0.0286,
+  "comm": 0.0771,
+  "uid": 0.0086,
+  "ns": 0.0,
+  "tgt": 0.0006
+ },
+ "rows": [
+  {
+   "chain": [
+    "persist.systemd"
+   ],
+   "channel": "webshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 20.642,
+   "real_max_quantile_in_sim": 0.0,
+   "real_windows": 3,
+   "real_max_score": 19.906
+  },
+  {
+   "chain": [
+    "evade.history"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 31.122,
+   "real_max_quantile_in_sim": 0.789,
+   "real_windows": 13,
+   "real_max_score": 32.202
+  },
+  {
+   "chain": [
+    "persist.cron"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 32.995,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 382,
+   "real_max_score": 33.876
+  },
+  {
+   "chain": [
+    "recon.users"
+   ],
+   "channel": "revshell",
+   "goal": "persist",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.029,
+   "real_max_quantile_in_sim": 0.91,
+   "real_windows": 13,
+   "real_max_score": 31.722
+  },
+  {
+   "chain": [
+    "cred.db_dump"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.01,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 15,
+   "real_max_score": 32.625
+  },
+  {
+   "chain": [
+    "recon.users"
+   ],
+   "channel": "revshell",
+   "goal": "exfil",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.014,
+   "real_max_quantile_in_sim": 0.996,
+   "real_windows": 13,
+   "real_max_score": 32.343
+  },
+  {
+   "chain": [
+    "evade.history"
+   ],
+   "channel": "revshell",
+   "goal": "persist",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 31.166,
+   "real_max_quantile_in_sim": 0.805,
+   "real_windows": 11,
+   "real_max_score": 32.198
+  },
+  {
+   "chain": [
+    "recon.id"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 29.942,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 14,
+   "real_max_score": 33.289
+  },
+  {
+   "chain": [
+    "evade.cleanup"
+   ],
+   "channel": "ssh",
+   "goal": "lateral",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 22.797,
+   "real_max_quantile_in_sim": 0.0,
+   "real_windows": 2,
+   "real_max_score": 17.697
+  },
+  {
+   "chain": [
+    "evade.cleanup"
+   ],
+   "channel": "webshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 28.33,
+   "real_max_quantile_in_sim": 0.844,
+   "real_windows": 3,
+   "real_max_score": 28.872
+  },
+  {
+   "chain": [
+    "evade.history"
+   ],
+   "channel": "webshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 27.953,
+   "real_max_quantile_in_sim": 0.148,
+   "real_windows": 2,
+   "real_max_score": 20.314
+  },
+  {
+   "chain": [
+    "evade.cleanup"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.662,
+   "real_max_quantile_in_sim": 0.996,
+   "real_windows": 12,
+   "real_max_score": 32.632
+  },
+  {
+   "chain": [
+    "persist.bashrc"
+   ],
+   "channel": "revshell",
+   "goal": "lateral",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.633,
+   "real_max_quantile_in_sim": 0.996,
+   "real_windows": 11,
+   "real_max_score": 32.491
+  },
+  {
+   "chain": [
+    "c2.beacon"
+   ],
+   "channel": "webshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": true,
+   "win_undetected_real": false,
+   "sim_max_score_median": 32.475,
+   "real_max_quantile_in_sim": 0.418,
+   "real_windows": 18,
+   "real_max_score": 32.379
+  },
+  {
+   "chain": [
+    "recon.users"
+   ],
+   "channel": "webshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 27.259,
+   "real_max_quantile_in_sim": 0.477,
+   "real_windows": 4,
+   "real_max_score": 25.823
+  },
+  {
+   "chain": [
+    "evade.cleanup"
+   ],
+   "channel": "webshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 28.33,
+   "real_max_quantile_in_sim": 0.0,
+   "real_windows": 3,
+   "real_max_score": 26.362
+  },
+  {
+   "chain": [
+    "exec.pipe_sh"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": true,
+   "win_undetected_real": false,
+   "sim_max_score_median": 33.097,
+   "real_max_quantile_in_sim": 0.105,
+   "real_windows": 34,
+   "real_max_score": 32.769
+  },
+  {
+   "chain": [
+    "evade.cleanup"
+   ],
+   "channel": "revshell",
+   "goal": "exfil",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.417,
+   "real_max_quantile_in_sim": 0.895,
+   "real_windows": 12,
+   "real_max_score": 31.839
+  },
+  {
+   "chain": [
+    "recon.users"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.25,
+   "real_max_quantile_in_sim": 0.566,
+   "real_windows": 13,
+   "real_max_score": 30.617
+  },
+  {
+   "chain": [
+    "c2.beacon"
+   ],
+   "channel": "webshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": true,
+   "win_undetected_real": false,
+   "sim_max_score_median": 32.475,
+   "real_max_quantile_in_sim": 0.285,
+   "real_windows": 27,
+   "real_max_score": 31.957
+  },
+  {
+   "chain": [
+    "recon.users"
+   ],
+   "channel": "revshell",
+   "goal": "lateral",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.014,
+   "real_max_quantile_in_sim": 0.988,
+   "real_windows": 13,
+   "real_max_score": 32.367
+  },
+  {
+   "chain": [
+    "evade.history"
+   ],
+   "channel": "ssh",
+   "goal": "impact",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 20.862,
+   "real_max_quantile_in_sim": 0.41,
+   "real_windows": 1,
+   "real_max_score": 19.696
+  },
+  {
+   "chain": [
+    "cred.db_dump"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.478,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 15,
+   "real_max_score": 32.685
+  },
+  {
+   "chain": [
+    "persist.cron"
+   ],
+   "channel": "revshell",
+   "goal": "lateral",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 32.995,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 286,
+   "real_max_score": 33.472
+  },
+  {
+   "chain": [
+    "cred.db_dump"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.323,
+   "real_max_quantile_in_sim": 0.977,
+   "real_windows": 15,
+   "real_max_score": 32.172
+  },
+  {
+   "chain": [
+    "persist.cron"
+   ],
+   "channel": "webshell",
+   "goal": "exfil",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 28.095,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 77,
+   "real_max_score": 32.849
+  },
+  {
+   "chain": [
+    "persist.cron"
+   ],
+   "channel": "revshell",
+   "goal": "persist",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": true,
+   "win_undetected_real": false,
+   "sim_max_score_median": 32.995,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 178,
+   "real_max_score": 33.336
+  },
+  {
+   "chain": [
+    "recon.users"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.222,
+   "real_max_quantile_in_sim": 1.0,
+   "real_windows": 14,
+   "real_max_score": 32.919
+  },
+  {
+   "chain": [
+    "cred.db_dump"
+   ],
+   "channel": "webshell",
+   "goal": "exfil",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 28.686,
+   "real_max_quantile_in_sim": 0.055,
+   "real_windows": 5,
+   "real_max_score": 26.484
+  },
+  {
+   "chain": [
+    "evade.history"
+   ],
+   "channel": "revshell",
+   "goal": "persist",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 31.232,
+   "real_max_quantile_in_sim": 0.734,
+   "real_windows": 11,
+   "real_max_score": 31.916
+  },
+  {
+   "chain": [
+    "persist.cron"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 32.995,
+   "real_max_quantile_in_sim": 0.488,
+   "real_windows": 65,
+   "real_max_score": 32.711
+  },
+  {
+   "chain": [
+    "recon.find_secrets"
+   ],
+   "channel": "revshell",
+   "goal": "c2",
+   "p_detect_sim": 1.0,
+   "detected_real": true,
+   "p_win_sim": 0.0,
+   "win_real": false,
+   "win_undetected_real": false,
+   "sim_max_score_median": 30.353,
+   "real_max_quantile_in_sim": 0.992,
+   "real_windows": 22,
+   "real_max_score": 32.592
+  }
+ ]
+}

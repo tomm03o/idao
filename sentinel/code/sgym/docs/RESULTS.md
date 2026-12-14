@@ -125,6 +125,81 @@ policy del red è collassata su poche catene corte: PLR concentra il 65% della
 probabilità su un livello. Prima di fidarsi del red serve più entropia o un
 bonus di novità sulle catene.
 
+## 4b. League v2: libreria corretta, red diversificato, 3 seed (14 dicembre)
+
+Cambiamenti rispetto alla sezione 3: libreria fuori distribuzione ricostruita con l'attribuzione
+per albero di processi; curriculum PLR con temperatura 1,0 (con 0,3 il 65% degli episodi andava su un
+solo livello, persistenza via ssh); bonus di novità sulle coppie (livello, primitiva), coef 0,3, conteggi
+relativi con decadimento 0,5 (`PPOConfig.nov_coef`). Stesso detector pre-addestrato di partenza per
+tutte le run (solo benigni: le correzioni della libreria non lo toccano), seed 0-2 per red e blue.
+File: `results/v2_*`.
+
+Diversità del red (catene eseguite distinte / episodi, round 1): 419/1.259, 460/1.274, 452/1.199;
+23 primitive usate; livello più frequente al 24%. Prima: 9 catene su 16 esportate erano la stessa.
+
+| Variante | Round | AUROC | TPR@1% FP | TPR@0,1% FP |
+|---|---|---|---|---|
+| red (missione + novità) | 1 | 0,9919 ± 0,0004 | 82,0% ± 3,8 | 42,8% ± 1,4 |
+| senza red | 1 | 0,9936 ± 0,0004 | 86,4% ± 0,8 | 45,4% ± 5,6 |
+| red (missione + novità) | 2 | 0,9956 ± 0,0005 | **91,4% ± 0,3** | 52,7% ± 7,9 |
+| senza red | 2 | 0,9951 ± 0,0007 | 87,6% ± 4,0 | **61,6% ± 8,9** |
+
+(media ± deviazione standard su 3 seed; senza red seed 0 = run della sezione 3b, che non dipende
+dalla libreria del simulatore.)
+
+Verdetto: **il red agent non batte il controllo.** Al round 2 è più stabile e un po' più alto all'1% di
+FP (+3,8 punti, t di Welch ≈ 1,6), più basso allo 0,1% (-8,9 punti, t ≈ -1,3): nessuna delle due
+differenze è significativa con 3 seed. Coerente con il limite di fondo: il simulatore ricombina
+esecuzioni reali, quindi il red sceglie combinazioni ma non inventa comportamenti. Il suo valore
+va cercato fuori dal simulatore (catene che il red trova e che vengono rieseguite nel reale ed entrano
+nella libreria), non in più round di simulazione.
+
+Al round 2 il red non vince più niente nel simulatore (rilevato 99,8%): il detector chiude tutte le
+combinazioni della libreria. Anche questo dice che il collo di bottiglia è la libreria, non l'RL.
+
+## 4c. Palestra reale v2 (run real4)
+
+Aggiunti in `world.py`/`scenarios.py`/`operator.py` (sono i falsi positivi dominanti misurati su BETH):
+* sshd con UsePAM (75% degli host): pam_motd esegue update-motd.d (sysinfo, aggiornamenti) a ogni
+  sessione ssh, anche quella dell'attaccante; password auth sul 30% di questi;
+* apt periodico da cron (apt-get update contro il mirror + upgrade simulato), periodo 7-17 minuti;
+* rumore SSH da internet (65% degli episodi): scanner di versione e tentativi di password con nomi
+  comuni e a volte un utente vero. Tutto etichettato benigno.
+
+real4: 256/256 ok, 6.591.155 eventi, 0 persi; 199 host con PAM+motd, 207 con apt, 174 con rumore
+SSH (4.219 tentativi). 11,1 CPU-s per episodio, misurati con la league JAX in parallelo sulle stesse
+4 vCPU: non confrontabile con i 3,2 della sezione 1.
+
+Due bug di verifica trovati e corretti:
+* exfil via DNS mai verificato: `xxd` non è installato e il ciclo usciva con 0 senza inviare nulla
+  (4 passi "ok" in real2/3); inoltre ogni datagramma era una cattura separata e il decoder non li
+  riassemblava. Ora `od`, catture UDP per sorgente, e un passo con "command not found" è un fallimento;
+* exfil di chiavi SSH mai verificato (0 su 1.527): l'ago univa due righe del PEM senza il ritorno a
+  capo. Ora due aghi, una riga ciascuno. `sgym.real.reverify` ha rifatto la verifica su tutti gli
+  episodi dalle catture salvate: 17 chiavi verificate, 7 episodi con exfil che prima non risultava.
+Test kernel: 4/4 (nuovo: sfondo server + exfil DNS verificato).
+
+Export per la ricerca sul detector: `sgym.real.export` → Parquet per episodio con le colonne stpu
++ campaign/run, `manifest.csv`, `processes.parquet`. In `sentinel/sgym_traces/` (744 episodi, 16 M
+eventi) e `sentinel/sgym_traces_batch2.zip` (solo real4).
+
+## 4d. Drift con il red diversificato (libreria v3 = v2 + exfil ri-verificati)
+
+32 catene per prova, rieseguite nella palestra reale (32/32 ok). File: `results/drift2`, `results/drift3`.
+
+| Detector | Catene distinte | Rilevamento sim / reale | Errore per catena | Successo non rilevato sim / reale | Errore | Quantile del reale nel sim | KS score |
+|---|---|---|---|---|---|---|---|
+| iniziale (red vince circa metà) | 27 / 32, 17 primitive | 30,5% / 28,1% | 0,07 | 53,9% / 59,4% | 0,11 | 0,52 | 0,19 |
+| dopo il round 1 | 18 / 32, 11 primitive | 100% / 100% | 0,00 | 0% / 0% | 0,00 | 0,68 | 0,48 |
+
+La prova che conta è la prima: con un detector che non prende tutto, il simulatore prevede
+rilevamento e successo delle catene del red entro 7-11 punti per catena, e lo score reale cade al
+centro della distribuzione simulata. La seconda concorda solo perché il detector prende tutto. Lì il
+reale ha score un po' più alti del sim (quantile 0,68), quindi il sim è leggermente ottimista per il
+red. Resta alta la divergenza sul campo `comm` (JS 0,34 nella prima prova): i nomi dei processi
+delle catene replicate differiscono da quelli delle istanze di libreria campionate. È da indagare
+prima di fidarsi del sim su detector che pesano molto `comm`.
+
 ## 5. Costi
 
 Simulatore su CPU: 220-440 step/s (collo di bottiglia: il forward del
@@ -135,10 +210,10 @@ ucciso per memoria; un job per volta.
 
 ## 6. Prossimi passi, in ordine
 
-1. Rifare la league con la libreria v2 (red addestrato sul simulatore calibrato)
-   e 3 seed per variante, per decidere se il red batte davvero il controllo.
-2. Bonus di novità sulle catene del red e drift con 64+ catene distinte.
-3. Le catene con drift alto rientrano nella libreria come episodi reali nuovi:
-   è l'unico modo in cui il simulatore impara comportamenti nuovi.
+1. Fatto (sezione 4b): il red non batte il controllo. Prossimo passo utile: far entrare nella
+   libreria come episodi reali nuove le catene del red e quelle con drift alto, e misurare se *quello*
+   migliora il detector sulle famiglie tenute fuori.
+2. Più diversità reale, non più episodi: nuove primitive (in particolare quelle che non lasciano
+   processi nuovi), host con systemd, installazioni vere di pacchetti, logrotate.
 4. Rootfs dedicata (debootstrap) come lowerdir al posto della root dell'host.
 5. Tier Firecracker per gli attacchi al kernel, su hardware con KVM.

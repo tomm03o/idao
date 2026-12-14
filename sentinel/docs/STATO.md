@@ -1,14 +1,14 @@
 # Stato del progetto Sentinel
 
-Data: 13 dicembre 2026. Fonti: repo/zip/tracce in `/mnt/project-files/sentinel/`, note di progetto, artifact. Dove un numero viene da un artifact o da un altro thread e non l'ho rimisurato qui, è marcato **[da artifact]**.
+Data: 13 dicembre 2026, aggiornato 14 dicembre 2026 (ore 10, Roma). Fonti: repo/zip/tracce in `/mnt/project-files/sentinel/`, note di progetto, artifact. Dove un numero viene da un artifact o da un altro thread e non l'ho rimisurato qui, è marcato **[da artifact]**.
 
 ## 1. Cosa esiste
 
 | Area | Stato | Prova |
 |---|---|---|
 | Core F0 (eBPF LSM + Rust) | Consegnato 12-13 dic | 48/48 test unit, 40/40 e2e su kernel 7.0 (QEMU TCG), 17/17 pipeline statistica, G2 Monte Carlo PASS, 77/77 telemetria, clippy 0 warning |
-| Palestra RL reale (sgym) | Funzionante | 472/472 episodi ok nei run iniziali; fino a 2.248 ep/h su 4 vCPU; 0 eventi persi |
-| Tracce reali esportate | 744 episodi, 16,07 M eventi, 384.227 processi, 577 attacchi (10 famiglie) + 167 benigni | `sgym_traces/README.md`, `manifest.csv` |
+| Palestra RL reale (sgym v2) | Funzionante | 728/728 episodi (472 + real4 256), fino a 2.248 ep/h su 4 vCPU, 0 eventi persi; test kernel 4/4, unit 13/13 |
+| Tracce reali esportate | 744 episodi (+ lotto real4 in `sgym_traces_batch2.zip`, 63 MB, benigni con falsi positivi realistici), 16,07 M eventi, 384.227 processi, 577 attacchi (10 famiglie) + 167 benigni | `sgym_traces/README.md`, `manifest.csv` |
 | Simulatore JAX + league red/blue | Funzionante, 1 seed | `sgym/docs/RESULTS.md` |
 | Pipeline ML TPU (stpu) | Test locale Stage A ok (ppl 1,41 vs trigram 1,88); kernel Kaggle senza TPU (4 CPU) | note di progetto; codice sul PC dell'utente |
 | Ricerca difesa vs attaccante LLM | E1, E2, E2b fatti | `defense_research/` |
@@ -42,6 +42,14 @@ Non esistono ancora: neural MoE completo, Dual-VM/IVSHMEM, seL4, prove Lean/Aene
 - E2b: il padding di mimetismo perfetto lo sconfigge a m* ≈ 1/θ ≈ n_cal azioni per azione maligna. L'e-process è un costo per l'attaccante, non un muro.
 - Priorità proposte: credenziali legate all'host + allowlist execve, poi e-process per entità, poi X2/X3, poi X1 (agente Opus red in sgym).
 
+**Aggiornamenti 14 dicembre**
+- League v2 (3 seed, libreria corretta): red 91,4% ± 0,3 vs senza red 87,6% ± 4,0 TPR@1%FP al round 2: **nessuna differenza significativa**. Il collo di bottiglia è la libreria reale, non l'RL. Drift sim→reale su 32 catene: rilevamento 30,5% vs 28,1%, errore 0,07. (P3)
+- Bug exfil corretti (DNS, chiavi SSH), episodi ri-verificati; real4 aggiunto con sshd PAM+motd, apt, brute force SSH. (P3)
+- Probe lineare sugli stati congelati: 0,99 dentro il gym ma 0,54-0,68 da BETH a gym; v2 si trasferisce peggio di v1. Transfer THEIA 0,60 → 0,854 con modello micro addestrato sulla palestra. (P6)
+- X3 e-process per entità su 300 episodi: 97,4% attacchi in allarme, 0,80% entità benigne in allarme, 77% prima dell'obiettivo; ma 65% degli host ha almeno un falso allarme. (P2)
+- Forgia dati v3: run overnight (4 worker, 8 h, target 200M eventi, tetto 12 GB) lanciato il 14 dic ore ~03 su WSL del PC (`~/sentinel_forge_v3_data_fixed`); dati del run precedente (3,0M eventi) hanno il bug del parser, non mescolare. Conversione in finestre v4 da fare con `~/forge_venv` (≈700 MB RAM ogni 50.000 finestre). Esito non ancora riportato.
+- Core F1 aggiornato (zip del 13 dic 20:47). Dettagli nel suo README.
+
 ## 3. Limiti noti (non nascosti)
 
 1. Compromissione del kernel disattiva tutto (serve Dual-VM / measured boot).
@@ -56,8 +64,8 @@ Non esistono ancora: neural MoE completo, Dual-VM/IVSHMEM, seL4, prove Lean/Aene
 
 ## 4. Prossimi passi (ordine consigliato)
 
-1. Rifare la league su libreria v2, 3 seed per variante.
-2. Bonus di novità per il red; drift con 64+ catene distinte.
+1. Fatto (14 dic): league v2 a 3 seed, red non batte il controllo. Prossimo: nuove catene reali nella libreria, più diversità reale (systemd, package install, logrotate).
+2. Stage A su dati misti con tokenizer condiviso (training vero, da pianificare con costi Kaggle).
 3. Attivare TPU/2×T4 su Kaggle per Stage A sulla pipeline completa.
 4. D1: contare le sessioni d'attacco indipendenti in BETH + tasso di dedup prima di scaricare altro (QUT-DV25, DARPA TC E5).
 5. Esperimenti difesa X1-X6.
@@ -70,4 +78,5 @@ Altri thread stanno ancora producendo codice, modelli ed esperimenti. Questo doc
 
 ### Registro
 - 2026-12-13: prima stesura (README, STATO, paper P1-P5).
+- 2026-12-14: aggiornamento da tutti i thread (league v2, real4, probe P6, X3, forgia v3); PR aggiornata.
 - 2026-12-13: docs e codice importati in tomm03o/idao/sentinel/ (PR); aggiunto core F1 e DOVE_E_TUTTO.md.
