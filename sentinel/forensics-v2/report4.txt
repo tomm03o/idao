@@ -1,0 +1,35 @@
+== P1. can the representation tell WHICH HOST a (benign) window comes from? (4 test hosts, accuracy, group-CV by process; chance = majority)
+majority baseline: 0.372
+  bag_event+comm     acc=0.388
+  v1_blk0_mean       acc=0.626
+  v1_blk3_mean       acc=0.656
+  v1_blk7_mean       acc=0.674
+  v1_blk7_last       acc=0.612
+  v2_blk0_mean       acc=0.500
+  v2_blk3_mean       acc=0.489
+  v2_blk7_mean       acc=0.477
+  v2_blk7_last       acc=0.485
+
+== P2 [217]. evil-vs-benign window AUROC by linear probe (group-CV by process): 707 evil / 165 benign windows
+  length-only (valid events)   AUROC=0.367
+  bag_event+comm     AUROC=0.188
+  v1_blk0_mean       AUROC=0.675
+  v1_blk3_mean       AUROC=0.980
+  v1_blk7_mean       AUROC=0.820
+  v1_blk7_last       AUROC=0.930
+  v2_blk0_mean       AUROC=0.959
+  v2_blk3_mean       AUROC=0.920
+  v2_blk7_mean       AUROC=0.936
+  v2_blk7_last       AUROC=0.955
+
+== P2 [105]. evil-vs-benign window AUROC by linear probe (group-CV by process): 40 evil / 1936 benign windows
+  length-only (valid events)   AUROC=0.654
+  bag_event+comm     AUROC=0.738
+  v1_blk0_mean       AUROC=0.979
+  v1_blk3_mean       AUROC=0.988
+  v1_blk7_mean       AUROC=0.989
+  v1_blk7_last       AUROC=0.989
+  v2_blk0_mean       AUROC=0.980
+  v2_blk3_mean       AUROC=0.986
+  v2_blk7_mean       AUROC=0.988
+  v2_blk7_last       AUROC=0.961

@@ -47,7 +47,7 @@ Non esistono ancora: neural MoE completo, Dual-VM/IVSHMEM, seL4, prove Lean/Aene
 - Bug exfil corretti (DNS, chiavi SSH), episodi ri-verificati; real4 aggiunto con sshd PAM+motd, apt, brute force SSH. (P3)
 - Probe lineare sugli stati congelati: 0,99 dentro il gym ma 0,54-0,68 da BETH a gym; v2 si trasferisce peggio di v1. Transfer THEIA 0,60 → 0,854 con modello micro addestrato sulla palestra. (P6)
 - X3 e-process per entità su 300 episodi: 97,4% attacchi in allarme, 0,80% entità benigne in allarme, 77% prima dell'obiettivo; ma 65% degli host ha almeno un falso allarme. (P2)
-- Forgia dati v3: run overnight (4 worker, 8 h, target 200M eventi, tetto 12 GB) lanciato il 14 dic ore ~03 su WSL del PC (`~/sentinel_forge_v3_data_fixed`); dati del run precedente (3,0M eventi) hanno il bug del parser, non mescolare. Conversione in finestre v4 da fare con `~/forge_venv` (≈700 MB RAM ogni 50.000 finestre). Esito non ancora riportato.
+- Forgia dati v3: il run overnight (4 worker, target 200M) è stato **terminato da un SIGTERM esterno dopo 4,5 minuti**: 81 shard, 3,32 M eventi (39.105 evil), ~10.800 ev/s, 1,7% del target, nessun run attivo. Dati in WSL `~/sentinel_forge_v3_data_fixed`; il run precedente (`~/sentinel_forge_v3_data`, 3,0 M eventi) ha il bug del parser, non mescolare. Audit: 4 difetti corretti nella copia (parser, mkdtemp, resume, probe root). Dettagli: `forge-v3-status.md`. Da rilanciare se si vuole il volume.
 - Core F1 aggiornato (zip del 13 dic 20:47). Dettagli nel suo README.
 
 ## 3. Limiti noti (non nascosti)

@@ -1,6 +1,6 @@
 # P6. Verifica del modello v2 e testa supervisionata sugli stati congelati
 
-Fonti: thread "Verificare il modello v2 di Gemini" e "Rendere il modello efficace contro gli attacchi"; report grezzi in `../forensics/` (`forensic_report_probe_loho.txt`, `forensic_report_gym_probe.txt`, `forensic_report_raw.txt`). Codice e checkpoint sul PC (`sentinel-stage-a-lab`, `vel-specie`), non nel repo. Un solo run per configurazione; intervalli di confidenza bootstrap sui processi, ottimistici (processi della stessa campagna non indipendenti).
+Fonti: thread "Verificare il modello v2 di Gemini" e "Rendere il modello efficace contro gli attacchi"; report grezzi in `../../forensics-v2/` (`forensic_report_probe_loho.txt`, `forensic_report_gym_probe.txt`, `forensic_report_raw.txt`). Codice e checkpoint sul PC (`sentinel-stage-a-lab`, `vel-specie`), non nel repo. Un solo run per configurazione; intervalli di confidenza bootstrap sui processi, ottimistici (processi della stessa campagna non indipendenti).
 
 ## Domanda
 

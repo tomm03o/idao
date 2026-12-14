@@ -1,0 +1,68 @@
+== A. replication on pooled test (AUROC, TPR@1%FPR) vs their json (v1 raw max .7666 / v2 eproc .8529)
+v1_raw_max               AUROC=0.7666  TPR1%=0.0135
+v1_raw_mean              AUROC=0.7466  TPR1%=0.0068
+v1_acat_next_max         AUROC=0.7293  TPR1%=0.0203
+v1_acat_next_mean        AUROC=0.7304  TPR1%=0.0000
+v1_acat_dual_max         AUROC=0.7293  TPR1%=0.0203
+v1_acat_dual_mean        AUROC=0.7304  TPR1%=0.0000
+v1_eproc                 AUROC=0.8057  TPR1%=0.0203
+v2_raw_max               AUROC=0.7939  TPR1%=0.0743
+v2_raw_mean              AUROC=0.7707  TPR1%=0.0068
+v2_acat_next_max         AUROC=0.7755  TPR1%=0.0541
+v2_acat_next_mean        AUROC=0.8029  TPR1%=0.0203
+v2_acat_dual_max         AUROC=0.7945  TPR1%=0.0541
+v2_acat_dual_mean        AUROC=0.8022  TPR1%=0.0743
+v2_eproc                 AUROC=0.8529  TPR1%=0.0270
+novelty_rate             AUROC=0.7912  TPR1%=0.0608
+neg_log_len              AUROC=0.6617  TPR1%=0.0068
+host_is_217              AUROC=0.8875  TPR1%=0.0000
+host_is_217_or_105       AUROC=0.8565  TPR1%=0.0000
+
+== B. within-host AUROC (processes of that host only) with 95% bootstrap CI over processes
+-- ip-10-100-1-217: 119 evil / 70 benign processes
+   v1_raw_max           AUROC=0.551 [0.453,0.649]  TPR@1%=0.008  TPR@5%=0.050
+   v1_acat_dual_mean    AUROC=0.514 [0.412,0.615]  TPR@1%=0.017  TPR@5%=0.034
+   v1_eproc             AUROC=0.584 [0.487,0.677]  TPR@1%=0.008  TPR@5%=0.017
+   v2_raw_max           AUROC=0.609 [0.517,0.705]  TPR@1%=0.000  TPR@5%=0.109
+   v2_acat_dual_mean    AUROC=0.665 [0.564,0.756]  TPR@1%=0.042  TPR@5%=0.067
+   v2_eproc             AUROC=0.663 [0.568,0.757]  TPR@1%=0.008  TPR@5%=0.017
+   novelty_rate         AUROC=0.578 [0.484,0.676]  TPR@1%=0.042  TPR@5%=0.059
+   neg_log_len          AUROC=0.542 [0.447,0.644]  TPR@1%=0.008  TPR@5%=0.076
+-- ip-10-100-1-105: 23 evil / 525 benign processes
+   v1_raw_max           AUROC=0.894 [0.858,0.927]  TPR@1%=0.000  TPR@5%=0.304
+   v1_acat_dual_mean    AUROC=0.869 [0.835,0.904]  TPR@1%=0.087  TPR@5%=0.087
+   v1_eproc             AUROC=0.916 [0.883,0.946]  TPR@1%=0.043  TPR@5%=0.391
+   v2_raw_max           AUROC=0.859 [0.768,0.925]  TPR@1%=0.304  TPR@5%=0.348
+   v2_acat_dual_mean    AUROC=0.913 [0.876,0.946]  TPR@1%=0.261  TPR@5%=0.435
+   v2_eproc             AUROC=0.936 [0.905,0.963]  TPR@1%=0.043  TPR@5%=0.565
+   novelty_rate         AUROC=0.876 [0.840,0.907]  TPR@1%=0.043  TPR@5%=0.130
+   neg_log_len          AUROC=0.733 [0.641,0.806]  TPR@1%=0.000  TPR@5%=0.130
+-- ip-10-100-1-4: 6 evil / 755 benign processes
+   v1_raw_max           AUROC=0.809 [0.694,0.918]  TPR@1%=0.000  TPR@5%=0.167
+   v1_acat_dual_mean    AUROC=0.871 [0.806,0.933]  TPR@1%=0.167  TPR@5%=0.167
+   v1_eproc             AUROC=0.915 [0.839,0.974]  TPR@1%=0.167  TPR@5%=0.500
+   v2_raw_max           AUROC=0.953 [0.884,0.994]  TPR@1%=0.500  TPR@5%=0.833
+   v2_acat_dual_mean    AUROC=0.946 [0.879,0.993]  TPR@1%=0.500  TPR@5%=0.667
+   v2_eproc             AUROC=0.941 [0.867,0.987]  TPR@1%=0.167  TPR@5%=0.667
+   novelty_rate         AUROC=0.826 [0.757,0.908]  TPR@1%=0.167  TPR@5%=0.167
+   neg_log_len          AUROC=0.562 [0.320,0.771]  TPR@1%=0.000  TPR@5%=0.167
+
+== C. length confound: Spearman(score, len) and AUROC after rank-within-length-decile (pooled, host-agnostic)
+v1_raw_max           rho_len=-0.148  within-length-decile AUROC=0.575
+v1_eproc             rho_len=-0.620  within-length-decile AUROC=0.484
+v2_raw_max           rho_len=-0.108  within-length-decile AUROC=0.562
+v2_acat_dual_mean    rho_len=-0.592  within-length-decile AUROC=0.647
+v2_eproc             rho_len=-0.644  within-length-decile AUROC=0.658
+novelty_rate         rho_len=-0.458  within-length-decile AUROC=0.556
+evil median len 73.5 benign median len 267.0
+
+== D. un-detectability ceiling: evil processes whose (event,comm) sequence equals a benign process's
+evil procs: 148 identical to a benign proc: 41 by host: {'ip-10-100-1-217': 40, 'ip-10-100-1-105': 1, 'ip-10-100-1-4': 0}
+  AUROC excluding exact-duplicate evil: v1_raw_max           0.762
+  AUROC excluding exact-duplicate evil: v1_eproc             0.824
+  AUROC excluding exact-duplicate evil: v2_raw_max           0.781
+  AUROC excluding exact-duplicate evil: v2_acat_dual_mean    0.807
+  AUROC excluding exact-duplicate evil: v2_eproc             0.881
+  AUROC excluding exact-duplicate evil: host_is_217          0.855
+  AUROC excluding exact-duplicate evil: novelty_rate         0.787
+saved

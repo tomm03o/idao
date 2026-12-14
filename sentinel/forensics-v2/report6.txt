@@ -1,0 +1,8 @@
+cross-campaign linear probe: train on one host's windows (flood procs removed), test on another host, AUROC (windows)
+train 217 (n_evil_win=120) -> test 105 (n_evil_win=25): {'bag_event+comm': 0.95, 'v1_blk3': 0.991, 'v1_blk7': 0.991, 'v2_blk3': 0.98, 'v2_blk7': 0.978}
+train 217 (n_evil_win=120) -> test   4 (n_evil_win=6): {'bag_event+comm': 0.953, 'v1_blk3': 0.987, 'v1_blk7': 0.992, 'v2_blk3': 0.951, 'v2_blk7': 0.944}
+train 105 (n_evil_win=25) -> test 217 (n_evil_win=120): {'bag_event+comm': 0.806, 'v1_blk3': 0.882, 'v1_blk7': 0.822, 'v2_blk3': 0.837, 'v2_blk7': 0.848}
+train 105 (n_evil_win=25) -> test   4 (n_evil_win=6): {'bag_event+comm': 0.996, 'v1_blk3': 1.0, 'v1_blk7': 1.0, 'v2_blk3': 0.999, 'v2_blk7': 0.999}
+train   4 (n_evil_win=6) -> test 217 (n_evil_win=120): {'bag_event+comm': 0.612, 'v1_blk3': 0.888, 'v1_blk7': 0.883, 'v2_blk3': 0.817, 'v2_blk7': 0.806}
+train   4 (n_evil_win=6) -> test 105 (n_evil_win=25): {'bag_event+comm': 0.749, 'v1_blk3': 0.944, 'v1_blk7': 0.968, 'v2_blk3': 0.949, 'v2_blk7': 0.941}
+train 217+105 -> test 4: {'bag_event+comm': 0.991, 'v1_blk3': 1.0, 'v1_blk7': 1.0, 'v2_blk3': 0.996, 'v2_blk7': 0.992} (n evil windows host 4: 6 )

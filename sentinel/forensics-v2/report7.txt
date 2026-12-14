@@ -1,0 +1,88 @@
+PROCESS-level leave-one-host-out linear probe (train on other hosts' processes incl. host 95 benign; test host = unseen host)
+
+#### all processes
+-- test host 217: 119 evil / 70 benign procs; train evil procs = 29
+   bag_event+comm   AUROC=0.795 [0.726,0.856]  TPR@1%FPR=0.03  TPR@5%=0.56
+   v1_blk3          AUROC=0.802 [0.741,0.860]  TPR@1%FPR=0.46  TPR@5%=0.66
+   v1_blk7          AUROC=0.779 [0.714,0.844]  TPR@1%FPR=0.50  TPR@5%=0.66
+   v2_blk3          AUROC=0.771 [0.703,0.834]  TPR@1%FPR=0.16  TPR@5%=0.55
+   v2_blk7          AUROC=0.765 [0.692,0.826]  TPR@1%FPR=0.27  TPR@5%=0.46
+   length_only      AUROC=0.542 [0.443,0.634]  TPR@1%FPR=0.01  TPR@5%=0.08
+   [unsup] v2_eproc  AUROC=0.663 [0.565,0.752]  TPR@1%FPR=0.01  TPR@5%=0.02
+   [unsup] v1_raw_max AUROC=0.551 [0.445,0.647]  TPR@1%FPR=0.01  TPR@5%=0.05
+-- test host 105: 23 evil / 525 benign procs; train evil procs = 125
+   bag_event+comm   AUROC=0.909 [0.828,0.967]  TPR@1%FPR=0.22  TPR@5%=0.57
+   v1_blk3          AUROC=0.984 [0.963,0.999]  TPR@1%FPR=0.87  TPR@5%=0.91
+   v1_blk7          AUROC=0.986 [0.966,1.000]  TPR@1%FPR=0.91  TPR@5%=0.91
+   v2_blk3          AUROC=0.979 [0.956,0.996]  TPR@1%FPR=0.78  TPR@5%=0.91
+   v2_blk7          AUROC=0.975 [0.954,0.994]  TPR@1%FPR=0.74  TPR@5%=0.87
+   length_only      AUROC=0.733 [0.647,0.807]  TPR@1%FPR=0.00  TPR@5%=0.13
+   [unsup] v2_eproc  AUROC=0.936 [0.904,0.961]  TPR@1%FPR=0.04  TPR@5%=0.57
+   [unsup] v1_raw_max AUROC=0.894 [0.858,0.925]  TPR@1%FPR=0.00  TPR@5%=0.30
+-- test host 4: 6 evil / 755 benign procs; train evil procs = 142
+   bag_event+comm   AUROC=0.984 [0.967,0.996]  TPR@1%FPR=0.50  TPR@5%=1.00
+   v1_blk3          AUROC=1.000 [0.999,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   v1_blk7          AUROC=1.000 [0.999,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   v2_blk3          AUROC=0.999 [0.996,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   v2_blk7          AUROC=0.998 [0.996,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   length_only      AUROC=0.562 [0.290,0.782]  TPR@1%FPR=0.00  TPR@5%=0.17
+   [unsup] v2_eproc  AUROC=0.941 [0.869,0.987]  TPR@1%FPR=0.17  TPR@5%=0.67
+   [unsup] v1_raw_max AUROC=0.809 [0.697,0.916]  TPR@1%FPR=0.00  TPR@5%=0.17
+
+#### without flood processes
+-- test host 217: 117 evil / 70 benign procs; train evil procs = 27
+   bag_event+comm   AUROC=0.814 [0.755,0.868]  TPR@1%FPR=0.03  TPR@5%=0.63
+   v1_blk3          AUROC=0.807 [0.744,0.864]  TPR@1%FPR=0.61  TPR@5%=0.66
+   v1_blk7          AUROC=0.785 [0.722,0.845]  TPR@1%FPR=0.63  TPR@5%=0.66
+   v2_blk3          AUROC=0.783 [0.712,0.848]  TPR@1%FPR=0.55  TPR@5%=0.55
+   v2_blk7          AUROC=0.783 [0.715,0.842]  TPR@1%FPR=0.44  TPR@5%=0.59
+   length_only      AUROC=0.550 [0.458,0.647]  TPR@1%FPR=0.01  TPR@5%=0.08
+   [unsup] v2_eproc  AUROC=0.657 [0.569,0.743]  TPR@1%FPR=0.00  TPR@5%=0.00
+   [unsup] v1_raw_max AUROC=0.548 [0.442,0.647]  TPR@1%FPR=0.01  TPR@5%=0.04
+-- test host 105: 22 evil / 525 benign procs; train evil procs = 122
+   bag_event+comm   AUROC=0.899 [0.806,0.962]  TPR@1%FPR=0.23  TPR@5%=0.55
+   v1_blk3          AUROC=0.978 [0.952,0.997]  TPR@1%FPR=0.73  TPR@5%=0.86
+   v1_blk7          AUROC=0.981 [0.957,0.999]  TPR@1%FPR=0.86  TPR@5%=0.91
+   v2_blk3          AUROC=0.974 [0.944,0.994]  TPR@1%FPR=0.77  TPR@5%=0.86
+   v2_blk7          AUROC=0.971 [0.944,0.992]  TPR@1%FPR=0.73  TPR@5%=0.82
+   length_only      AUROC=0.766 [0.716,0.826]  TPR@1%FPR=0.00  TPR@5%=0.14
+   [unsup] v2_eproc  AUROC=0.933 [0.904,0.959]  TPR@1%FPR=0.00  TPR@5%=0.55
+   [unsup] v1_raw_max AUROC=0.890 [0.854,0.923]  TPR@1%FPR=0.00  TPR@5%=0.27
+-- test host 4: 5 evil / 755 benign procs; train evil procs = 139
+   bag_event+comm   AUROC=0.991 [0.980,0.998]  TPR@1%FPR=0.60  TPR@5%=1.00
+   v1_blk3          AUROC=1.000 [1.000,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   v1_blk7          AUROC=1.000 [1.000,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   v2_blk3          AUROC=0.999 [0.996,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   v2_blk7          AUROC=0.998 [0.993,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   length_only      AUROC=0.674 [0.556,0.830]  TPR@1%FPR=0.00  TPR@5%=0.20
+   [unsup] v2_eproc  AUROC=0.930 [0.846,0.984]  TPR@1%FPR=0.00  TPR@5%=0.60
+   [unsup] v1_raw_max AUROC=0.776 [0.661,0.889]  TPR@1%FPR=0.00  TPR@5%=0.00
+
+#### without flood + exact-duplicates-of-benign
+-- test host 217: 77 evil / 70 benign procs; train evil procs = 26
+   bag_event+comm   AUROC=0.901 [0.839,0.953]  TPR@1%FPR=0.04  TPR@5%=0.83
+   v1_blk3          AUROC=0.985 [0.965,0.998]  TPR@1%FPR=0.88  TPR@5%=0.95
+   v1_blk7          AUROC=0.985 [0.964,0.998]  TPR@1%FPR=0.91  TPR@5%=0.95
+   v2_blk3          AUROC=0.955 [0.918,0.983]  TPR@1%FPR=0.77  TPR@5%=0.79
+   v2_blk7          AUROC=0.950 [0.914,0.978]  TPR@1%FPR=0.55  TPR@5%=0.84
+   length_only      AUROC=0.482 [0.382,0.587]  TPR@1%FPR=0.01  TPR@5%=0.08
+   [unsup] v2_eproc  AUROC=0.712 [0.619,0.807]  TPR@1%FPR=0.00  TPR@5%=0.00
+   [unsup] v1_raw_max AUROC=0.524 [0.414,0.626]  TPR@1%FPR=0.00  TPR@5%=0.01
+-- test host 105: 21 evil / 525 benign procs; train evil procs = 82
+   bag_event+comm   AUROC=0.892 [0.760,0.985]  TPR@1%FPR=0.62  TPR@5%=0.71
+   v1_blk3          AUROC=0.971 [0.923,1.000]  TPR@1%FPR=0.90  TPR@5%=0.90
+   v1_blk7          AUROC=0.981 [0.952,1.000]  TPR@1%FPR=0.90  TPR@5%=0.90
+   v2_blk3          AUROC=0.951 [0.866,0.997]  TPR@1%FPR=0.76  TPR@5%=0.90
+   v2_blk7          AUROC=0.950 [0.868,0.995]  TPR@1%FPR=0.71  TPR@5%=0.90
+   length_only      AUROC=0.767 [0.713,0.827]  TPR@1%FPR=0.00  TPR@5%=0.14
+   [unsup] v2_eproc  AUROC=0.933 [0.900,0.959]  TPR@1%FPR=0.00  TPR@5%=0.57
+   [unsup] v1_raw_max AUROC=0.894 [0.858,0.926]  TPR@1%FPR=0.00  TPR@5%=0.29
+-- test host 4: 5 evil / 755 benign procs; train evil procs = 98
+   bag_event+comm   AUROC=0.996 [0.991,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   v1_blk3          AUROC=1.000 [1.000,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   v1_blk7          AUROC=1.000 [1.000,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   v2_blk3          AUROC=0.999 [0.996,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   v2_blk7          AUROC=0.999 [0.996,1.000]  TPR@1%FPR=1.00  TPR@5%=1.00
+   length_only      AUROC=0.674 [0.549,0.829]  TPR@1%FPR=0.00  TPR@5%=0.20
+   [unsup] v2_eproc  AUROC=0.930 [0.851,0.984]  TPR@1%FPR=0.00  TPR@5%=0.60
+   [unsup] v1_raw_max AUROC=0.776 [0.660,0.890]  TPR@1%FPR=0.00  TPR@5%=0.00

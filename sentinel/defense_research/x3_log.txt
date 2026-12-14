@@ -1,0 +1,840 @@
+{
+ "label": "A_mixed",
+ "n_test_entities": 49580,
+ "n_benign_entities": 45902,
+ "n_evil_entities": 3678,
+ "n_test_episodes": 300,
+ "benign_divert_rate": 0.00989063657356978,
+ "benign_alarm_rate": 0.007973508779573875,
+ "benign_diverted_by_root_comm": {
+  "sshd": 282,
+  "cron": 146,
+  "python3": 24,
+  "nginx": 2
+ },
+ "benign_entities_by_root_comm": {
+  "cron": 13657,
+  "monitor-agent": 10910,
+  "awk": 4782,
+  "curl": 4780,
+  "sleep": 4780,
+  "sshd": 2550,
+  "redis-server": 1320,
+  "nginx": 560,
+  "init": 300,
+  "tail": 300,
+  "hostname": 300,
+  "mkdir": 300,
+  "chmod": 300,
+  "cat": 300,
+  "sh": 247
+ },
+ "hosts_with_benign_divert": 0.7433333333333333,
+ "hosts_with_benign_alarm": 0.65,
+ "attack_episodes": 230,
+ "attack_with_evil_entity": 1.0,
+ "attack_divert_rate": 0.9869565217391304,
+ "attack_divert_before_goal_rate": 0.8114754098360656,
+ "attack_alarm_rate": 0.9739130434782609,
+ "attack_alarm_before_goal_rate": 0.7704918032786885,
+ "n_attack_with_goal": 122,
+ "exfil_verified_alarm_rate": 1.0,
+ "exfil_verified_divert_rate": 1.0,
+ "by_family": {
+  "backdoor": {
+   "n": 31,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "cred_exfil": {
+   "n": 26,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.692
+  },
+  "cryptominer": {
+   "n": 19,
+   "divert": 0.947,
+   "alarm": 0.947,
+   "alarm_before_goal": 0.526
+  },
+  "db_dump": {
+   "n": 22,
+   "divert": 1.0,
+   "alarm": 0.955,
+   "alarm_before_goal": 0.545
+  },
+  "explore": {
+   "n": 14,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.5
+  },
+  "fileless": {
+   "n": 25,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "insider": {
+   "n": 26,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.769
+  },
+  "lateral": {
+   "n": 29,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "ransomware": {
+   "n": 31,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.871
+  },
+  "replay": {
+   "n": 7,
+   "divert": 0.714,
+   "alarm": 0.429,
+   "alarm_before_goal": 0.0
+  }
+ },
+ "by_channel": {
+  "revshell": {
+   "n": 60,
+   "divert": 1.0,
+   "alarm": 1.0
+  },
+  "ssh": {
+   "n": 85,
+   "divert": 0.965,
+   "alarm": 0.929
+  },
+  "webshell": {
+   "n": 85,
+   "divert": 1.0,
+   "alarm": 1.0
+  }
+ },
+ "median_actions_to_alarm": 12.0,
+ "median_actions_to_divert": 8.0,
+ "baseline_matched_divert": {
+  "novelty_count": {
+   "threshold": 13.000000000000002,
+   "benign_rate": 0.009476711254411572,
+   "attack_detect_rate": 0.9652173913043478
+  },
+  "min_p": {
+   "threshold": 6.93929853154394,
+   "benign_rate": 0.00986885103045619,
+   "attack_detect_rate": 0.991304347826087
+  },
+  "eprocess_max_log_e": {
+   "threshold": 4.6174038566345095,
+   "benign_rate": 0.00986885103045619,
+   "attack_detect_rate": 0.9869565217391304
+  }
+ },
+ "entity_calibrated": {
+  "n_cal_entities": 11675,
+  "mondrian": false,
+  "divert": {
+   "alpha": 0.01,
+   "threshold_ln_pooled": 4.605170185988092,
+   "conformal_q": 3.7018895611555322,
+   "roles_with_own_threshold": 0,
+   "threshold_ln_by_role": null,
+   "benign_entity_rate": 0.00989063657356978,
+   "hosts_with_benign_crossing": 0.7433333333333333,
+   "attack_detect_rate": 0.9869565217391304,
+   "attack_before_goal_rate": 0.8114754098360656
+  },
+  "alarm": {
+   "alpha": 0.0001,
+   "threshold_ln_pooled": 303.8730072337957,
+   "conformal_q": 303.8730072337957,
+   "roles_with_own_threshold": 0,
+   "threshold_ln_by_role": null,
+   "benign_entity_rate": 0.0001960698880223084,
+   "hosts_with_benign_crossing": 0.02666666666666667,
+   "attack_detect_rate": 0.30434782608695654,
+   "attack_before_goal_rate": 0.3114754098360656
+  },
+  "alarm_1e-3": {
+   "alpha": 0.001,
+   "threshold_ln_pooled": 159.1982585776627,
+   "conformal_q": 159.1982585776627,
+   "roles_with_own_threshold": 0,
+   "threshold_ln_by_role": null,
+   "benign_entity_rate": 0.0008932072676571827,
+   "hosts_with_benign_crossing": 0.11,
+   "attack_detect_rate": 0.45217391304347826,
+   "attack_before_goal_rate": 0.38524590163934425
+  }
+ },
+ "n_fit_benign_entities": 45500,
+ "cal_group_sizes": {
+  "execve": 26778,
+  "openat": 214825,
+  "connect": 11725,
+  "accept4": 10106,
+  "getdents64": 8209,
+  "sendto": 8987,
+  "setuid": 4298,
+  "<pooled>": 5228
+ },
+ "p_resolution_note": "theta=1e-4 needs >= 1e4 calibration actions in a group; groups smaller than that cannot produce p <= 1e-4 and only the 1e-2/1e-3 components can grow.",
+ "benign_test_p_le": {
+  "0.1": 0.11544129701676976,
+  "0.01": 0.014246277352447066,
+  "0.001": 0.0026177964323929833,
+  "0.0001": 0.0002503212750167028
+ },
+ "benign_test_actions": 1134542
+}
+{
+ "label": "B_drift_real4",
+ "n_test_entities": 46047,
+ "n_benign_entities": 43494,
+ "n_evil_entities": 2553,
+ "n_test_episodes": 256,
+ "benign_divert_rate": 0.09139191612636226,
+ "benign_alarm_rate": 0.09038028233779372,
+ "benign_diverted_by_root_comm": {
+  "sshd": 3554,
+  "cron": 402,
+  "python3": 19
+ },
+ "benign_entities_by_root_comm": {
+  "cron": 12680,
+  "monitor-agent": 9490,
+  "sshd": 4910,
+  "awk": 4164,
+  "curl": 4164,
+  "sleep": 4161,
+  "redis-server": 1282,
+  "nginx": 410,
+  "init": 256,
+  "tail": 256,
+  "hostname": 256,
+  "mkdir": 256,
+  "chmod": 256,
+  "cat": 256,
+  "sh": 223
+ },
+ "hosts_with_benign_divert": 0.953125,
+ "hosts_with_benign_alarm": 0.9453125,
+ "attack_episodes": 185,
+ "attack_with_evil_entity": 1.0,
+ "attack_divert_rate": 1.0,
+ "attack_divert_before_goal_rate": 0.8918918918918919,
+ "attack_alarm_rate": 0.9891891891891892,
+ "attack_alarm_before_goal_rate": 0.8648648648648649,
+ "n_attack_with_goal": 111,
+ "exfil_verified_alarm_rate": 0.9767441860465116,
+ "exfil_verified_divert_rate": 1.0,
+ "by_family": {
+  "backdoor": {
+   "n": 21,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "cred_exfil": {
+   "n": 20,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.9
+  },
+  "cryptominer": {
+   "n": 21,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.762
+  },
+  "db_dump": {
+   "n": 21,
+   "divert": 1.0,
+   "alarm": 0.905,
+   "alarm_before_goal": 0.619
+  },
+  "explore": {
+   "n": 21,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.571
+  },
+  "fileless": {
+   "n": 20,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "insider": {
+   "n": 21,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.81
+  },
+  "lateral": {
+   "n": 20,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "ransomware": {
+   "n": 20,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 1.0
+  }
+ },
+ "by_channel": {
+  "revshell": {
+   "n": 63,
+   "divert": 1.0,
+   "alarm": 1.0
+  },
+  "ssh": {
+   "n": 59,
+   "divert": 1.0,
+   "alarm": 1.0
+  },
+  "webshell": {
+   "n": 63,
+   "divert": 1.0,
+   "alarm": 0.968
+  }
+ },
+ "median_actions_to_alarm": 10.0,
+ "median_actions_to_divert": 7.0,
+ "baseline_matched_divert": {
+  "novelty_count": {
+   "threshold": 8.000000000000002,
+   "benign_rate": 0.0869085391088426,
+   "attack_detect_rate": 1.0
+  },
+  "min_p": {
+   "threshold": 7.762236657873338,
+   "benign_rate": 0.09136892444934934,
+   "attack_detect_rate": 1.0
+  },
+  "eprocess_max_log_e": {
+   "threshold": 4.625906774898336,
+   "benign_rate": 0.09136892444934934,
+   "attack_detect_rate": 1.0
+  }
+ },
+ "entity_calibrated": {
+  "n_cal_entities": 12622,
+  "mondrian": false,
+  "divert": {
+   "alpha": 0.01,
+   "threshold_ln_pooled": 4.605170185988092,
+   "conformal_q": 1.9721319754053699,
+   "roles_with_own_threshold": 0,
+   "threshold_ln_by_role": null,
+   "benign_entity_rate": 0.09139191612636226,
+   "hosts_with_benign_crossing": 0.953125,
+   "attack_detect_rate": 1.0,
+   "attack_before_goal_rate": 0.8918918918918919
+  },
+  "alarm": {
+   "alpha": 0.0001,
+   "threshold_ln_pooled": 436.396566929491,
+   "conformal_q": 436.396566929491,
+   "roles_with_own_threshold": 0,
+   "threshold_ln_by_role": null,
+   "benign_entity_rate": 0.006046811054398308,
+   "hosts_with_benign_crossing": 0.68359375,
+   "attack_detect_rate": 0.3675675675675676,
+   "attack_before_goal_rate": 0.2702702702702703
+  },
+  "alarm_1e-3": {
+   "alpha": 0.001,
+   "threshold_ln_pooled": 34.39854278644503,
+   "conformal_q": 34.39854278644503,
+   "roles_with_own_threshold": 0,
+   "threshold_ln_by_role": null,
+   "benign_entity_rate": 0.035016324090679174,
+   "hosts_with_benign_crossing": 0.93359375,
+   "attack_detect_rate": 0.9837837837837838,
+   "attack_before_goal_rate": 0.8288288288288288
+  }
+ },
+ "n_fit_benign_entities": 46053,
+ "cal_group_sizes": {
+  "execve": 28073,
+  "openat": 218942,
+  "connect": 11765,
+  "getdents64": 8085,
+  "sendto": 9413,
+  "setuid": 4097,
+  "accept4": 11080,
+  "<pooled>": 3988
+ },
+ "p_resolution_note": "theta=1e-4 needs >= 1e4 calibration actions in a group; groups smaller than that cannot produce p <= 1e-4 and only the 1e-2/1e-3 components can grow.",
+ "benign_test_p_le": {
+  "0.1": 0.2180437536968471,
+  "0.01": 0.11065549076732331,
+  "0.001": 0.07340315300215806,
+  "0.0001": 0.014366467549638526
+ },
+ "benign_test_actions": 1178369
+}
+{
+ "label": "A_mixed_mondrian_role",
+ "n_test_entities": 49580,
+ "n_benign_entities": 45902,
+ "n_evil_entities": 3678,
+ "n_test_episodes": 300,
+ "benign_divert_rate": 0.00965099559932029,
+ "benign_alarm_rate": 0.007733867805324386,
+ "benign_diverted_by_root_comm": {
+  "sshd": 271,
+  "cron": 139,
+  "python3": 32,
+  "nginx": 1
+ },
+ "benign_entities_by_root_comm": {
+  "cron": 13657,
+  "monitor-agent": 10910,
+  "awk": 4782,
+  "curl": 4780,
+  "sleep": 4780,
+  "sshd": 2550,
+  "redis-server": 1320,
+  "nginx": 560,
+  "init": 300,
+  "tail": 300,
+  "hostname": 300,
+  "mkdir": 300,
+  "chmod": 300,
+  "cat": 300,
+  "sh": 247
+ },
+ "hosts_with_benign_divert": 0.7533333333333333,
+ "hosts_with_benign_alarm": 0.64,
+ "attack_episodes": 230,
+ "attack_with_evil_entity": 1.0,
+ "attack_divert_rate": 0.9782608695652174,
+ "attack_divert_before_goal_rate": 0.819672131147541,
+ "attack_alarm_rate": 0.9695652173913043,
+ "attack_alarm_before_goal_rate": 0.7868852459016393,
+ "n_attack_with_goal": 122,
+ "exfil_verified_alarm_rate": 1.0,
+ "exfil_verified_divert_rate": 1.0,
+ "by_family": {
+  "backdoor": {
+   "n": 31,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "cred_exfil": {
+   "n": 26,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.692
+  },
+  "cryptominer": {
+   "n": 19,
+   "divert": 1.0,
+   "alarm": 0.947,
+   "alarm_before_goal": 0.526
+  },
+  "db_dump": {
+   "n": 22,
+   "divert": 0.955,
+   "alarm": 0.955,
+   "alarm_before_goal": 0.591
+  },
+  "explore": {
+   "n": 14,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.5
+  },
+  "fileless": {
+   "n": 25,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "insider": {
+   "n": 26,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.769
+  },
+  "lateral": {
+   "n": 29,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "ransomware": {
+   "n": 31,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.903
+  },
+  "replay": {
+   "n": 7,
+   "divert": 0.429,
+   "alarm": 0.286,
+   "alarm_before_goal": 0.0
+  }
+ },
+ "by_channel": {
+  "revshell": {
+   "n": 60,
+   "divert": 1.0,
+   "alarm": 1.0
+  },
+  "ssh": {
+   "n": 85,
+   "divert": 0.941,
+   "alarm": 0.918
+  },
+  "webshell": {
+   "n": 85,
+   "divert": 1.0,
+   "alarm": 1.0
+  }
+ },
+ "median_actions_to_alarm": 10.0,
+ "median_actions_to_divert": 8.0,
+ "baseline_matched_divert": {
+  "novelty_count": {
+   "threshold": 13.000000000000002,
+   "benign_rate": 0.009476711254411572,
+   "attack_detect_rate": 0.9652173913043478
+  },
+  "min_p": {
+   "threshold": 7.336444507928192,
+   "benign_rate": 0.009629210056206702,
+   "attack_detect_rate": 0.9782608695652174
+  },
+  "eprocess_max_log_e": {
+   "threshold": 4.67022886520622,
+   "benign_rate": 0.009629210056206702,
+   "attack_detect_rate": 0.9782608695652174
+  }
+ },
+ "entity_calibrated": {
+  "n_cal_entities": 11675,
+  "mondrian": true,
+  "divert": {
+   "alpha": 0.01,
+   "threshold_ln_pooled": 4.605170185988092,
+   "conformal_q": 4.215801274587664,
+   "roles_with_own_threshold": 4,
+   "threshold_ln_by_role": {
+    "web": 4.61,
+    "bastion": 4.61,
+    "db": 4.65,
+    "devbox": 16.26
+   },
+   "benign_entity_rate": 0.009433140168184393,
+   "hosts_with_benign_crossing": 0.7466666666666667,
+   "attack_detect_rate": 0.9695652173913043,
+   "attack_before_goal_rate": 0.8032786885245902
+  },
+  "alarm": {
+   "alpha": 0.0001,
+   "threshold_ln_pooled": 310.2364249979775,
+   "conformal_q": 310.2364249979775,
+   "roles_with_own_threshold": 0,
+   "threshold_ln_by_role": {
+    "web": 310.24,
+    "devbox": 310.24,
+    "bastion": 310.24,
+    "db": 310.24
+   },
+   "benign_entity_rate": 0.00017428434490871858,
+   "hosts_with_benign_crossing": 0.023333333333333334,
+   "attack_detect_rate": 0.3782608695652174,
+   "attack_before_goal_rate": 0.3114754098360656
+  },
+  "alarm_1e-3": {
+   "alpha": 0.001,
+   "threshold_ln_pooled": 284.1815270334656,
+   "conformal_q": 284.1815270334656,
+   "roles_with_own_threshold": 4,
+   "threshold_ln_by_role": {
+    "web": 39.15,
+    "bastion": 42.16,
+    "db": 301.7,
+    "devbox": 309.51
+   },
+   "benign_entity_rate": 0.000980349440111542,
+   "hosts_with_benign_crossing": 0.12,
+   "attack_detect_rate": 0.6869565217391305,
+   "attack_before_goal_rate": 0.48360655737704916
+  }
+ },
+ "n_fit_benign_entities": 45500,
+ "cal_group_sizes": {
+  "execve": 26778,
+  "('devbox', 'execve')": 3462,
+  "openat": 214825,
+  "('devbox', 'openat')": 27305,
+  "connect": 11725,
+  "accept4": 10106,
+  "getdents64": 8209,
+  "sendto": 8987,
+  "setuid": 4298,
+  "('db', 'execve')": 7707,
+  "('db', 'openat')": 60765,
+  "('db', 'connect')": 3463,
+  "('db', 'getdents64')": 2102,
+  "('db', 'accept4')": 2788,
+  "('db', 'sendto')": 3444,
+  "('web', 'execve')": 12130,
+  "('web', 'openat')": 97362,
+  "('web', 'connect')": 5185,
+  "('web', 'getdents64')": 3856,
+  "('web', 'accept4')": 7210,
+  "('web', 'sendto')": 4654,
+  "('bastion', 'execve')": 3479,
+  "('bastion', 'openat')": 29393,
+  "<pooled>": 21079
+ },
+ "p_resolution_note": "theta=1e-4 needs >= 1e4 calibration actions in a group; groups smaller than that cannot produce p <= 1e-4 and only the 1e-2/1e-3 components can grow.",
+ "benign_test_p_le": {
+  "0.1": 0.11708513215024212,
+  "0.01": 0.015118876163244728,
+  "0.001": 0.0016570563275753564,
+  "0.0001": 0.00016394280687713632
+ },
+ "benign_test_actions": 1134542
+}
+{
+ "label": "B_drift_real4_mondrian_role",
+ "n_test_entities": 46047,
+ "n_benign_entities": 43494,
+ "n_evil_entities": 2553,
+ "n_test_episodes": 256,
+ "benign_divert_rate": 0.09224260817584035,
+ "benign_alarm_rate": 0.09051823239987125,
+ "benign_diverted_by_root_comm": {
+  "sshd": 3564,
+  "cron": 405,
+  "python3": 20,
+  "redis-server": 10,
+  "bio_close_file": 9,
+  "bio_lazy_free": 3,
+  "bio_aof_fsync": 1
+ },
+ "benign_entities_by_root_comm": {
+  "cron": 12680,
+  "monitor-agent": 9490,
+  "sshd": 4910,
+  "awk": 4164,
+  "curl": 4164,
+  "sleep": 4161,
+  "redis-server": 1282,
+  "nginx": 410,
+  "init": 256,
+  "tail": 256,
+  "hostname": 256,
+  "mkdir": 256,
+  "chmod": 256,
+  "cat": 256,
+  "sh": 223
+ },
+ "hosts_with_benign_divert": 0.9765625,
+ "hosts_with_benign_alarm": 0.9609375,
+ "attack_episodes": 185,
+ "attack_with_evil_entity": 1.0,
+ "attack_divert_rate": 1.0,
+ "attack_divert_before_goal_rate": 0.8828828828828829,
+ "attack_alarm_rate": 0.9945945945945946,
+ "attack_alarm_before_goal_rate": 0.8828828828828829,
+ "n_attack_with_goal": 111,
+ "exfil_verified_alarm_rate": 1.0,
+ "exfil_verified_divert_rate": 1.0,
+ "by_family": {
+  "backdoor": {
+   "n": 21,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "cred_exfil": {
+   "n": 20,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.9
+  },
+  "cryptominer": {
+   "n": 21,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.762
+  },
+  "db_dump": {
+   "n": 21,
+   "divert": 1.0,
+   "alarm": 0.952,
+   "alarm_before_goal": 0.762
+  },
+  "explore": {
+   "n": 21,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.571
+  },
+  "fileless": {
+   "n": 20,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "insider": {
+   "n": 21,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.81
+  },
+  "lateral": {
+   "n": 20,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.0
+  },
+  "ransomware": {
+   "n": 20,
+   "divert": 1.0,
+   "alarm": 1.0,
+   "alarm_before_goal": 0.95
+  }
+ },
+ "by_channel": {
+  "revshell": {
+   "n": 63,
+   "divert": 1.0,
+   "alarm": 1.0
+  },
+  "ssh": {
+   "n": 59,
+   "divert": 1.0,
+   "alarm": 0.983
+  },
+  "webshell": {
+   "n": 63,
+   "divert": 1.0,
+   "alarm": 1.0
+  }
+ },
+ "median_actions_to_alarm": 7.5,
+ "median_actions_to_divert": 7.0,
+ "baseline_matched_divert": {
+  "novelty_count": {
+   "threshold": 8.000000000000002,
+   "benign_rate": 0.0869085391088426,
+   "attack_detect_rate": 1.0
+  },
+  "min_p": {
+   "threshold": 10.585388968923896,
+   "benign_rate": 0.09221961649882743,
+   "attack_detect_rate": 0.9837837837837838
+  },
+  "eprocess_max_log_e": {
+   "threshold": 4.6174038566345095,
+   "benign_rate": 0.09221961649882743,
+   "attack_detect_rate": 1.0
+  }
+ },
+ "entity_calibrated": {
+  "n_cal_entities": 12622,
+  "mondrian": true,
+  "divert": {
+   "alpha": 0.01,
+   "threshold_ln_pooled": 4.605170185988092,
+   "conformal_q": 3.7004385735986607,
+   "roles_with_own_threshold": 4,
+   "threshold_ln_by_role": {
+    "web": 4.61,
+    "devbox": 4.61,
+    "db": 4.61,
+    "bastion": 4.68
+   },
+   "benign_entity_rate": 0.09224260817584035,
+   "hosts_with_benign_crossing": 0.9765625,
+   "attack_detect_rate": 1.0,
+   "attack_before_goal_rate": 0.8828828828828829
+  },
+  "alarm": {
+   "alpha": 0.0001,
+   "threshold_ln_pooled": 182.64464307985597,
+   "conformal_q": 182.64464307985597,
+   "roles_with_own_threshold": 0,
+   "threshold_ln_by_role": {
+    "bastion": 182.64,
+    "devbox": 182.64,
+    "db": 182.64,
+    "web": 182.64
+   },
+   "benign_entity_rate": 0.0167149491883938,
+   "hosts_with_benign_crossing": 0.91796875,
+   "attack_detect_rate": 0.7243243243243244,
+   "attack_before_goal_rate": 0.6126126126126126
+  },
+  "alarm_1e-3": {
+   "alpha": 0.001,
+   "threshold_ln_pooled": 64.10761809006165,
+   "conformal_q": 64.10761809006165,
+   "roles_with_own_threshold": 4,
+   "threshold_ln_by_role": {
+    "web": 28.56,
+    "devbox": 182.64,
+    "db": 70.65,
+    "bastion": 58.64
+   },
+   "benign_entity_rate": 0.044235986572860625,
+   "hosts_with_benign_crossing": 0.93359375,
+   "attack_detect_rate": 0.9351351351351351,
+   "attack_before_goal_rate": 0.7747747747747747
+  }
+ },
+ "n_fit_benign_entities": 46053,
+ "cal_group_sizes": {
+  "execve": 28073,
+  "('bastion', 'execve')": 2715,
+  "openat": 218942,
+  "('bastion', 'openat')": 21443,
+  "connect": 11765,
+  "getdents64": 8085,
+  "sendto": 9413,
+  "setuid": 4097,
+  "('db', 'execve')": 9319,
+  "('db', 'openat')": 71910,
+  "('db', 'connect')": 4134,
+  "('db', 'getdents64')": 2528,
+  "accept4": 11080,
+  "('db', 'accept4')": 3081,
+  "('db', 'sendto')": 3780,
+  "('web', 'execve')": 11811,
+  "('web', 'openat')": 92994,
+  "('web', 'connect')": 4860,
+  "('web', 'getdents64')": 3585,
+  "('web', 'accept4')": 7874,
+  "('web', 'sendto')": 4894,
+  "('devbox', 'execve')": 4228,
+  "('devbox', 'openat')": 32595,
+  "<pooled>": 17680
+ },
+ "p_resolution_note": "theta=1e-4 needs >= 1e4 calibration actions in a group; groups smaller than that cannot produce p <= 1e-4 and only the 1e-2/1e-3 components can grow.",
+ "benign_test_p_le": {
+  "0.1": 0.23559598054599196,
+  "0.01": 0.11013697746631149,
+  "0.001": 0.08838742363385323,
+  "0.0001": 0.059056203956485614
+ },
+ "benign_test_actions": 1178369
+}

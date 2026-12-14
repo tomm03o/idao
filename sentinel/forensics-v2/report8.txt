@@ -1,0 +1,40 @@
+gym processes 18157 evil 4787 by family: {np.str_('backdoor'): 292, np.str_('cred_exfil'): 264, np.str_('cryptominer'): 929, np.str_('db_dump'): 223, np.str_('explore'): 2233, np.str_('fileless'): 149, np.str_('insider'): 179, np.str_('lateral'): 270, np.str_('ransomware'): 248}
+gym2 processes 18565 evil 3777 by family: {np.str_('backdoor'): 784, np.str_('cred_exfil'): 331, np.str_('cryptominer'): 803, np.str_('db_dump'): 142, np.str_('explore'): 461, np.str_('fileless'): 265, np.str_('insider'): 313, np.str_('lateral'): 286, np.str_('ransomware'): 392}
+
+== E1. leave-one-FAMILY-out inside gym (train on other families + benign episodes; test: all processes of held-out family episodes)
+gym held-out family backdoor                   n_te=292/784 | bag=0.87[0.85,0.90]  v1_blk3=1.00[1.00,1.00]  v1_blk7=1.00[1.00,1.00]  v2_blk3=1.00[0.99,1.00]  v2_blk7=1.00[0.99,1.00]
+gym held-out family cred_exfil                 n_te=264/895 | bag=0.86[0.84,0.89]  v1_blk3=0.99[0.99,1.00]  v1_blk7=0.99[0.99,0.99]  v2_blk3=0.99[0.98,0.99]  v2_blk7=0.98[0.98,0.99]
+gym held-out family cryptominer                n_te=929/799 | bag=0.91[0.90,0.93]  v1_blk3=1.00[1.00,1.00]  v1_blk7=1.00[1.00,1.00]  v2_blk3=0.99[0.99,1.00]  v2_blk7=0.99[0.99,1.00]
+gym held-out family db_dump                    n_te=223/728 | bag=0.91[0.89,0.93]  v1_blk3=0.99[0.99,1.00]  v1_blk7=1.00[0.99,1.00]  v2_blk3=0.99[0.99,1.00]  v2_blk7=0.99[0.99,1.00]
+gym held-out family explore                    n_te=2233/1335 | bag=0.90[0.89,0.91]  v1_blk3=1.00[1.00,1.00]  v1_blk7=1.00[1.00,1.00]  v2_blk3=0.99[0.99,1.00]  v2_blk7=0.99[0.99,1.00]
+gym held-out family fileless                   n_te=149/782 | bag=0.80[0.76,0.84]  v1_blk3=0.99[0.99,1.00]  v1_blk7=1.00[0.99,1.00]  v2_blk3=0.99[0.99,1.00]  v2_blk7=0.99[0.98,0.99]
+gym held-out family insider                    n_te=179/808 | bag=0.85[0.82,0.88]  v1_blk3=0.99[0.98,0.99]  v1_blk7=0.98[0.98,0.99]  v2_blk3=0.98[0.97,0.98]  v2_blk7=0.97[0.96,0.98]
+gym held-out family lateral                    n_te=270/1258 | bag=0.85[0.82,0.87]  v1_blk3=0.98[0.97,0.98]  v1_blk7=0.97[0.96,0.97]  v2_blk3=0.98[0.97,0.99]  v2_blk7=0.96[0.95,0.97]
+gym held-out family ransomware                 n_te=248/865 | bag=0.77[0.74,0.80]  v1_blk3=0.98[0.98,0.99]  v1_blk7=0.98[0.98,0.99]  v2_blk3=0.99[0.98,0.99]  v2_blk7=0.99[0.98,0.99]
+mean over families: {'bag': 0.859, 'v1_blk3': 0.991, 'v1_blk7': 0.99, 'v2_blk3': 0.989, 'v2_blk7': 0.986}
+
+== E2. train on gym (all), test on gym2 (different batch, with motd/apt/ssh-style benign); per family
+gym -> gym2 ALL families                       n_te=3777/14788 | bag=0.87[0.86,0.88]  v1_blk3=0.99[0.99,1.00]  v1_blk7=0.99[0.99,1.00]  v2_blk3=0.99[0.99,0.99]  v2_blk7=0.99[0.99,0.99]
+gym -> gym2 family backdoor                    n_te=784/777 | bag=0.87[0.86,0.89]  v1_blk3=0.99[0.99,1.00]  v1_blk7=0.99[0.99,1.00]  v2_blk3=0.99[0.98,0.99]  v2_blk7=0.99[0.98,0.99]
+gym -> gym2 family cred_exfil                  n_te=331/948 | bag=0.89[0.87,0.91]  v1_blk3=0.99[0.99,1.00]  v1_blk7=0.99[0.99,1.00]  v2_blk3=0.99[0.98,0.99]  v2_blk7=0.98[0.98,0.99]
+gym -> gym2 family cryptominer                 n_te=803/872 | bag=0.93[0.92,0.94]  v1_blk3=1.00[1.00,1.00]  v1_blk7=1.00[1.00,1.00]  v2_blk3=0.99[0.99,1.00]  v2_blk7=0.99[0.99,1.00]
+gym -> gym2 family db_dump                     n_te=142/699 | bag=0.84[0.79,0.87]  v1_blk3=1.00[1.00,1.00]  v1_blk7=1.00[1.00,1.00]  v2_blk3=1.00[0.99,1.00]  v2_blk7=0.99[0.99,1.00]
+gym -> gym2 family explore                     n_te=461/1527 | bag=0.83[0.81,0.85]  v1_blk3=0.99[0.98,0.99]  v1_blk7=0.99[0.99,0.99]  v2_blk3=0.98[0.97,0.99]  v2_blk7=0.98[0.97,0.98]
+gym -> gym2 family fileless                    n_te=265/860 | bag=0.84[0.81,0.86]  v1_blk3=1.00[1.00,1.00]  v1_blk7=1.00[1.00,1.00]  v2_blk3=1.00[0.99,1.00]  v2_blk7=0.99[0.99,1.00]
+gym -> gym2 family insider                     n_te=313/798 | bag=0.88[0.86,0.91]  v1_blk3=0.99[0.99,1.00]  v1_blk7=1.00[0.99,1.00]  v2_blk3=0.99[0.98,0.99]  v2_blk7=0.98[0.98,0.99]
+gym -> gym2 family lateral                     n_te=286/1128 | bag=0.89[0.86,0.91]  v1_blk3=1.00[0.99,1.00]  v1_blk7=0.99[0.99,1.00]  v2_blk3=0.99[0.99,0.99]  v2_blk7=0.99[0.98,0.99]
+gym -> gym2 family ransomware                  n_te=392/1122 | bag=0.77[0.74,0.79]  v1_blk3=0.99[0.99,1.00]  v1_blk7=0.99[0.99,1.00]  v2_blk3=0.99[0.99,0.99]  v2_blk7=0.99[0.98,0.99]
+
+== E3. cross-domain: BETH -> gym, gym -> BETH hosts (BETH flood processes removed)
+BETH(all hosts) -> gym2                        n_te=3777/14788 | bag=0.68[0.67,0.68]  v1_blk3=0.64[0.63,0.65]  v1_blk7=0.60[0.59,0.61]  v2_blk3=0.61[0.60,0.62]  v2_blk7=0.54[0.52,0.55]
+gym+gym2 -> BETH 217                           n_te=117/70 | bag=0.66[0.57,0.74]  v1_blk3=0.76[0.69,0.82]  v1_blk7=0.80[0.72,0.86]  v2_blk3=0.60[0.51,0.67]  v2_blk7=0.65[0.57,0.73]
+gym+gym2 -> BETH 105                           n_te=22/525 | bag=0.48[0.33,0.63]  v1_blk3=0.88[0.77,0.96]  v1_blk7=0.93[0.89,0.96]  v2_blk3=0.85[0.79,0.90]  v2_blk7=0.75[0.61,0.90]
+gym+gym2 -> BETH 1-4                           n_te=5/755 | bag=0.44[0.38,0.49]  v1_blk3=0.92[0.77,1.00]  v1_blk7=0.93[0.84,0.98]  v2_blk3=0.63[0.45,0.84]  v2_blk7=0.40[0.01,0.78]
+
+== E4. does adding gym data help BETH leave-one-host-out? (train = other BETH hosts [+ gym+gym2])
+BETH LOHO 217 BETH-only                        n_te=117/70 | bag=0.81[0.76,0.87]  v1_blk3=0.81[0.75,0.87]  v1_blk7=0.79[0.72,0.85]  v2_blk3=0.78[0.72,0.85]  v2_blk7=0.78[0.72,0.84]
+BETH LOHO 217 + gym + gym2                     n_te=117/70 | bag=0.86[0.79,0.91]  v1_blk3=0.76[0.69,0.83]  v1_blk7=0.83[0.77,0.89]  v2_blk3=0.67[0.59,0.75]  v2_blk7=0.70[0.62,0.78]
+BETH LOHO 105 BETH-only                        n_te=22/525 | bag=0.90[0.79,0.96]  v1_blk3=0.98[0.96,1.00]  v1_blk7=0.98[0.96,1.00]  v2_blk3=0.97[0.94,0.99]  v2_blk7=0.97[0.94,0.99]
+BETH LOHO 105 + gym + gym2                     n_te=22/525 | bag=0.91[0.81,0.97]  v1_blk3=0.96[0.91,0.99]  v1_blk7=0.94[0.90,0.97]  v2_blk3=0.92[0.88,0.95]  v2_blk7=0.81[0.71,0.91]
+BETH LOHO 1-4 BETH-only                        n_te=5/755 | bag=0.99[0.98,1.00]  v1_blk3=1.00[1.00,1.00]  v1_blk7=1.00[1.00,1.00]  v2_blk3=1.00[0.99,1.00]  v2_blk7=1.00[0.99,1.00]
+BETH LOHO 1-4 + gym + gym2                     n_te=5/755 | bag=0.98[0.96,1.00]  v1_blk3=1.00[0.99,1.00]  v1_blk7=1.00[0.99,1.00]  v2_blk3=0.90[0.72,1.00]  v2_blk7=0.77[0.39,0.97]

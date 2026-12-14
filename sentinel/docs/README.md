@@ -27,7 +27,7 @@ Ultimo aggiornamento: 13 dicembre 2026. Stato dettagliato: [STATO.md](STATO.md).
 - [papers/P4-core-f0.md](papers/P4-core-f0.md): Sentinel Core F0 (kernel + statistica).
 - [papers/P5-dati.md](papers/P5-dati.md): piano dati e licenze.
 - [papers/P6-verifica-modello-e-probe.md](papers/P6-verifica-modello-e-probe.md): verifica v2 e probe su stati congelati.
-- `forensics/`: report grezzi della verifica.
+- `../forensics-v2/`: script e report grezzi della verifica.
 - [ASSEMBLAGGIO.md](ASSEMBLAGGIO.md): piano per il pacchetto finale portabile.
 
 Artifact esistenti:

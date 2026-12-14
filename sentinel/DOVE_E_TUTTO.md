@@ -12,7 +12,7 @@ Aggiornato 13 dicembre 2026. Quattro posti: questo repo, la cartella condivisa d
 | Codice Core F1 (Rust + eBPF), sorgenti estratti | `sentinel/code/sentinel-core-f1/` |
 | Codice palestre RL (sgym), sorgenti estratti | `sentinel/code/sgym/` |
 | Archivi (core f0, f1; sgym v1 e v2) | `sentinel/archives/*.zip` |
-| Paper P1-P6, report forensi grezzi | `sentinel/docs/papers/`, `sentinel/docs/forensics/` |
+| Paper P1-P6, report forensi grezzi | `sentinel/docs/papers/`, `sentinel/forensics-v2/` |
 | Ricerca difesa vs attaccante LLM (E1/E2/E2b) | `sentinel/defense_research/` |
 | Roadmap | `sentinel/roadmap/` |
 | Tracce sgym: solo README + manifest | `sentinel/traces/` |

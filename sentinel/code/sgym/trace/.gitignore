@@ -1,0 +1,6 @@
+vmlinux.h
+sgym-trace
+*.o
+*.skel.h
+../native/sgym-cron
+../native/snt-attack
